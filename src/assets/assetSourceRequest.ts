@@ -2,44 +2,50 @@ import type { AssetConstructor } from './AssetConstructor';
 import type { AssetTypeName } from './AssetDefinitions';
 import { type AssetPackMountState, packAssetOptions, resolveMountedAsset } from './assetPackMounts';
 import type { AssetTypeRegistry } from './AssetTypeRegistry';
-import { AssetVariantSet } from './AssetVariantSet';
+import type { AssetVariant, AssetVariantSet } from './AssetVariantSet';
 import { type CanonicalAsset, canonicalizeSource, resourceKey, sourceKey } from './canonicalKey';
 
 /** Captured only for declared dependencies of a mounted acquisition. @internal */
 export interface DependencySources {
-  readonly variants: AssetVariantSet;
+  readonly variants: Pick<AssetVariantSet, 'resolve' | '_resolveCandidate'>;
   readonly mounts: Pick<AssetPackMountState, 'sources'>;
-  readonly names: ReadonlySet<string>;
+  has(source: string): boolean;
 }
 
 /** Retain only reachable providers. An overlay or variant edit cannot redirect an in-flight document. */
 export const captureDependencySources = (
   asset: CanonicalAsset,
-  variants: AssetVariantSet,
+  variants: DependencySources['variants'],
   mounts: AssetPackMountState | undefined,
+  derived: boolean,
 ): DependencySources | undefined => {
   if (!asset.pack || asset.packKey === undefined || !mounts) {
     return undefined;
   }
   const dependencies = asset.pack.entry(asset.packKey)?.dependencies;
-  if (!dependencies?.length) {
+  if (!dependencies || (!derived && dependencies.length === 0)) {
     return undefined;
   }
 
   const pending = [...dependencies];
-  const names = new Set<string>();
-  const captured = new AssetVariantSet();
-  captured.profile = variants.profile;
+  const bindings = new Map<string, AssetVariant | undefined>();
+  const logical = (name: string): string => canonicalizeSource(asset.basePath ?? '', name).normalize('NFC');
   const sources: AssetPackMountState['sources'] = new Map();
+  if (derived) {
+    // A derived factory may await additional work before loading its own
+    // document. The selected path must not be resolved a second time.
+    bindings.set(logical(asset.source), undefined);
+    sources.set(asset.locator.normalize('NFC'), { pack: asset.pack, key: asset.packKey });
+  }
   while (pending.length > 0) {
     const name = pending.pop()!;
-    if (names.has(name)) {
+    const id = logical(name);
+    if (bindings.has(id)) {
       continue;
     }
-    names.add(name);
     const variant = variants._resolveCandidate(name);
     const selected = variant?.source ?? name;
-    captured.define(name, variant ? [variant] : []);
+    bindings.set(id, variant);
     const locator = canonicalizeSource(asset.basePath ?? '', selected);
     const binding = resolveMountedAsset(mounts, locator, selected);
     if (binding) {
@@ -50,13 +56,20 @@ export const captureDependencySources = (
     }
   }
 
-  return { variants: captured, mounts: { sources }, names };
+  return {
+    variants: {
+      resolve: name => bindings.get(logical(name))?.source ?? name,
+      _resolveCandidate: name => bindings.get(logical(name)),
+    },
+    mounts: { sources },
+    has: name => bindings.has(logical(name)),
+  };
 };
 
 /** Resolve the requested resource type from mounted metadata or the ordinary extension table. @internal */
 export const resolveAssetPath = (
   registry: AssetTypeRegistry,
-  variants: AssetVariantSet,
+  variants: DependencySources['variants'],
   mounts: Pick<AssetPackMountState, 'sources'> | undefined,
   input: string,
   basePath: string,
@@ -85,7 +98,7 @@ export const resolveAssetPath = (
 /** Resolve logical identity before acquisition, binding a physical provider without keying on it. @internal */
 export const canonicalizeAssetRequest = (
   registry: AssetTypeRegistry,
-  variants: AssetVariantSet,
+  variants: DependencySources['variants'],
   mounts: Pick<AssetPackMountState, 'sources'> | undefined,
   type: AssetConstructor,
   source: string,

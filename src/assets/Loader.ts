@@ -51,6 +51,7 @@ import {
   mountAssetPack,
   type MountAssetPackOptions,
   reloadAssetPackRepresentation,
+  resolveMountedAsset,
   unmountAssetPack,
 } from './assetPackMounts';
 import type { AssetRef } from './AssetRef';
@@ -262,7 +263,7 @@ export class Loader {
 
   private _sourcesFor(scope: LoaderScope, name: string): DependencySources | undefined {
     const captured = this._dependencySources.get(scope);
-    return captured?.names.has(name) ? captured : undefined;
+    return captured?.has(name) ? captured : undefined;
   }
 
   /**
@@ -315,7 +316,14 @@ export class Loader {
       basePath,
     );
     if (asset.pack) {
-      const captured = sources ?? captureDependencySources(asset, this.variants, this._packMounts);
+      const captured =
+        sources ??
+        captureDependencySources(
+          asset,
+          this.variants,
+          this._packMounts,
+          this._typeRegistry.getInstalled(asset.type)?.type.codec === undefined,
+        );
       if (captured) {
         this._dependencySources.set(asset, captured);
       }
@@ -323,11 +331,30 @@ export class Loader {
     return asset;
   }
 
+  /** A deferred derived load must never re-resolve its document against a different provider. @internal */
+  public _hasCurrentPack(asset: CanonicalAsset): boolean {
+    const mounted = resolveMountedAsset(this._packMounts, asset.locator, asset.source);
+
+    // The dependency request resolves the selected source once more. A
+    // chained variant must not redirect it to a loose URL or another entry.
+    return (
+      mounted !== undefined &&
+      mounted.pack === asset.pack &&
+      mounted.key === asset.packKey &&
+      this.variants.resolve(asset.source) === asset.source
+    );
+  }
+
   /** Select the current explicitly mounted representation for a resident asset's reload. @internal */
   public _reloadRepresentation(asset: CanonicalAsset, scope: LoaderScope): CanonicalAsset {
     const next = reloadAssetPackRepresentation(this._packMounts, asset);
     if (next !== asset) {
-      const sources = captureDependencySources(next, this.variants, this._packMounts);
+      const sources = captureDependencySources(
+        next,
+        this.variants,
+        this._packMounts,
+        this._typeRegistry.getInstalled(next.type)?.type.codec === undefined,
+      );
       if (sources) {
         this._dependencySources.set(scope, sources);
         this._dependencySources.set(next, sources);

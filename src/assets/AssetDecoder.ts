@@ -21,6 +21,8 @@ import type { LoaderScope } from './LoaderScope';
 import { isAbortError } from './SharedAbort';
 import { TextureAssetType } from './types/image';
 
+const packedNetwork: NetworkSnapshot = Object.freeze({ allowsNetwork: false, state: 'unknown', mode: 'offline' });
+
 interface PendingDownload {
   readonly resource: AssetConstructor;
   readonly controller: AbortController;
@@ -609,6 +611,37 @@ export class AssetDecoder {
     }
   }
 
+  private _unacquiredSource(asset: CanonicalAsset, type: AnyAssetType, options: unknown): { readonly source: unknown } | undefined {
+    const packed = asset.pack !== undefined;
+
+    // A mounted codec must receive verified bytes. A derived map has no codec:
+    // its factory loads the document as a dependency under its own identity.
+    if (type.unacquiredSource === undefined || (packed && type.codec !== undefined)) {
+      return undefined;
+    }
+
+    const result = type.unacquiredSource(
+      toRequest(asset.source, options),
+      asset.locator.slice(4),
+      packed ? packedNetwork : this._network(),
+    );
+
+    if (!packed || result === undefined) {
+      return result;
+    }
+
+    // Only a void source can delegate this way, never a streaming URL.
+    if (result.source !== undefined) {
+      return undefined;
+    }
+
+    if (!this._loader._hasCurrentPack(asset)) {
+      throw new Error(`The captured pack for "${asset.source}" would not supply the derived document.`);
+    }
+
+    return result;
+  }
+
   /** Build a candidate without publishing it or persisting unvalidated replacement bytes. @internal */
   public async _createCandidate(
     asset: CanonicalAsset,
@@ -634,12 +667,7 @@ export class AssetDecoder {
       // Direct object requests are already decoded input. Never fetch, inspect
       // cache policy or ask a URL-based hook to reinterpret their value.
       const direct = Object.hasOwn(asset, 'directSource');
-      const unacquired =
-        direct || asset.pack !== undefined
-          ? undefined
-          : (type.unacquiredSource?.(toRequest(asset.source, options), asset.locator.slice(4), this._network()) as
-              | { source: unknown }
-              | undefined);
+      const unacquired = direct ? undefined : this._unacquiredSource(asset, type, options);
       let source: unknown;
       let persistSource: (() => Promise<void>) | undefined;
 
