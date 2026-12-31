@@ -199,16 +199,31 @@ export class MeshoptWorkerPool implements GltfMeshoptDecoder {
     }
   }
 
+  private _nextRequest(): Request | undefined {
+    for (const request of this._requests) {
+      if (request.next < request.packets.length) {
+        return request;
+      }
+    }
+
+    return undefined;
+  }
+
+  // Prefetch consumes the same turn as a dispatch to an idle worker.
+  private _takeJob(request: Request): Job {
+    const packet = requireGltfValue(request.packets[request.next++]);
+
+    if (this._requests.size > 1 && request.next < request.packets.length) {
+      this._requests.delete(request);
+      this._requests.add(request);
+    }
+
+    return { request, packet, id: ++this._id };
+  }
+
   private _dispatch(): void {
     for (;;) {
-      let request: Request | undefined;
-
-      for (const candidate of this._requests) {
-        if (candidate.next < candidate.packets.length) {
-          request = candidate;
-          break;
-        }
-      }
+      const request = this._nextRequest();
 
       if (!request) {
         return;
@@ -236,16 +251,10 @@ export class MeshoptWorkerPool implements GltfMeshoptDecoder {
 
       try {
         slot ??= this._spawn();
-        slot.active = { request, packet: requireGltfValue(request.packets[request.next++]), id: ++this._id };
+        slot.active = this._takeJob(request);
 
         if (slot.ready) {
           this._send(slot, slot.active, true);
-        }
-
-        // Give other models a turn without interrupting an active bitstream.
-        if (this._requests.size > 1 && request.next < request.packets.length) {
-          this._requests.delete(request);
-          this._requests.add(request);
         }
       } catch (error) {
         this._finish(request, error instanceof Error ? error : new Error(String(error)));
@@ -311,8 +320,8 @@ export class MeshoptWorkerPool implements GltfMeshoptDecoder {
     for (const slot of this._slots) {
       const owner = slot.active?.request;
 
-      if (slot.ready && owner && !slot.queued && owner.next < owner.packets.length) {
-        slot.queued = { request: owner, packet: requireGltfValue(owner.packets[owner.next++]), id: ++this._id };
+      if (slot.ready && owner && !slot.queued && owner === this._nextRequest()) {
+        slot.queued = this._takeJob(owner);
 
         try {
           this._send(slot, slot.queued, false);

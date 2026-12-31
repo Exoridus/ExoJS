@@ -309,3 +309,33 @@ test('prefetches one same-owner packet without stalling a waiting peer and retir
   expect(pool.pendingBytes).toBe(0);
   pool.destroy();
 });
+
+test('prefetch respects model turns when one worker is still decoding a long packet', async () => {
+  const pool = new MeshoptWorkerPool({ workers: 2 });
+  const a = Array.from({ length: 640 }, () => view(1));
+  const b = Array.from({ length: 640 }, () => view(2));
+  const results = Promise.all([pool.decodeGltfBuffersAsync(a), pool.decodeGltfBuffersAsync(b)]);
+  const fast = workers[0]!;
+  const slow = workers[1]!;
+  fast.ready();
+  slow.ready();
+  fast.complete();
+  slow.complete();
+
+  // Both workers have one prefetched packet. Leave the second worker busy on B.
+  expect(fast.messages.map(m => m.views[0]!.source[1])).toEqual([1, 1]);
+  expect(slow.messages.map(m => m.views[0]!.source[1])).toEqual([2, 2]);
+  fast.complete();
+  fast.complete();
+  fast.complete();
+  expect(fast.message.views[0]!.source[1]).toBe(2);
+
+  for (let i = 0; i < 20; ++i) {
+    fast.complete();
+    slow.complete();
+  }
+
+  expect(await results).toEqual([a.map(v => v.source), b.map(v => v.source)]);
+  expect(pool.pendingBytes).toBe(0);
+  pool.destroy();
+});
