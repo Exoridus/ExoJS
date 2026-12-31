@@ -45,6 +45,7 @@ const lists = GUIDE_LEARNING_PATHS.flatMap(list => {
     border-left: 2px solid var(--accent-line);
     padding-left: var(--s-3);
   }
+
   .connections a,
   .connections summary {
     display: block;
@@ -52,18 +53,22 @@ const lists = GUIDE_LEARNING_PATHS.flatMap(list => {
     line-height: 1.5;
     color: var(--color-text-muted);
   }
+
   .connections a {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
+
   .connections .return {
     color: var(--accent);
     font-weight: 600;
   }
+
   .connections summary {
     display: list-item;
     cursor: pointer;
   }
+
   .connections :focus-visible {
     outline: 2px solid var(--focus-ring);
   }

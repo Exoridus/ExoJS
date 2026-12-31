@@ -201,6 +201,14 @@ Compare the valid palette with the rejected document. Find the check in the cust
 
 <ExamplePreview chapter="application-scenes" slug="typed-custom-assets" />
 
+## Replace a specific behavior
+
+Choose the owner that needs the change. These contracts work without a package or a global registry.
+
+- For custom 2D shading, give [Lighting a renderer factory](/ExoJS/guide/effects/lighting/#supply-a-lighting-model). The system still discovers lights and owns the renderer.
+- To control opaque lighting in one 3D view, supply [SpatialIllumination](/ExoJS/guide/rendering/native-spatial/#provide-opaque-illumination). The caller owns the capture resources.
+- For a different route planner, [share a query and search provider](/ExoJS/guide/pathfinding/navigation-agents/#sharing-a-route-provider) through a navigation domain. Keep movement with the agent.
+
 ## Where to go next
 
 - **Custom renderers:** [the next chapter](/ExoJS/guide/debugging/custom-renderers/) covers the renderer contract and the abstract SDK base classes your `RendererBinding` builds on.

@@ -178,6 +178,10 @@ A single-sample view owns sampleable depth by default. A multisampled view uses 
 
 Rendering works in linear premultiplied color. The default view format is `Rgba8Srgb`. Use an explicitly supported `Rgba16F` view target to retain values above one for the existing native HDR/output-transform pipeline. The spatial shader does not apply a second presentation transform. Numeric GpuField values remain numeric. A custom material must deliberately decode them when they represent data rather than surface color.
 
+### Provide opaque illumination
+
+Set `view.illumination` to an implementation of `SpatialIllumination` from `@codexo/exojs/rendering/3d`. Its `prepare` method can return `null` to keep direct lighting or supply a capture with matching color and depth targets. Compose the opaque result before transparent draws and preserve the destination depth. The caller owns the effect and its targets. Change its `version` when settings invalidate an on-demand view.
+
 ## Views, projection and interaction
 
 `Camera3D` supports perspective and orthographic projection, local/world movement, `lookAt`, `setTarget` and `setOrbit`. A view owns viewport and target composition. `worldToScreen` returns surface pixel coordinates; `screenToRay` produces a spatial ray through the same rounded pixel viewport used for rendering. Independent views can share one root, use different cameras, render into separate textures or use normalized subrectangles of a borrowed target.

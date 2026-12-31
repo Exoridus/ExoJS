@@ -126,39 +126,49 @@ const titleOf = (path: string): string => {
     max-width: 920px;
     overflow-wrap: anywhere;
   }
+
   .project p {
     max-width: 68ch;
   }
+
   .project h2 {
     margin-top: var(--s-2);
   }
+
   .project small {
     color: var(--accent);
     font-family: var(--f-mono);
   }
+
   .task {
     margin-top: var(--s-8);
   }
+
   .task,
   .checkpoint {
     scroll-margin-top: calc(var(--header-height) + var(--s-4));
   }
+
   .plan {
     border-block: 1px solid var(--line-soft);
     padding-block: var(--s-3);
   }
+
   .plan summary {
     cursor: pointer;
     font-weight: 600;
   }
+
   .project :focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 3px;
   }
+
   .check {
     border-left: 3px solid var(--accent);
     padding-left: var(--s-3);
   }
+
   .dive,
   .tasks {
     display: flex;
@@ -167,24 +177,29 @@ const titleOf = (path: string): string => {
     gap: 0 var(--s-4);
     font-size: var(--text-sm);
   }
+
   .tasks {
     border-block: 1px solid var(--line-soft);
     justify-content: space-between;
     font-weight: 600;
   }
+
   .tasks a,
   .dive a {
     display: inline-flex;
     min-height: 44px;
     align-items: center;
   }
+
   .project :global(.example-preview) {
     margin-block: var(--s-5);
   }
+
   @media (width <= 760px) {
     .task {
       scroll-margin-top: var(--s-3);
     }
+
     .tasks {
       flex-direction: column;
     }

@@ -176,7 +176,7 @@ export const GUIDE_PROJECTS: readonly GuideProject[] = [
         id: 'controller',
         title: 'Walk on the pier',
         change:
-          'Stretch boxes into piers and give them matching static colliders. Drive a capsule in fixedUpdate and copy its position to the parcel. Use W or S to step off the blue pier.',
+          'Stretch boxes into piers and give them matching static colliders. Move a CharacterController3D capsule in fixedUpdate and copy its position to the parcel. Use W or S to step off the blue pier.',
         snippet: { source: 'examples/guide-fixtures/ferry-crossing.ts', region: 'walk' },
         check: 'The parcel falls and returns to the start. Walk a short distance with D and release. It stays on the pier.',
         example: 'guide-fixtures/ferry-crossing',
