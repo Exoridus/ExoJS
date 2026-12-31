@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { skeletonImport, soundSpritesImport, spritesheetImport } from '@codexo/exojs/assets/formats';
 import { asepriteBinaryImport, asepriteSheetImport } from '@codexo/exojs/aseprite/formats';
+import { skeletonImport, soundSpritesImport, spritesheetImport } from '@codexo/exojs/assets/formats';
 import { generateAssetModule, listAssetFiles } from '@codexo/exojs-build';
 import { ldtkMapImport, ldtkProjectImport } from '@codexo/exojs/ldtk/formats';
-import { tileMapImport, tileMapXmlImport } from '@codexo/exojs-tiled/formats';
+import { tileMapImport, tileMapXmlImport } from '@codexo/exojs/tiled/formats';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { runCli } from '../src/cli';

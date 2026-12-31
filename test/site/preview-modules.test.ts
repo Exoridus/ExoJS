@@ -61,11 +61,12 @@ const loadPreview = (snapshot: string | null) => {
   return { blobs, events, dataset, storage, imports };
 };
 
-it('resolves Tiled separately and sprite and level imports through Core', () => {
+it('resolves Tiled, sprite and level imports through Core', () => {
   const { imports } = loadPreview('{}');
 
-  expect(imports['@codexo/exojs-tiled']).toBe('./vendor/exojs-tiled/esm/index.js?no-cache=1');
-  expect(imports['@codexo/exojs-tiled/xml']).toBe('./vendor/exojs-tiled/esm/xml.js?no-cache=1');
+  expect(imports['@codexo/exojs/tiled']).toBe('./vendor/exojs/esm/importers/tiled/index.js?no-cache=1');
+  expect(imports['@codexo/exojs/tiled/xml']).toBe('./vendor/exojs/esm/importers/tiled/xml.js?no-cache=1');
+  expect(imports['@codexo/exojs/tiled/formats']).toBe('./vendor/exojs/esm/importers/tiled/formats.js?no-cache=1');
   expect(imports['@codexo/exojs/aseprite']).toBe('./vendor/exojs/esm/importers/aseprite/index.js?no-cache=1');
   expect(imports['@codexo/exojs/ldtk']).toBe('./vendor/exojs/esm/importers/ldtk/index.js?no-cache=1');
 });

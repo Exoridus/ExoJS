@@ -61,28 +61,28 @@ interface ApiSurface {
 
 // The public manifest owns file locations. Only navigation and page titles
 // belong here. The JSX compiler runtimes share the JSX entry's declarations.
-const publicEntry = (root: string, key: string, subsystem: Subsystem, functionsTitle?: string): ApiSurface => {
-  const pkg = JSON.parse(readFileSync(path.resolve(repoRoot, root, 'package.json'), 'utf8')) as {
-    name: string;
-    exports: Record<string, { import?: string }>;
-  };
-  const entry = pkg.exports[key]?.import;
+const engineManifest = JSON.parse(readFileSync(path.resolve(repoRoot, 'package.json'), 'utf8')) as {
+  name: string;
+  exports: Record<string, { import?: string }>;
+};
+
+const engineEntry = (key: string, subsystem: Subsystem, functionsTitle?: string): ApiSurface => {
+  const entry = engineManifest.exports[`./${key}`]?.import;
 
   if (!entry?.startsWith('./dist/esm/') || !entry.endsWith('.js')) {
-    throw new Error(`Missing public ESM entry for ${pkg.name} ${key}`);
+    throw new Error(`Missing public ESM entry for ${engineManifest.name}/${key}`);
   }
 
   return {
-    importPath: pkg.name + key.slice(1),
+    importPath: `${engineManifest.name}/${key}`,
     subsystem,
-    entryPoint: `${root}src/${entry.slice('./dist/esm/'.length, -3)}.ts`,
-    tsconfig: `${root}tsconfig.json`,
-    sourceMarker: `${root}src/`,
+    entryPoint: `src/${entry.slice('./dist/esm/'.length, -3)}.ts`,
+    tsconfig: 'tsconfig.json',
+    sourceMarker: 'src/',
     functionsTitle,
   };
 };
 
-const engineEntry = (key: string, subsystem: Subsystem, title?: string): ApiSurface => publicEntry('', `./${key}`, subsystem, title);
 const SURFACES: readonly ApiSurface[] = [
   engineEntry('network', 'network'),
   engineEntry('animation', 'animation'),
@@ -101,9 +101,9 @@ const SURFACES: readonly ApiSurface[] = [
   engineEntry('debug/physics', 'debug', 'Debug Physics Functions'),
   engineEntry('audio/dsp', 'audio', 'Audio DSP Functions'),
   engineEntry('tilemap', 'tilemap'),
-  publicEntry('packages/exojs-tiled/', '.', 'tiled'),
-  publicEntry('packages/exojs-tiled/', './xml', 'tiled', 'Tiled XML Functions'),
-  publicEntry('packages/exojs-tiled/', './formats', 'tiled', 'Tiled Formats Functions'),
+  engineEntry('tiled', 'tiled'),
+  engineEntry('tiled/xml', 'tiled', 'Tiled XML Functions'),
+  engineEntry('tiled/formats', 'tiled', 'Tiled Formats Functions'),
   engineEntry('physics', 'physics', 'Shared Physics Functions'),
   engineEntry('physics/2d', 'physics'),
   engineEntry('physics/3d', 'physics', 'Physics 3D Functions'),

@@ -3,7 +3,7 @@ import { ActionMap, GamepadAxis, Keyboard, VectorAction } from '@codexo/exojs/in
 import { Container, Graphics, type RenderingContext, Text, View } from '@codexo/exojs/rendering';
 import { ChunkStreamer, type TileLayer, TileMapNode } from '@codexo/exojs/tilemap';
 import { assets } from '@codexo/exojs-assets';
-import { TiledMap } from '@codexo/exojs-tiled';
+import { TiledMap } from '@codexo/exojs/tiled';
 import { demoPanel, startExample } from '@examples/runtime';
 
 // Stream chunks from an infinite Tiled map as the camera moves.

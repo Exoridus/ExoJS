@@ -21,7 +21,7 @@ import {
 import { TileMapObjectKind, type TileMap, TileMapNode } from '@codexo/exojs/tilemap';
 import { assets } from '@codexo/exojs-assets';
 import { ldtkExtension, LdtkMap } from '@codexo/exojs/ldtk';
-import { tiledExtension, TiledTileMapAssetType } from '@codexo/exojs-tiled';
+import { tiledExtension, TiledTileMapAssetType } from '@codexo/exojs/tiled';
 import { choice, type DemoControlSpec, domDemoPanel as demoPanel, slider, toggle, unitsPerCssPixel } from '@examples/runtime';
 
 import { catalogMediaUrl } from '../shared/asset-browser/media.js';
@@ -2554,7 +2554,7 @@ const mapSnippet = (item: BrowserItem, state: { level: string; zoom: number; ldt
         [
           "import { Application, Scene } from '@codexo/exojs';",
           "import { TileMapNode } from '@codexo/exojs/tilemap';",
-          "import { TiledTileMapAssetType } from '@codexo/exojs-tiled';",
+          "import { TiledTileMapAssetType } from '@codexo/exojs/tiled';",
         ],
         `  override async load(): Promise<void> {
     // Tileset images resolve against the map's URL, so load it from the catalog's absolute source.

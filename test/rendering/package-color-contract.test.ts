@@ -93,7 +93,7 @@ const PACKAGE_OUTCOMES: Readonly<Record<string, PackageOutcome>> = {
     outcome: 'TEST',
     evidence: [{ file: 'packages/exojs-react/test/useExoApplication.test.tsx', includes: 'colour pipeline options through' }],
   },
-  'exojs-tiled': { outcome: 'CHANGE', evidence: [{ file: 'packages/exojs-tiled/test/TiledMap.test.ts', includes: 'parseTiledColor' }] },
+  'exojs-tiled': { outcome: 'CHANGE', evidence: [{ file: 'test/domains/tiled/TiledMap.test.ts', includes: 'parseTiledColor' }] },
   'exojs-tilemap': { outcome: 'CHANGE', evidence: [{ file: 'test/domains/tilemap/color-contract.test.ts', includes: 'describe(' }] },
   'exojs-tilemap-physics': { outcome: 'NONE', evidence: [] },
   'exojs-vfx': {
@@ -116,6 +116,7 @@ const OPTIONAL_PACKAGE_IMPORT = /^(?!\s*(?:\*|\/\/))[^\n]*(?:\bfrom\s+|\bimport\
 
 // Domain evidence remains required even after a package moves into the engine.
 const domainRoots: Readonly<Record<string, string>> = {
+  'exojs-tiled': 'importers/tiled',
   'exojs-aseprite': 'importers/aseprite',
   'exojs-ldtk': 'importers/ldtk',
   'exojs-audio-fx': 'audio/dsp',

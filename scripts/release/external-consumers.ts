@@ -181,9 +181,9 @@ const CONSUMER_TS = `import { ActionMap, ButtonAction, Keyboard } from '@codexo/
 import { DebugLayer, DebugOverlay } from '@codexo/exojs/debug'; import { PhysicsDebugDraw, type PhysicsDebugDrawOptions } from '@codexo/exojs/debug/physics';
 import { ParticleSystem, particlesExtension } from '@codexo/exojs/vfx';
 import { TileMap, tilemapExtension } from '@codexo/exojs/tilemap';
-import { TiledMap, tiledExtension } from '@codexo/exojs-tiled';
-import '@codexo/exojs-tiled/xml';
-import '@codexo/exojs-tiled/formats';
+import { TiledMap, tiledExtension } from '@codexo/exojs/tiled';
+import '@codexo/exojs/tiled/xml';
+import '@codexo/exojs/tiled/formats';
 import '@codexo/exojs/aseprite/formats';
 import '@codexo/exojs/ldtk/formats';
 import { PhysicsWorld } from '@codexo/exojs/physics/2d';
@@ -271,7 +271,9 @@ import * as debug from '@codexo/exojs/debug';
 import * as physicsDebug from '@codexo/exojs/debug/physics';
 import * as music from '@codexo/exojs/audio/music';
 import * as tilemap from '@codexo/exojs/tilemap';
-import * as tiled from '@codexo/exojs-tiled';
+import * as tiled from '@codexo/exojs/tiled';
+import * as tiledXml from '@codexo/exojs/tiled/xml';
+import * as tiledFormats from '@codexo/exojs/tiled/formats';
 import * as physics from '@codexo/exojs/physics/2d';
 import * as audioFx from '@codexo/exojs/audio/dsp';
 import * as aseprite from '@codexo/exojs/aseprite';
@@ -291,8 +293,10 @@ const checks = [
   ['@codexo/exojs/vfx particlesExtension', vfx.particlesExtension != null],
   ['@codexo/exojs/tilemap TileMap', typeof tilemap.TileMap === 'function'],
   ['@codexo/exojs/tilemap tilemapExtension', tilemap.tilemapExtension != null],
-  ['@codexo/exojs-tiled TiledMap', typeof tiled.TiledMap === 'function'],
-  ['@codexo/exojs-tiled tiledExtension', tiled.tiledExtension != null],
+  ['@codexo/exojs/tiled TiledMap', typeof tiled.TiledMap === 'function'],
+  ['@codexo/exojs/tiled tiledExtension', tiled.tiledExtension != null],
+  ['Tiled XML uses the installed TileMap', new tiledXml.TiledXmlTileMapAssetType()._token === tilemap.TileMap],
+  ['Tiled build-time imports', tiledFormats.tileMapImport.runtime.module === '@codexo/exojs/tiled' && tiledFormats.tileMapXmlImport.runtime.module === '@codexo/exojs/tiled/xml'],
   ['Tiled converts to the installed TileMap', new tiled.TiledMap('map.tmj', {
     orientation: 'orthogonal', width: 1, height: 1, tilewidth: 16, tileheight: 16, layers: []
   }, []).toTileMap() instanceof tilemap.TileMap],
@@ -774,7 +778,6 @@ if (import.meta.url.startsWith('file:') && fileURLToPath(import.meta.url) === re
     if (preparedIndex !== -1 && (!preparedPath || preparedPath.startsWith('--'))) {
       throw new Error('Expected --prepared <release-manifest.json> from the successful prepare step.');
     }
-
 
     const tarballs = preparedPath
       ? preparedConsumerTarballs(repoRoot, resolve(repoRoot, preparedPath))

@@ -15,7 +15,7 @@ Omit `--template` to choose interactively. The generated project belongs to you:
 
 ## Engine version
 
-The generator writes a `major.minor.x` range for Core and its matching adapters. To reproduce a project, pin the scaffolder version and commit the generated project's lockfile. `@latest` selects the published line, which can differ from `next`.
+The generator writes a `major.minor.x` range for `@codexo/exojs`. To reproduce a project, pin the scaffolder version and commit the generated project's lockfile. `@latest` selects the published line, which can differ from `next`.
 
 Only ExoJS packages move together. Vite, TypeScript and the rest of the build toolchain keep ordinary semver ranges in the template and are not tied to the engine's release line.
 

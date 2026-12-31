@@ -3,8 +3,6 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const RUNTIME_PACKAGES = ['exojs-assets', 'exojs-tiled'] as const;
-
 const filesUnder = (directory: string, generatedExamples = false): string[] => {
   if (!existsSync(directory)) {
     return [];
@@ -28,10 +26,9 @@ const filesUnder = (directory: string, generatedExamples = false): string[] => {
 /** Captures follow runtime content; a UI or media-only commit does not invalidate them. */
 export const getGalleryRuntimeFingerprint = (repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')): string => {
   const hash = createHash('sha256');
-  const runtimePackages = RUNTIME_PACKAGES.map(name =>
-    name === 'exojs-assets' && !existsSync(join(repoRoot, 'packages/exojs-assets/package.json')) ? 'exojs-demo-assets' : name,
-  );
-  const roots = [join(repoRoot, 'src'), ...runtimePackages.map(name => join(repoRoot, 'packages', name, 'src'))];
+  const assets = existsSync(join(repoRoot, 'packages/exojs-assets/package.json')) ? 'exojs-assets' : 'exojs-demo-assets';
+  const assetsRoot = join(repoRoot, 'packages', assets);
+  const roots = [join(repoRoot, 'src'), join(assetsRoot, 'src')];
   const toKey = (file: string): string => relative(repoRoot, file).replaceAll('\\', '/');
   // Order by repository path, not native path: a Windows separator sorts after digits and capitals, which would hash a different order than CI.
   const files = [...roots.flatMap(root => filesUnder(root)), ...filesUnder(join(repoRoot, 'examples'), true)]
@@ -46,7 +43,7 @@ export const getGalleryRuntimeFingerprint = (repoRoot = resolve(dirname(fileURLT
     hash.update('\0');
   }
 
-  for (const packageRoot of [repoRoot, ...runtimePackages.map(name => join(repoRoot, 'packages', name))]) {
+  for (const packageRoot of [repoRoot, assetsRoot]) {
     const file = join(packageRoot, 'package.json');
 
     if (!existsSync(file)) {

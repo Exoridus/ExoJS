@@ -14,13 +14,13 @@ Install `@codexo/exojs` once. When working from an earlier release, follow its v
 - **Maps** — [tile layers and worlds](domains/tilemap.md) under `/tilemap`, [static colliders](domains/tilemap-physics.md) under `/tilemap/physics`.
 - **Integration** — [network prediction](https://exoridus.github.io/ExoJS/next/guide/runtime/prediction/) under `/network`, [diagnostics](https://exoridus.github.io/ExoJS/guide/debugging/debugging-and-inspection/) under `/debug` and [extension types](https://exoridus.github.io/ExoJS/guide/debugging/authoring-extensions/) at the root.
 
-- **Importers** — [Aseprite](domains/aseprite.md) under `/aseprite`, [LDtk](domains/ldtk.md) under `/ldtk`, glTF under `/gltf` and Spine under `/spine`.
+- **Importers** — [Aseprite](domains/aseprite.md) under `/aseprite`, [LDtk](domains/ldtk.md) under `/ldtk`, [Tiled](domains/tiled.md) under `/tiled` and `/tiled/xml`, glTF under `/gltf` and Spine under `/spine`.
 
 ### Separate installs
 
 Use the adapter's own README for its peer range, inputs and first scene.
 
-- [Tiled](../packages/exojs-tiled/README.md) for JSON or XML maps and [React](../packages/exojs-react/README.md) for a component-owned canvas.
+- [React](../packages/exojs-react/README.md) for a component-owned canvas.
 - [create-exo-app](../packages/create-exo-app/README.md) for a starter, [CLI](../packages/exojs-cli/README.md) for project checks and serving, [build plugins](../packages/exojs-build/README.md) for Vite or Rollup, [ESLint rules](../packages/eslint-plugin-exojs/README.md) for lifecycle mistakes.
 
 ### Inside the repository

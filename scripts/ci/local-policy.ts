@@ -302,7 +302,7 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
         siteUnits = true;
         policy.needsDist = true;
       }
-    } else if (id && id !== 'tiled') {
+    } else if (id) {
       const owner = DOMAINS[id];
       siteOnlyUnits = false;
       add(...CORE_GATES, 'typecheck:packages');
@@ -379,13 +379,6 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
         if (hasUnitProject(affected)) {
           projects.add(affected.directory);
         }
-      }
-
-      if (packageDirectory === 'exojs-tiled') {
-        browsers.add('webgl');
-        browsers.add('webgpu');
-        policy.smoke = true;
-        policy.needsDist = true;
       }
 
       if (packageDirectory === 'exojs-bench' && selectAreas([file]).benchStructural) {

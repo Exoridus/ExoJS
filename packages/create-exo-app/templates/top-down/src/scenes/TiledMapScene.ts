@@ -1,5 +1,5 @@
+import { TiledTileMapAssetType } from '@codexo/exojs/tiled';
 import type { TileMap } from '@codexo/exojs/tilemap';
-import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
 
 import { TopDownScene } from './TopDownScene';
 

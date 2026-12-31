@@ -48,7 +48,7 @@ const healthyProject = (): void => {
     version: '0.17.0',
     devEngines: { runtime: { name: 'node', version: `^${process.versions.node.split('.')[0]}` } },
   });
-  install(join('@codexo', 'exojs-tiled'), { version: '0.17.0' });
+  install(join('@codexo', 'exojs-react'), { version: '0.17.0' });
 };
 
 describe('exo doctor', () => {
@@ -97,11 +97,11 @@ describe('exo doctor', () => {
 
   test('an extension off the engine version line is a failure with the install command', () => {
     healthyProject();
-    install(join('@codexo', 'exojs-tiled'), { version: '0.16.2' });
+    install(join('@codexo', 'exojs-react'), { version: '0.16.2' });
 
     expect(runDoctor([projectDir])).toBe(1);
-    expect(report()).toContain('@codexo/exojs@0.17.0 vs @codexo/exojs-tiled@0.16.2');
-    expect(report()).toContain('fix: npm install @codexo/exojs-tiled@0.17');
+    expect(report()).toContain('@codexo/exojs@0.17.0 vs @codexo/exojs-react@0.16.2');
+    expect(report()).toContain('fix: npm install @codexo/exojs-react@0.17');
   });
 
   test('independently versioned packages are not held to the lockstep line', () => {

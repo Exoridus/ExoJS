@@ -4,8 +4,8 @@ import { type AnimatedSprite, Graphics, type RenderingContext, ScaleModes, Text,
 import { TileMapObjectKind, type TileMap, TileMapNode, type TileMapObject } from '@codexo/exojs/tilemap';
 import { AsepriteAssetType, type AsepriteSheet, AsepriteBinaryAssetType } from '@codexo/exojs/aseprite';
 import { assets } from '@codexo/exojs-assets';
-import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
-import { TiledXmlTileMapAssetType } from '@codexo/exojs-tiled/xml';
+import { TiledTileMapAssetType } from '@codexo/exojs/tiled';
+import { TiledXmlTileMapAssetType } from '@codexo/exojs/tiled/xml';
 import { choice, type DemoPanel, demoPanel, toggle } from '@examples/runtime';
 
 const controls = {

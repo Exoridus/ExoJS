@@ -23,7 +23,7 @@ export interface AssetFormat {
 
 /** A named export of a module, as generated code imports it. */
 export interface AssetModuleExport {
-  /** Bare module specifier, such as `'@codexo/exojs-tiled'`. */
+  /** Bare module specifier, such as `'@codexo/exojs/tiled'`. */
   readonly module: string;
   readonly name: string;
 }

@@ -254,7 +254,22 @@
       "import": "./dist/esm/importers/aseprite/formats.js",
       "default": "./dist/esm/importers/aseprite/formats.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./tiled": {
+      "types": "./dist/esm/importers/tiled/index.d.ts",
+      "import": "./dist/esm/importers/tiled/index.js",
+      "default": "./dist/esm/importers/tiled/index.js"
+    },
+    "./tiled/xml": {
+      "types": "./dist/esm/importers/tiled/xml.d.ts",
+      "import": "./dist/esm/importers/tiled/xml.js",
+      "default": "./dist/esm/importers/tiled/xml.js"
+    },
+    "./tiled/formats": {
+      "types": "./dist/esm/importers/tiled/formats.d.ts",
+      "import": "./dist/esm/importers/tiled/formats.js",
+      "default": "./dist/esm/importers/tiled/formats.js"
+    }
   },
   "imports": {
     "#*.vert": "./src/*.vert",

@@ -14,7 +14,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CORE_SUBPATHS, runNodeCheck } from '../../scripts/release/external-consumers';
 import { type InstalledConsumer, installHybridConsumer, repoRoot, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
-const ADAPTERS = ['packages/exojs-tiled'] as const;
 const OPTIONAL_TREES = [
   'rendering/3d',
   'audio/dsp',
@@ -41,7 +40,7 @@ registerHooks({
   },
 });
 
-const specifiers = ['@codexo/exojs', ${CORE_SUBPATHS.map(subpath => `'@codexo/exojs/${subpath}'`).join(', ')}, '@codexo/exojs-tiled'];
+const specifiers = ['@codexo/exojs', ${CORE_SUBPATHS.map(subpath => `'@codexo/exojs/${subpath}'`).join(', ')}];
 const namespaces = Object.fromEntries(await Promise.all(specifiers.map(async specifier => [specifier, await import(specifier)])));
 
 // Every exported value, by name, across all entries: a name exported from two
@@ -83,7 +82,7 @@ if (!(layer instanceof rendering.Container)) problems.push('TileMapNode is not a
 
 const files = [...loaded].filter(url => url.startsWith('file:'));
 const coreRoot = new URL('./node_modules/@codexo/exojs/', import.meta.url).href;
-const foreign = files.filter(url => url.includes('/@codexo/') && !url.startsWith(coreRoot) && !/\\/@codexo\\/exojs-tiled\\//.test(url));
+const foreign = files.filter(url => url.includes('/@codexo/') && !url.startsWith(coreRoot));
 const shipped = files.filter(url => url.startsWith(coreRoot)).map(url => url.slice(coreRoot.length));
 if (foreign.length > 0) problems.push('foreign @codexo files: ' + foreign.join(', '));
 if (new Set(shipped).size !== shipped.length) problems.push('a Core file was loaded twice');
@@ -144,7 +143,7 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: one Cor
   };
 
   beforeAll(() => {
-    consumer = installHybridConsumer(ADAPTERS);
+    consumer = installHybridConsumer();
   }, 240_000);
 
   afterAll(() => {
@@ -211,7 +210,7 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: one Cor
         "export { TileColliderStreamer } from '@codexo/exojs/tilemap/physics';",
         "export { ParticleSystem } from '@codexo/exojs/vfx';",
         "export { PhysicsDebugDraw } from '@codexo/exojs/debug/physics';",
-        "export { TiledMap } from '@codexo/exojs-tiled';",
+        "export { TiledMap } from '@codexo/exojs/tiled';",
         '',
       ].join('\n'),
     );

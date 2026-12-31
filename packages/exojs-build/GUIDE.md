@@ -150,7 +150,7 @@ List asset formats and files of those formats import as typed descriptors: froze
 // vite.config.ts
 import { asepriteSheetImport } from '@codexo/exojs/aseprite/formats';
 import { exojs } from '@codexo/exojs-build';
-import { tileMapImport } from '@codexo/exojs-tiled/formats';
+import { tileMapImport } from '@codexo/exojs/tiled/formats';
 import { defineConfig } from 'vite';
 
 export default defineConfig({ plugins: exojs({ assetTypes: [tileMapImport, asepriteSheetImport] }) });

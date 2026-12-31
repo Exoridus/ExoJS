@@ -7,7 +7,7 @@ import type { TileMap } from '@codexo/exojs/tilemap';
 import { buildObjectLayerColliders } from '@codexo/exojs/tilemap/physics';
 import { assets } from '@codexo/exojs-assets';
 import { TileMapNode } from '@codexo/exojs/tilemap';
-import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
+import { TiledTileMapAssetType } from '@codexo/exojs/tiled';
 import { demoPanel, toggle } from '@examples/runtime';
 
 class TiledMapPhysicsActorScene extends Scene {

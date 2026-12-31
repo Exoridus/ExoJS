@@ -3,7 +3,7 @@ import { type Texture, TextureRegion } from '@codexo/exojs/rendering';
 import type { TileLayer } from '@codexo/exojs/tilemap';
 import type { LdtkData } from '@codexo/exojs/ldtk';
 import { createLdtkIntGridCellSource, ldtkToTileMap } from '@codexo/exojs/ldtk';
-import { TiledMap, TiledTileset } from '@codexo/exojs-tiled';
+import { TiledMap, TiledTileset } from '@codexo/exojs/tiled';
 import { describe, expect, it } from 'vitest';
 
 import { TileColliderStreamer } from '../../../src/tilemap/physics/TileColliderStreamer';

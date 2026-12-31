@@ -8,7 +8,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Authoring extensions
 
-Use an extension when several applications should be able to opt into the same drawable renderer, asset type, serializer, or application-level behavior. The built-in `@codexo/exojs/vfx` and `@codexo/exojs/tilemap` subpaths and the separately published `@codexo/exojs-tiled` adapter use this descriptor mechanism. A scene-owned service such as a physics world belongs to the scene that uses it. For an application-local asset type, `ApplicationOptions.assetTypes` or `app.assets.define()` can be sufficient. See [Custom rendering](/ExoJS/guide/debugging/custom-renderers/) for choosing an extension point before packaging it.
+Use an extension when several applications should be able to opt into the same drawable renderer, asset type, serializer, or application-level behavior. The built-in `@codexo/exojs/vfx`, `@codexo/exojs/tilemap` and `@codexo/exojs/tiled` entries use this descriptor mechanism. A scene-owned service such as a physics world belongs to the scene that uses it. For an application-local asset type, `ApplicationOptions.assetTypes` or `app.assets.define()` can be sufficient. See [Custom rendering](/ExoJS/guide/debugging/custom-renderers/) for choosing an extension point before packaging it.
 
 An extension adds capabilities to the application that selects it. The descriptor groups the contributions without holding the mutable resources they need.
 
@@ -34,7 +34,7 @@ const myExtension: Extension = {
 Every field except `id` is optional, so the smallest possible extension is just an id. The three binding arrays are the interesting part:
 
 - **`renderers`** - a [`RendererBinding`](/ExoJS/api/extension/) maps one or more `Drawable` constructors to a renderer factory. This is the typesafe custom-renderer path (below).
-- **`assets`** - an `AssetType` carries a stable id, the file suffixes it claims, how its data is read, and the factory that builds its resource. This is how `@codexo/exojs-tiled` teaches the `Loader` about `.tmj` files. Importing the package installs nothing; listing the type here does.
+- **`assets`** - an `AssetType` carries a stable id, the file suffixes it claims, how its data is read, and the factory that builds its resource. This is how `@codexo/exojs/tiled` teaches the `Loader` about `.tmj` files. Listing the type here registers it for the application.
 - **`serializers`** - a `SerializerBinding` maps a custom `SceneNode` type to a `NodeSerializer`, so your node type survives [`Scene.serialize`/`deserialize`](/ExoJS/guide/runtime/serialization-and-prefabs/).
 
 Each backend constructs its renderer instances from the renderer bindings. A fallback backend runs those factories again. Each application constructs its own asset factories on its loader. A serializer binding supplies a stateless serializer object directly. See [Lifetime](#lifetime-install-and-dispose) for work outside those contributions.
@@ -147,7 +147,7 @@ Keep acquisition out of synchronous publication callbacks. Acquiring another ref
 
 ## Packaging policy
 
-For a separately published adapter, study `@codexo/exojs-tiled`. Built-in domains such as `@codexo/exojs/vfx` ship as Core subpaths.
+Built-in domains such as `@codexo/exojs/tiled` and `@codexo/exojs/vfx` ship as Core subpaths. Use the same descriptor pattern in your own package.
 
 Export the descriptor and API from the package root without performing registration at import time. Declare `sideEffects: false` if imports have no side effects. ExoJS belongs in `peerDependencies` so the application and its adapter share Core's constructor identities. Use the package as a development dependency too, so you can compile and test the adapter against its supported release.
 
@@ -198,5 +198,5 @@ The `AssetType` subclass above is the descriptor API for an extension's `assets`
 ## Where to go next
 
 - **Custom renderers:** [the next chapter](/ExoJS/guide/debugging/custom-renderers/) covers the renderer contract and the abstract SDK base classes your `RendererBinding` builds on.
-- **Reference extensions:** read the [Particles](/ExoJS/guide/effects/particles/) and [Tiled](/ExoJS/guide/assets/tiled-maps/) chapters and their package sources for a renderer-contributing and an asset-contributing extension respectively.
+- **Reference extensions:** read the [Particles](/ExoJS/guide/effects/particles/) and [Tiled](/ExoJS/guide/assets/tiled-maps/) chapters and their source files for a renderer-contributing and an asset-contributing extension respectively.
 - **Serialization:** [Serialization & prefabs](/ExoJS/guide/runtime/serialization-and-prefabs/) shows the serializer side of the binding model.

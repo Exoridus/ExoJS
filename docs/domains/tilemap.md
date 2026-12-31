@@ -1,6 +1,6 @@
 # @codexo/exojs/tilemap
 
-Build a map in code or display one loaded by the [Tiled](../../packages/exojs-tiled/README.md) or [LDtk](ldtk.md) adapter. Core owns the map model and the WebGL2 and WebGPU chunk renderer. See [infinite maps](https://exoridus.github.io/ExoJS/guide/rendering/infinite-maps/) for streaming and [tile colliders](tilemap-physics.md) for physics.
+Build a map in code or display one loaded by the [Tiled](tiled.md) or [LDtk](ldtk.md) adapter. Core owns the map model and the WebGL2 and WebGPU chunk renderer. See [infinite maps](https://exoridus.github.io/ExoJS/guide/rendering/infinite-maps/) for streaming and [tile colliders](tilemap-physics.md) for physics.
 
 ## Install
 
@@ -10,7 +10,7 @@ The map model and chunk renderer share one [Core](../README.md#packages) install
 npm install --save-exact @codexo/exojs
 ```
 
-Import from `@codexo/exojs/tilemap`. Core includes the LDtk importer at `@codexo/exojs/ldtk`. Install `@codexo/exojs-tiled` separately for Tiled maps.
+Import from `@codexo/exojs/tilemap`. Core includes the LDtk importer at `@codexo/exojs/ldtk`. Use `@codexo/exojs/tiled` for JSON maps and `@codexo/exojs/tiled/xml` for XML maps.
 
 ## Draw a tile
 
@@ -171,7 +171,7 @@ Object layers remain data-only. With a projection their objects use logical coor
 ## Links
 
 - [API reference](https://exoridus.github.io/ExoJS/api/)
-- [`@codexo/exojs-tiled`](https://www.npmjs.com/package/@codexo/exojs-tiled) — load Tiled `.tmj` maps into this runtime
+- [`@codexo/exojs/tiled`](tiled.md) — load Tiled `.tmj` maps into this runtime
 
 ## License
 

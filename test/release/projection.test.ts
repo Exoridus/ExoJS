@@ -31,7 +31,7 @@ const fixture = (version: string, options: { demoPeer?: string } = {}): Omit<Pro
   return {
     lockstep: [
       { name: '@codexo/exojs', dir: '.', role: 'core', version },
-      adapter('@codexo/exojs-tiled'),
+      adapter('@codexo/exojs-example-adapter'),
       adapter('@codexo/exojs-react'),
       { name: 'create-exo-app', dir: 'packages/create-exo-app', role: 'tooling', version },
     ],
@@ -65,7 +65,9 @@ describe('projectRelease - the v0.20 to v0.21 transition', () => {
 
     expect(projection.kind).toBe('minor');
     expect(lockstep.map(pkg => pkg.to)).toEqual(['0.21.0', '0.21.0', '0.21.0', '0.21.0']);
-    expect(lockstep.find(pkg => pkg.name === '@codexo/exojs-tiled')?.peers).toEqual({ '@codexo/exojs': { from: '0.20.x', to: '0.21.x' } });
+    expect(lockstep.find(pkg => pkg.name === '@codexo/exojs-example-adapter')?.peers).toEqual({
+      '@codexo/exojs': { from: '0.20.x', to: '0.21.x' },
+    });
     expect(lockstep.find(pkg => pkg.name === 'create-exo-app')?.peers).toEqual({});
   });
 
@@ -100,7 +102,7 @@ describe('projectRelease - patch and the following minor', () => {
     expect(patch.packages.every(pkg => Object.keys(pkg.peers).length === 0)).toBe(true);
     expect(patch.packages.filter(pkg => pkg.publish).map(pkg => pkg.name)).toEqual([
       '@codexo/exojs',
-      '@codexo/exojs-tiled',
+      '@codexo/exojs-example-adapter',
       '@codexo/exojs-react',
       'create-exo-app',
     ]);
@@ -209,15 +211,15 @@ describe('applyProjection', () => {
 
     expect(written).toEqual([
       'package.json',
-      'packages/exojs-tiled/package.json',
+      'packages/exojs-example-adapter/package.json',
       'packages/exojs-react/package.json',
       'packages/create-exo-app/package.json',
     ]);
 
-    const tiled = JSON.parse(readFileSync(join(dir, 'packages/exojs-tiled/package.json'), 'utf8')) as Record<string, unknown>;
+    const tiled = JSON.parse(readFileSync(join(dir, 'packages/exojs-example-adapter/package.json'), 'utf8')) as Record<string, unknown>;
 
     expect(tiled).toEqual({
-      name: '@codexo/exojs-tiled',
+      name: '@codexo/exojs-example-adapter',
       version: '0.21.0',
       description: 'kept',
       peerDependencies: { '@codexo/exojs': '0.21.x' },

@@ -8,7 +8,7 @@
  */
 
 import { type TileMap, TileMapNode } from '@codexo/exojs/tilemap';
-import { tiledExtension } from '@codexo/exojs-tiled';
+import { tiledExtension } from '@codexo/exojs/tiled';
 
 import { Loader } from '#assets/Loader';
 import { textureType } from '#assets/types/image';

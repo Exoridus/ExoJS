@@ -23,7 +23,7 @@ export const ASSETS_TYPES_USAGE = `Usage: exo assets types <asset-root> (--out <
 Type the authored asset files under <asset-root> by their content, through the
 asset formats of the installed ExoJS packages:
 
-  *.tmj              Tiled map (@codexo/exojs-tiled): tile, image and object
+  *.tmj, *.tmx       Tiled map (@codexo/exojs/tiled): tile, image and object
                      layers, tilesets, and each object type's properties
   *.ldtk             LDtk project (@codexo/exojs/ldtk): worlds, levels, layers,
                      tilesets, and each entity's fields; eager map and, as
@@ -84,7 +84,7 @@ const BUILT_IN_FORMATS: ReadonlyArray<readonly [module: string, exports: readonl
       'visualEffectImport',
     ],
   ],
-  ['@codexo/exojs-tiled/formats', ['tileMapImport', 'tileMapXmlImport']],
+  ['@codexo/exojs/tiled/formats', ['tileMapImport', 'tileMapXmlImport']],
   ['@codexo/exojs/aseprite/formats', ['asepriteSheetImport', 'asepriteBinaryImport']],
   ['@codexo/exojs/ldtk/formats', ['ldtkMapImport', 'ldtkProjectImport']],
 ];
@@ -369,7 +369,7 @@ export const runAssetsTypes = async (argv: readonly string[], options: AssetsTyp
 
   if (formats.length === 0) {
     throw new CliError('no asset import formats are installed', {
-      hint: 'Install an ExoJS format package such as @codexo/exojs-tiled, or pass --formats <module>.',
+      hint: 'Install @codexo/exojs or pass --formats <module>.',
     });
   }
 

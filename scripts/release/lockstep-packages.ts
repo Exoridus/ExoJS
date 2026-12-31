@@ -54,7 +54,6 @@ export interface LockstepPackage {
 
 export const LOCKSTEP_PACKAGES = [
   { name: '@codexo/exojs', dir: '.', role: 'core', inOfflineSmoke: true },
-  { name: '@codexo/exojs-tiled', dir: 'packages/exojs-tiled', role: 'adapter', inOfflineSmoke: true },
   { name: '@codexo/exojs-react', dir: 'packages/exojs-react', role: 'adapter', inOfflineSmoke: false },
   // The app scaffolder. It is on the engine's line because the version it
   // scaffolds is its own: `create-exo-app@0.19` writes a project that asks for

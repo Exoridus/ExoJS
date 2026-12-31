@@ -1,8 +1,7 @@
 /**
  * Installed-package qualification of typed asset imports.
  *
- * Packs Core, the Tiled adapter, the build package and the
- * CLI as npm would publish them, installs the tarballs into a project outside
+ * Packs Core, the build package and the CLI as npm would publish them, installs the tarballs into a project outside
  * the repository, and drives the consumer workflow end to end:
  *
  *   1. a clean checkout fails to type-check before declarations exist;
@@ -15,8 +14,7 @@
  *      Chromium, from `vite preview` under that base path;
  *   5. a Rollup build of the same imports, and the CLI's stale-declaration check.
  *
- * Prerequisite: `pnpm build` and `pnpm --filter @codexo/exojs-tiled --filter
- * @codexo/exojs-cli
+ * Prerequisite: `pnpm build` and `pnpm --filter @codexo/exojs-build --filter @codexo/exojs-cli
  * --filter create-exo-app build`. Run with `node --import tsx`; pass `--keep`
  * to keep the consumer project.
  */
@@ -141,7 +139,6 @@ const link = (name: string, from: string): void => {
 // ── 1. Pack and install ──────────────────────────────────────────────────────
 const packages: ReadonlyArray<readonly [directory: string, name: string]> = [
   ['.', '@codexo/exojs'],
-  ['packages/exojs-tiled', '@codexo/exojs-tiled'],
   ['packages/exojs-build', '@codexo/exojs-build'],
   ['packages/exojs-cli', '@codexo/exojs-cli'],
   ['packages/create-exo-app', 'create-exo-app'],
@@ -333,11 +330,10 @@ export const questsType = new QuestsType();
 );
 write(
   'asset-formats.ts',
-  `import { soundSpritesImport, spritesheetImport, type AssetImportFormat } from '@codexo/exojs/assets/formats';
-import { skeletonImport } from '@codexo/exojs/assets/formats';
+  `import { skeletonImport, soundSpritesImport, spritesheetImport, type AssetImportFormat } from '@codexo/exojs/assets/formats';
 import { asepriteBinaryImport, asepriteSheetImport } from '@codexo/exojs/aseprite/formats';
 import { ldtkMapImport, ldtkProjectImport } from '@codexo/exojs/ldtk/formats';
-import { tileMapImport, tileMapXmlImport } from '@codexo/exojs-tiled/formats';
+import { tileMapImport, tileMapXmlImport } from '@codexo/exojs/tiled/formats';
 
 const questsImport: AssetImportFormat = {
   id: 'com.example.quests',
@@ -584,7 +580,7 @@ try {
   );
   write(
     'rollup.config.mjs',
-    "import { exojs } from '@codexo/exojs-build';\nimport { tileMapImport } from '@codexo/exojs-tiled/formats';\nimport { ldtkMapImport, ldtkProjectImport } from '@codexo/exojs/ldtk/formats';\n\nexport default { input: 'rollup-entry.js', external: [/^@codexo\\//], plugins: exojs({ assetTypes: [tileMapImport, ldtkMapImport, ldtkProjectImport], assetRoot: 'public' }), output: { file: 'rollup-dist/entry.js', format: 'es' } };\n",
+    "import { exojs } from '@codexo/exojs-build';\nimport { tileMapImport } from '@codexo/exojs/tiled/formats';\nimport { ldtkMapImport, ldtkProjectImport } from '@codexo/exojs/ldtk/formats';\n\nexport default { input: 'rollup-entry.js', external: [/^@codexo\\//], plugins: exojs({ assetTypes: [tileMapImport, ldtkMapImport, ldtkProjectImport], assetRoot: 'public' }), output: { file: 'rollup-dist/entry.js', format: 'es' } };\n",
   );
   succeed('rollup build', process.execPath, [join(consumer, 'node_modules', 'rollup', 'dist', 'bin', 'rollup'), '-c']);
 

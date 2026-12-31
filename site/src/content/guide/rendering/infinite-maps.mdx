@@ -218,9 +218,9 @@ You do not have to generate terrain procedurally — you can stream a hand-autho
 ```ts
 import { View } from '@codexo/exojs/rendering';
 import { ChunkStreamer } from '@codexo/exojs/tilemap';
-import type { TiledMap } from '@codexo/exojs-tiled';
+import type { TiledMap } from '@codexo/exojs/tiled';
 
-declare const tiled: TiledMap; // loaded through the @codexo/exojs-tiled Loader
+declare const tiled: TiledMap; // loaded through the @codexo/exojs/tiled Loader
 
 // Build the runtime map. An infinite: true map's chunked layers become
 // unbounded TileLayers; this call is also what builds the chunk sources.

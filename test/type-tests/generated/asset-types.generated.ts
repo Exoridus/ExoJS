@@ -8,8 +8,8 @@ import { Sound } from '@codexo/exojs/audio';
 import { LdtkMap, LdtkProject } from '@codexo/exojs/ldtk';
 import { Spritesheet } from '@codexo/exojs/rendering';
 import { SkeletonData } from '@codexo/exojs/skeleton';
+import { TiledTileMapAssetType } from '@codexo/exojs/tiled';
 import type { TileMap, TilePropertyObjectRef, TilePropertyPoint, TilePropertyTileRef } from '@codexo/exojs/tilemap';
-import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
 
 export type AudioUiSoundSprites = 'click' | 'hover';
 

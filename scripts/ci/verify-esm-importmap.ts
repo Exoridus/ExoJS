@@ -76,6 +76,7 @@ const probeScript = `
     report.imports.spatialClusteredLights = typeof subpaths['rendering/3d'].enableClusteredLights === 'function';
 
     report.identity.aseprite = subpaths.aseprite.AsepriteBinaryAssetType.prototype instanceof subpaths.assets.AssetType;
+    report.identity.tiled = subpaths.tiled.TiledSourceAssetType.prototype instanceof subpaths.assets.AssetType && subpaths['tiled/xml'].TiledXmlSourceAssetType.prototype instanceof subpaths.assets.AssetType;
     report.identity.ldtk = subpaths.ldtk.LdtkProjectAssetType.prototype instanceof subpaths.assets.AssetType;
     report.identity.gltf = subpaths.gltf.GltfAssetType.prototype instanceof subpaths.assets.AssetType;
 
@@ -194,6 +195,9 @@ const readers = {
   spine: ['convertSpineSkeleton'],
   aseprite: ['AsepriteAssetType', 'AsepriteBinaryAssetType'],
   ldtk: ['LdtkProjectAssetType'],
+  tiled: ['TiledSourceAssetType'],
+  'tiled/xml': ['TiledXmlSourceAssetType'],
+  'tiled/formats': ['tileMapXmlImport'],
 };
 
 const importEntries = async (page: Page, entries: Record<string, string[]>): Promise<void> => {

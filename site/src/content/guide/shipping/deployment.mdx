@@ -118,7 +118,7 @@ The seven runtime implementations ship inside `@codexo/exojs`. Import the same s
 | `@codexo/exojs-pathfinding` | `@codexo/exojs/navigation` |
 | `@codexo/exojs-physics/debug` | `@codexo/exojs/debug/physics` |
 
-Shared drawing, input, math, audio, animation and UI classes also have their own entries. Use your editor's import suggestion, or look up the symbol in the [API reference](/ExoJS/api/). Core includes `@codexo/exojs/ldtk` and `@codexo/exojs/aseprite`. The adapters `@codexo/exojs-tiled` and `@codexo/exojs-react` stay separate packages and declare a compatible Core peer.
+Shared drawing, input, math, audio, animation and UI classes also have their own entries. Use your editor's import suggestion, or look up the symbol in the [API reference](/ExoJS/api/). Core includes `@codexo/exojs/tiled`, `@codexo/exojs/ldtk` and `@codexo/exojs/aseprite`. The separate `@codexo/exojs-react` package declares a compatible Core peer.
 
 Move the import specifiers, then remove the seven shim package names from your `package.json` dependencies and install the matching `@codexo/exojs` version. Keep separately published adapters and their compatible Core peers. The codemod lives in an ExoJS repository checkout, outside the installed package. Run these commands there after replacing `../my-game/src` with the path to your application. Commit your work first.
 

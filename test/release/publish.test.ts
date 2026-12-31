@@ -176,8 +176,8 @@ describe('publishRelease — idempotent resume', () => {
 
   it('stops at a published version whose bytes differ from the prepared tarball, and publishes nothing after it', () => {
     const runner = registry(
-      name => name === '@codexo/exojs' || name === '@codexo/exojs-tiled',
-      name => (name === '@codexo/exojs-tiled' ? 'sha512-somethingElseEntirely==' : integrityOf(resolveArtifact(tarballName(name)))),
+      name => name === '@codexo/exojs' || name === '@codexo/exojs-react',
+      name => (name === '@codexo/exojs-react' ? 'sha512-somethingElseEntirely==' : integrityOf(resolveArtifact(tarballName(name)))),
     );
     const report = publishRelease(manifest, liveOptions(), runner, resolveArtifact);
 
@@ -212,14 +212,14 @@ describe('publishRelease — failure diagnostics', () => {
 
   it.each([
     ['npm error code ENEEDAUTH\nnpm error need auth', 'authentication'],
-    ['npm error code E403\nnpm error 403 Forbidden - PUT https://registry.npmjs.org/@codexo%2fexojs-tiled', 'permission'],
+    ['npm error code E403\nnpm error 403 Forbidden - PUT https://registry.npmjs.org/@codexo%2fexojs-react', 'permission'],
     ['npm error code E404\nnpm error 404 Not Found - PUT https://registry.npmjs.org/@codexo%2fexojs-new', 'not-found'],
     ['npm error code E403\nnpm error You cannot publish over the previously published versions: 0.13.0.', 'version-exists'],
     ['npm error code ETIMEDOUT\nnpm error network request failed', 'network'],
     ['npm error code E503\nnpm error 503 Service Unavailable', 'registry'],
     ['npm error something new', 'unknown'],
   ])('classifies %j as %s', (output, kind) => {
-    expect(classifyPublishFailure(output, '@codexo/exojs-tiled').kind).toBe(kind);
+    expect(classifyPublishFailure(output, '@codexo/exojs-react').kind).toBe(kind);
   });
 
   it.each(['ENEEDAUTH', 'E401'])('preserves uncertainty about the cause of %s', code => {
@@ -289,7 +289,7 @@ describe('publishRelease — failure diagnostics', () => {
 
     expect(summary).toContain('### npm publish v0.13.0 from a1b2c3d');
     expect(summary).toContain('| `@codexo/exojs` | 0.13.0 | already-published |');
-    expect(summary).toMatch(/\| `@codexo\/exojs-tiled` \| 0\.13\.0 \| failed \| Transient network failure/);
+    expect(summary).toMatch(/\| `@codexo\/exojs-react` \| 0\.13\.0 \| failed \| Transient network failure/);
     expect(summary).toMatch(/not atomic\. Re-run the failed jobs/);
   });
 });
@@ -297,7 +297,7 @@ describe('publishRelease — failure diagnostics', () => {
 describe('publishRelease — partial failure stops the chain', () => {
   it('finds an existing later-package conflict before writing the missing Core', () => {
     const runner = createRecordingRunner(invocation => {
-      if (invocation.args[1] === '@codexo/exojs-tiled@0.13.0') {
+      if (invocation.args[1] === '@codexo/exojs-react@0.13.0') {
         return ok(invocation.args[2] === 'version' ? '0.13.0' : 'sha512-different');
       }
 
@@ -342,26 +342,24 @@ describe('publishRelease — partial failure stops the chain', () => {
     expect(report.packages[0].publish).toBe('failed');
     expect(report.packages[1].publish).toBe('not-attempted');
     expect(report.packages[2].publish).toBe('not-attempted');
-    expect(report.packages[3].publish).toBe('not-attempted');
     expect(distTagCalls(runner.invocations)).toHaveLength(0);
     // Only the Core publish was attempted.
     expect(publishCalls(runner.invocations)).toHaveLength(1);
   });
 
-  it('Tiled fails → Core published, React/scaffolder never attempted, ok=false', () => {
-    const runner = failOn('@codexo/exojs-tiled');
+  it('React fails → Core published, scaffolder never attempted, ok=false', () => {
+    const runner = failOn('@codexo/exojs-react');
     const report = publishRelease(manifest, liveOptions(), runner, resolveArtifact);
 
     expect(report.ok).toBe(false);
     expect(report.packages[0].publish).toBe('published');
     expect(report.packages[1].publish).toBe('failed');
     expect(report.packages[2].publish).toBe('not-attempted');
-    expect(report.packages[3].publish).toBe('not-attempted');
     expect(distTagCalls(runner.invocations)).toHaveLength(0);
   });
 
-  it('React fails → Core+Tiled published but chain stops, ok=false', () => {
-    const runner = failOn('@codexo/exojs-react');
+  it('Scaffolder fails → Core and React published but chain stops, ok=false', () => {
+    const runner = failOn('create-exo-app');
     const report = publishRelease(manifest, liveOptions(), runner, resolveArtifact);
 
     expect(report.ok).toBe(false);

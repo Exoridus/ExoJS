@@ -76,7 +76,7 @@ describe('CI lane selection — engine/site areas', () => {
   });
 
   it('tiled SOURCE change runs engine + package validation + browser lanes', () => {
-    const { areas, lanes } = decide('packages/exojs-tiled/src/TiledMap.ts');
+    const { areas, lanes } = decide('src/importers/tiled/TiledMap.ts');
     expect(areas).toMatchObject({ engine: true, site: true, audioFx: false, tilemapWorker: false });
     expect(lanes.unit).toBe(true);
     expect(lanes.packageVerify).toBe(true);
@@ -97,7 +97,7 @@ describe('CI lane selection — engine/site areas', () => {
   });
 
   it('tiled FIXTURE change runs unit + package validation', () => {
-    const { areas, lanes } = decide('packages/exojs-tiled/test/fixtures/orthogonal-rich.tmj');
+    const { areas, lanes } = decide('test/domains/tiled/fixtures/orthogonal-rich.tmj');
     expect(areas.engine).toBe(true);
     expect(lanes.unit).toBe(true);
     expect(lanes.packageVerify).toBe(true);
@@ -119,13 +119,13 @@ describe('CI lane selection — engine/site areas', () => {
   });
 
   it('package LICENSE / CHANGELOG changes are docs/site, NOT engine', () => {
-    expect(selectAreas(['packages/exojs-tiled/LICENSE'])).toMatchObject({
+    expect(selectAreas(['packages/exojs-react/LICENSE'])).toMatchObject({
       engine: false,
       site: true,
       audioFx: false,
       tilemapWorker: false,
     });
-    expect(selectAreas(['packages/exojs-tiled/CHANGELOG.md'])).toMatchObject({
+    expect(selectAreas(['packages/exojs-react/CHANGELOG.md'])).toMatchObject({
       engine: false,
       site: true,
       audioFx: false,
@@ -281,7 +281,7 @@ describe('CI lane selection — create-exo-app verify lane', () => {
   });
 
   it('an unrelated package change does not run the create-exo-app verify lane', () => {
-    expect(decide('packages/exojs-tiled/src/TiledMap.ts').lanes.createExoAppVerify).toBe(false);
+    expect(decide('src/importers/tiled/TiledMap.ts').lanes.createExoAppVerify).toBe(false);
   });
 
   it('workflow / lockfile / workspace changes run the create-exo-app verify lane', () => {
@@ -297,18 +297,18 @@ describe('CI lane selection — package-only change must not skip engine lanes',
   // unit, package-verify and all three browser lanes would be SKIPPED while
   // the required check still went green. This locks in the corrected behavior.
   const EXTENSION_PACKAGE_ONLY_FILES = [
-    'packages/exojs-tiled/README.md',
-    'packages/exojs-tiled/src/TiledMap.ts',
-    'packages/exojs-tiled/src/public.ts',
-    'packages/exojs-tiled/src/tiledSourceBinding.ts',
-    'packages/exojs-tiled/src/tiledOptions.ts',
-    'packages/exojs-tiled/src/tiledRuntimeMapBinding.ts',
-    'packages/exojs-tiled/test/extension.test.ts',
-    'packages/exojs-tiled/test/fixtures/orthogonal-rich.tmj',
-    'packages/exojs-tiled/test/fixtures/tileset-b.tsj',
-    'packages/exojs-tiled/test/tiledLoadOptions.test.ts',
-    'packages/exojs-tiled/test/tiledRuntimeMapBinding.test.ts',
-    'packages/exojs-tiled/test/toTileMap.test.ts',
+    'docs/domains/tiled.md',
+    'src/importers/tiled/TiledMap.ts',
+    'src/importers/tiled/public.ts',
+    'src/importers/tiled/tiledSourceBinding.ts',
+    'src/importers/tiled/tiledOptions.ts',
+    'src/importers/tiled/tiledRuntimeMapBinding.ts',
+    'test/domains/tiled/extension.test.ts',
+    'test/domains/tiled/fixtures/orthogonal-rich.tmj',
+    'test/domains/tiled/fixtures/tileset-b.tsj',
+    'test/domains/tiled/tiledLoadOptions.test.ts',
+    'test/domains/tiled/tiledRuntimeMapBinding.test.ts',
+    'test/domains/tiled/toTileMap.test.ts',
     'docs/domains/tilemap.md',
     'src/tilemap/TileMapBand.ts',
     'src/tilemap/chunkGeometry.ts',
@@ -452,7 +452,7 @@ describe('CI lane selection - example-smoke lane', () => {
   });
 
   it('package documentation alone does NOT run the lane', () => {
-    expect(decide('packages/exojs-tiled/README.md').lanes.exampleSmoke).toBe(false);
+    expect(decide('docs/domains/tiled.md').lanes.exampleSmoke).toBe(false);
   });
 
   // The harness drives the real playground route, so the components and pages

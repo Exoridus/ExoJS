@@ -44,7 +44,7 @@ export const DOMAINS = {
   vfx: domain('vfx', ['src/vfx/'], ['vfx', 'vfx/3d', 'vfx/lighting'], { graphics: true }),
   aseprite: domain('aseprite', ['src/importers/aseprite/'], ['aseprite', 'aseprite/formats']),
   ldtk: domain('ldtk', ['src/importers/ldtk/'], ['ldtk', 'ldtk/formats']),
-  tiled: domain('tiled', ['packages/exojs-tiled/src/'], [], { test: 'packages/exojs-tiled/test/', graphics: true }),
+  tiled: domain('tiled', ['src/importers/tiled/'], ['tiled', 'tiled/xml', 'tiled/formats'], { graphics: true }),
 };
 
 export type DomainId = keyof typeof DOMAINS;

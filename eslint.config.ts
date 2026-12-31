@@ -658,9 +658,9 @@ export default defineConfig([
       'src/tilemap/TileLayer.ts',
       'src/tilemap/webgl2/WebGl2TileChunkRenderer.ts',
       'src/tilemap/webgpu/WebGpuTileChunkRenderer.ts',
-      'packages/exojs-tiled/src/gid.ts',
-      'packages/exojs-tiled/src/url.ts',
-      'packages/exojs-tiled/src/validate.ts',
+      'src/importers/tiled/gid.ts',
+      'src/importers/tiled/url.ts',
+      'src/importers/tiled/validate.ts',
     ],
     rules: {
       '@typescript-eslint/naming-convention': 'off',

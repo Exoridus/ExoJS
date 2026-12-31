@@ -66,11 +66,12 @@ describe('release coherence', () => {
     });
   }
 
-  it('Tiled reaches the tilemap runtime through its Core peer only', () => {
-    const manifest = readManifest(resolve(packagesDir, 'exojs-tiled/package.json'));
-    const declared = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies, ...manifest.peerDependencies });
-
-    expect(manifest.peerDependencies?.['@codexo/exojs']).toBeDefined();
-    expect(declared.filter(name => name.startsWith('@codexo/exojs-') && name !== '@codexo/exojs-config')).toEqual([]);
+  it('ships native Tiled entries in Core without the XML parser packages', () => {
+    const core = JSON.parse(readFileSync(resolve(packagesDir, '../package.json'), 'utf8'));
+    for (const entry of ['./tiled', './tiled/xml', './tiled/formats']) {
+      expect(core.exports[entry].import).toContain('/importers/tiled/');
+    }
+    expect(Object.keys(core.dependencies ?? {})).not.toContain('saxes');
+    expect(Object.keys(core.dependencies ?? {})).not.toContain('xmlchars');
   });
 });

@@ -23,7 +23,7 @@ const input = (overrides: Partial<RegistryPlanInput> = {}): RegistryPlanInput =>
   distTag: 'latest',
   core: { name: '@codexo/exojs', version: '0.20.0' },
   lockstep: [
-    { name: '@codexo/exojs-tiled', version: '0.20.0' },
+    { name: '@codexo/exojs-example-adapter', version: '0.20.0' },
     { name: '@codexo/exojs-react', version: '0.20.0' },
   ],
   ...overrides,
@@ -40,9 +40,9 @@ describe('buildRegistryPlan - order', () => {
     ).toEqual([
       'publish @codexo/exojs@0.20.0',
       'verify @codexo/exojs@0.20.0',
-      'publish @codexo/exojs-tiled@0.20.0',
+      'publish @codexo/exojs-example-adapter@0.20.0',
       'publish @codexo/exojs-react@0.20.0',
-      'verify @codexo/exojs-tiled@0.20.0 @codexo/exojs-react@0.20.0',
+      'verify @codexo/exojs-example-adapter@0.20.0 @codexo/exojs-react@0.20.0',
     ]);
 
     expect(new Set(plan.actions.map(action => action.kind))).toEqual(new Set(['publish', 'verify']));
@@ -54,7 +54,7 @@ describe('buildRegistryPlan - refusals', () => {
   it.each(['*', '0.20.*', '0.20.x', '^0.20.0', '~0.20.0', '>=0.20.0', 'latest', '0.20', ''])(
     'refuses the package version "%s"',
     version => {
-      expect(() => buildRegistryPlan(input({ lockstep: [{ name: '@codexo/exojs-tiled', version }] }))).toThrow(RegistryPlanError);
+      expect(() => buildRegistryPlan(input({ lockstep: [{ name: '@codexo/exojs-example-adapter', version }] }))).toThrow(RegistryPlanError);
     },
   );
 
@@ -69,7 +69,9 @@ describe('buildRegistryPlan - refusals', () => {
   });
 
   it('refuses a lockstep package off the release version and a package listed twice', () => {
-    expect(() => buildRegistryPlan(input({ lockstep: [{ name: '@codexo/exojs-tiled', version: '0.20.1' }] }))).toThrow(RegistryPlanError);
+    expect(() => buildRegistryPlan(input({ lockstep: [{ name: '@codexo/exojs-example-adapter', version: '0.20.1' }] }))).toThrow(
+      RegistryPlanError,
+    );
     expect(() => buildRegistryPlan(input({ lockstep: [input().core] }))).toThrow(/twice/);
   });
 });

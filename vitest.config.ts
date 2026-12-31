@@ -37,9 +37,6 @@ const aliasConfig = [
   },
   // The adapters publish no `@codexo/exojs-source` condition, so they are
   // aliased to source for in-repo tests too.
-  { find: '@codexo/exojs-tiled/formats', replacement: fileURLToPath(new URL('./packages/exojs-tiled/src/formats.ts', import.meta.url)) },
-  { find: '@codexo/exojs-tiled/xml', replacement: fileURLToPath(new URL('./packages/exojs-tiled/src/xml.ts', import.meta.url)) },
-  { find: '@codexo/exojs-tiled', replacement: fileURLToPath(new URL('./packages/exojs-tiled/src/index.ts', import.meta.url)) },
   // The CLI's `exo create` calls the scaffolder's library entry, whose package
   // resolves to built output. The unit lane runs without building the packages,
   // so an in-repo test would resolve nothing at all without this.
@@ -307,7 +304,7 @@ export default defineConfig({
       reporter: ['lcov', 'clover', 'text-summary'],
       // Core plus every extension package with a vitest project in
       // `test:coverage` - all packages have suites, so they all count.
-      include: ['src/**/*.ts', 'packages/exojs-tiled/src/**/*.ts', 'packages/exojs-react/src/**/*.tsx', 'packages/exojs-react/src/**/*.ts'],
+      include: ['src/**/*.ts', 'packages/exojs-react/src/**/*.tsx', 'packages/exojs-react/src/**/*.ts'],
       exclude: ['src/**/*.d.ts', 'packages/*/src/**/*.d.ts'],
       // The local coverage command and the hosted merge enforce the same floor.
       // Codecov project and patch statuses are informational.
@@ -392,7 +389,7 @@ export default defineConfig({
       }),
       createJsdomTestProject({
         name: 'exojs-tiled',
-        include: ['packages/exojs-tiled/test/**/*.test.ts'],
+        include: ['test/domains/tiled/**/*.test.ts'],
       }),
       createJsdomTestProject({
         name: 'exojs-aseprite',

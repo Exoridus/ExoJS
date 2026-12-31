@@ -783,7 +783,7 @@ describe('plan for a pull request', () => {
 
   it('adds the release dry run when the release tooling or a packed manifest changes', () => {
     expect(ids(pullRequest(['scripts/release/prepare.ts']).verify)).toEqual(['package', 'release']);
-    expect(ids(pullRequest(['packages/exojs-tiled/package.json']).verify)).toEqual(['package', 'release']);
+    expect(ids(pullRequest(['packages/exojs-react/package.json']).verify)).toEqual(['package', 'release']);
     expect(ids(planCi({ eventName: 'push', changedFiles: [], refName: 'next' }).verify)).toEqual(['package', 'create-exo-app']);
   });
 

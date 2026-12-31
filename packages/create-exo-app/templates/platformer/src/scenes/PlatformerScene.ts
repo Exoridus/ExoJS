@@ -16,7 +16,7 @@ const TILE = 64;
  * goal, everything else is empty.
  *
  * A string map is the shortest thing that stays readable while you edit it. Swap
- * it for a Tiled map (`@codexo/exojs-tiled`) once the level outgrows a literal.
+ * it for a Tiled map (`@codexo/exojs/tiled`) once the level outgrows a literal.
  */
 const LEVEL = [
   '                                                            ',

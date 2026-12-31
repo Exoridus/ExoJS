@@ -21,7 +21,7 @@ const fixture = (): string => {
     'src/vfx/particles',
     'src/skeleton',
     'packages/exojs-assets',
-    'packages/exojs-tiled',
+    'src/importers/tiled',
     'site/src',
   ];
 
@@ -34,7 +34,7 @@ const fixture = (): string => {
   writeFileSync(join(root, 'examples/example.ts'), 'export const scene = 1;');
   writeFileSync(join(root, 'examples/examples.json'), '{}');
   writeFileSync(join(root, 'examples/assets/sprite.png'), 'image-bytes');
-  writeFileSync(join(root, 'packages/exojs-tiled/package.json'), '{"version":"0.20.0"}');
+  writeFileSync(join(root, 'src/importers/tiled/index.ts'), 'export const tiled = 1;');
   writeFileSync(join(root, 'src/vfx/particles/index.ts'), 'export const particles = 1;');
   writeFileSync(join(root, 'packages/exojs-assets/package.json'), '{"version":"0.20.0"}');
   writeFileSync(join(root, 'src/skeleton/index.ts'), 'export const skeleton = 1;');
@@ -66,7 +66,7 @@ describe('gallery runtime fingerprint', () => {
     mkdirSync(join(root, 'src/a'));
     writeFileSync(join(root, 'src/a/x.ts'), 'export const x = 1;');
     writeFileSync(join(root, 'src/aB.ts'), 'export const b = 1;');
-    expect(getGalleryRuntimeFingerprint(root)).toBe('4b7718aa56fac9bbf34fe5c108964c5170d5fe99491476164b2832fbc7d2812c');
+    expect(getGalleryRuntimeFingerprint(root)).toBe('3a77d5acea11ed95ce5bb4135bdc99816b6af99f47f46508cdef18464fd5cb9d');
   });
 
   it.each([
@@ -76,7 +76,7 @@ describe('gallery runtime fingerprint', () => {
     'examples/assets/sprite.png',
     'src/importers/aseprite/binary.ts',
     'src/vfx/particles/index.ts',
-    'packages/exojs-tiled/package.json',
+    'src/importers/tiled/index.ts',
     'src/skeleton/index.ts',
     'packages/exojs-assets/package.json',
     'package.json',
@@ -87,7 +87,7 @@ describe('gallery runtime fingerprint', () => {
     expect(getGalleryRuntimeFingerprint(root)).not.toBe(before);
   });
 
-  it.each(['src/rendering/3d', 'src/vfx', 'packages/exojs-tiled/src', 'packages/exojs-assets/src'])(
+  it.each(['src/rendering/3d', 'src/vfx', 'src/importers/tiled', 'packages/exojs-assets/src'])(
     'invalidates native captures when shaders in %s change',
     directory => {
       const root = fixture();

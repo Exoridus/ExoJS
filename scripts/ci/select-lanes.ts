@@ -19,7 +19,7 @@ import { domainFor, unknownDomain } from './domains.ts';
  * and there is no compiler in that job to fall back on.
  *
  * Background / the defect this prevents:
- * a PR touching only `src/tilemap/**` or `packages/exojs-tiled/**`
+ * a PR touching only `src/tilemap/**` or `src/importers/tiled/**`
  * used to leave `engine` false, so the unit, package-verify and browser lanes
  * were skipped while the required check still went green. The extension packages are
  * runtime engine code (their source is imported by the in-repo unit AND browser
@@ -442,7 +442,7 @@ const isGuidesPath = (file: string): boolean => file.startsWith('site/src/conten
  */
 export const CHECKED_README_PATHS: readonly string[] = [
   'README.md',
-  'packages/exojs-tiled/README.md',
+  'docs/domains/tiled.md',
   'packages/exojs-assets/README.md',
   ...['physics', 'particles', 'lighting', 'ldtk', 'aseprite', 'audio-fx', 'pathfinding', 'skeleton'].map(id => `docs/domains/${id}.md`),
 ];
