@@ -251,7 +251,7 @@ export class Lighting {
     this._createRenderer = null;
 
     try {
-      this._start();
+      this._start(backend);
     } catch (error) {
       this._unbindScene();
       backend.destroy();
@@ -261,7 +261,7 @@ export class Lighting {
   }
 
   /** The renderer; throws for a system built from options alone that has not been added to a registry yet. */
-  private get _backend(): LightingBackend {
+  protected get _backend(): LightingBackend {
     if (this._renderer === null) {
       throw new Error("Lighting is not registered with app.systems or a scene's systems.");
     }
@@ -269,25 +269,26 @@ export class Lighting {
     return this._renderer;
   }
 
-  private _start(): void {
+  private _start(renderer: LightingBackend): void {
+    // Initial publication can run during super(), before a subclass getter is safe.
     // Publish once up front: a renderer that has never been told the ambient
     // term shades an untouched scene black, and "black until the first tick"
     // is not a state the vocabulary admits.
-    this._backend.publish(this._lights, this.ambient, this._field, this._surfaces);
+    renderer.publish(this._lights, this.ambient, this._field, this._surfaces);
 
     if (this._followsRegistry) {
       return;
     }
 
     if (this._scene === null) {
-      this._backend.attach();
+      renderer.attach();
     } else if (!this._scene.lifecycleSignal.aborted) {
       this._scene.onActivate.add(this._onSceneActivate);
       this._scene.onSuspend.add(this._onSceneSuspend);
       this._scene.lifecycleSignal.addEventListener('abort', this._onSceneEnd);
 
       if (this._scene.state === SceneState.Active) {
-        this._backend.attach();
+        renderer.attach();
       }
     }
   }
@@ -653,7 +654,7 @@ export class Lighting {
     try {
       this._renderer = this._createRenderer(context.app);
       this._followsRegistry = true;
-      this._start();
+      this._start(this._renderer);
     } catch (error) {
       // The registry never calls onDetach when onAttach fails.
       this._context = null;

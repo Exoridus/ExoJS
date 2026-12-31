@@ -67,6 +67,24 @@ const lightmapLighting = (floatTargets = true): Lighting => new LightmapLighting
 const slot = (lighting: Lighting, row: number, index: number): number => (textureOf(lighting).width * row + index + 1) * channels;
 
 describe('Lighting', () => {
+  test('publishes the initial frame before a subclass can access the renderer', () => {
+    class RoomLighting extends ForwardLighting {
+      private readonly ready = true;
+
+      protected override get _backend() {
+        if (!this.ready) {
+          throw new Error('Renderer accessed during super()');
+        }
+
+        return super._backend;
+      }
+    }
+
+    const lighting = new RoomLighting({ maxLights: 4 });
+    expect(lighting.quality).toBe('forward');
+    lighting.destroy();
+  });
+
   test('allocates one header column plus one column per light slot, three rows deep', () => {
     const lighting = new ForwardLighting({ maxLights: 8 });
     const texture = textureOf(lighting);
