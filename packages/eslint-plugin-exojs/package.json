@@ -1,14 +1,11 @@
 {
   "name": "@codexo/eslint-plugin-exojs",
   "version": "0.2.0",
-  "description": "ESLint rules for ExoJS projects: lifecycle hooks the frame loop calls synchronously, render pass and filter contracts, teardown chaining, never-registered systems, and deprecated engine imports.",
+  "description": "Check ExoJS lifecycle hooks, render passes and system registration with ESLint.",
   "keywords": [
     "eslint",
     "eslint-plugin",
-    "eslintplugin",
     "exojs",
-    "gamedev",
-    "lint",
     "typescript"
   ],
   "repository": {
@@ -16,7 +13,7 @@
     "url": "git+https://github.com/Exoridus/ExoJS.git",
     "directory": "packages/eslint-plugin-exojs"
   },
-  "homepage": "https://github.com/Exoridus/ExoJS",
+  "homepage": "https://exoridus.github.io/ExoJS/",
   "bugs": {
     "url": "https://github.com/Exoridus/ExoJS/issues"
   },

@@ -1,10 +1,14 @@
 # @codexo/eslint-plugin-exojs
 
-Catch lifecycle errors that compile but break a frame or leave a resource alive. Start with the syntax rules for scene hooks, system registration and teardown. Use Node.js 24 or newer and ESLint 9 or newer.
+Catch asynchronous frame hooks, missing teardown calls and unregistered systems in ExoJS projects.
 
-```sh
+Version 0.2.0 requires Node.js 24 or newer and ESLint 9 or newer. Version 0.1.0 does not include the document migration rules or `exoTypedPlugin`.
+
+```bash
 npm install --save-dev eslint @codexo/eslint-plugin-exojs
 ```
+
+The default tiers check syntax. The optional `exoTypedPlugin` needs parser services, TypeScript 5 or newer and typescript-eslint 8 or newer. The [scene lifecycle guide](https://exoridus.github.io/ExoJS/next/guide/runtime/scenes-and-lifecycle/) explains which hooks the engine awaits.
 
 ## Setup
 
@@ -16,7 +20,16 @@ import { exoRulesConfig } from '@codexo/eslint-plugin-exojs';
 export default [...exoRulesConfig({ files: ['src/**/*.js'] })];
 ```
 
-For TypeScript, keep your TypeScript parser configuration and include `src/**/*.ts` in the file patterns. The optional typed plugin needs parser services, TypeScript 5 or newer and typescript-eslint 8 or newer. The [scene lifecycle guide](https://exoridus.github.io/ExoJS/guide/runtime/scenes-and-lifecycle/) explains which hooks the engine awaits.
+For TypeScript, add the ExoJS rules to your existing flat config. For a new project, install `typescript` and `typescript-eslint` as dev dependencies and configure the parser in `eslint.config.mjs`.
+
+```ts
+import { exoRulesConfig } from '@codexo/eslint-plugin-exojs';
+import tseslint from 'typescript-eslint';
+
+const files = ['src/**/*.ts'];
+
+export default [{ files, languageOptions: { parser: tseslint.parser } }, ...exoRulesConfig({ files })];
+```
 
 `exoRulesConfig` registers the plugin under the `exojs` prefix and turns on one tier of rules. Register it by hand instead if you would rather choose rules individually:
 
@@ -39,23 +52,19 @@ export default [
 | `recommended` (default) | `no-async-update`, `no-async-render-hook`, `no-self-enabled-check`, `require-super-destroy`, `no-unregistered-system` |
 | `strict`                | everything in `recommended`, plus `no-deprecated-api`                                                                 |
 
-Both tiers set every rule to `error`. The split is about what a rule is for, not about how much it matters: `recommended` describes code that does not do what it says, `strict` adds the migration check that reports imports of APIs the engine has deprecated. Deprecation is opt-in across the ecosystem - `eslint:recommended` carries no deprecation rule at all - so it is a tier you choose, and when you do, it fails the build like everything else.
-
-```ts
-...exoRulesConfig({ files: ['src/**/*.ts'], tier: 'strict', deprecatedApi });
-```
-
-`no-deprecated-api` needs a table of deprecated names, which `collectDeprecatedExports` builds by reading the `@deprecated` JSDoc tags in the `@codexo/exojs` declaration files you have installed:
+Both tiers report errors. To check for deprecated imports, use the strict tier with the declarations from your installed version of `@codexo/exojs`. Add the resulting rules to your TypeScript flat config.
 
 ```ts
 import { globSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 
-import { collectDeprecatedExports } from '@codexo/eslint-plugin-exojs';
+import { collectDeprecatedExports, exoRulesConfig } from '@codexo/eslint-plugin-exojs';
 
 const engineDist = dirname(createRequire(import.meta.url).resolve('@codexo/exojs'));
 const deprecatedApi = collectDeprecatedExports(globSync('**/*.d.ts', { cwd: engineDist }).map(file => resolve(engineDist, file)));
+
+export default exoRulesConfig({ files: ['src/**/*.ts'], tier: 'strict', deprecatedApi });
 ```
 
 ## Rules
@@ -81,7 +90,9 @@ Same defect, opposite trade-off: `execute` and `apply` are ordinary words, so th
 Configure other bases with `hooks`:
 
 ```ts
-rules: { 'exojs/no-async-render-hook': ['error', { hooks: { RenderPass: ['execute'], MyEffectBase: ['run'] } }] }
+export const rules = {
+  'exojs/no-async-render-hook': ['error', { hooks: { RenderPass: ['execute'], MyEffectBase: ['run'] } }],
+};
 ```
 
 Only a literal `extends <Identifier>` is matched, so a subclass that reaches `RenderPass` through an intermediate class in another file is not seen.
@@ -105,7 +116,11 @@ GPU lifetime in ExoJS is deterministic and not tied to garbage collection, so th
 The base list is configuration on purpose: without it the rule would report every subclass of every base, including the majority whose base has no `destroy()` at all. It defaults to the ExoJS types that own something a subclass cannot release for it, exported as `EXO_DESTROY_BASE_CLASSES`. `Scene` is not among them - its `destroy()` is an empty hook for your own cleanup, and the scene's engine-owned teardown runs separately.
 
 ```ts
-rules: { 'exojs/require-super-destroy': ['error', { baseClasses: [...EXO_DESTROY_BASE_CLASSES, 'MyEntityBase'] }] }
+import { EXO_DESTROY_BASE_CLASSES } from '@codexo/eslint-plugin-exojs';
+
+export const rules = {
+  'exojs/require-super-destroy': ['error', { baseClasses: [...EXO_DESTROY_BASE_CLASSES, 'MyEntityBase'] }],
+};
 ```
 
 ### `exojs/no-unregistered-system`

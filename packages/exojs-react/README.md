@@ -1,6 +1,6 @@
 # @codexo/exojs-react
 
-Let React own the canvas and overlay UI while ExoJS runs the scene. The binding creates an application on mount and destroys it on unmount. The example uses the 0.23 entries. Match the minor versions of the binding and Core.
+Mount an [ExoJS](https://exoridus.github.io/ExoJS/) application in React 18 or 19, control the active scene and render React overlays above the canvas. The binding creates an application on mount and destroys it on unmount. Match the minor versions of the binding and Core.
 
 ## Install
 
@@ -8,7 +8,7 @@ Let React own the canvas and overlay UI while ExoJS runs the scene. The binding 
 npm install --save-exact @codexo/exojs @codexo/exojs-react
 ```
 
-Use an existing React 18 or 19 project. React is required and `react-dom` is an optional peer used by browser hosts. Keep React's JSX transform for these components. See the [React guide](https://exoridus.github.io/ExoJS/guide/integrations/react/) for mixed JSX projects.
+Use an existing React 18 or 19 project. React is required and `react-dom` is an optional peer used by browser hosts. Keep React's JSX transform for these components. See the [React guide](https://exoridus.github.io/ExoJS/next/guide/integrations/react/) for mixed JSX projects.
 
 Choose `<ExoCanvas>` for React overlays and scene selection, or `useExoApplication` if you already render your own canvas. Both handle the application lifetime.
 
@@ -131,8 +131,8 @@ Native reactive bindings belong to their nodes. If a React effect owns a native 
 
 ## Learn more
 
-- [React integration guide](https://exoridus.github.io/ExoJS/guide/integrations/react/)
-- [Scene lifetimes and navigation](https://exoridus.github.io/ExoJS/guide/runtime/scenes-and-lifecycle/)
+- [React integration guide](https://exoridus.github.io/ExoJS/next/guide/integrations/react/)
+- [Scene lifetimes and navigation](https://exoridus.github.io/ExoJS/next/guide/runtime/scenes-and-lifecycle/)
 
 ## License
 
