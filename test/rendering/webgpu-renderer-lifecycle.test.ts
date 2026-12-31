@@ -1,8 +1,11 @@
 import { GpuResourceAccountant } from '#rendering/GpuResourceAccountant';
 import { RenderBackendType } from '#rendering/RenderBackendType';
 import { createRenderStats } from '#rendering/RenderStats';
+import { BlendModes } from '#rendering/types';
 import { AbstractWebGpuRenderer } from '#rendering/webgpu/AbstractWebGpuRenderer';
+import { WebGpuStencilMode } from '#rendering/webgpu/stencilState';
 import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
+import { WebGpuPipelineVariantCache } from '#rendering/webgpu/WebGpuPipelineVariantCache';
 import { WebGpuSpriteRenderer } from '#rendering/webgpu/WebGpuSpriteRenderer';
 
 class ProbeRenderer extends AbstractWebGpuRenderer<never> {
@@ -107,6 +110,45 @@ test('failed sprite allocation releases buffers and rebuilds resources on retry'
     expect(buffers).toHaveLength(4);
     renderer.disconnect();
     expect(buffers.every(buffer => buffer.destroy.mock.calls.length === 1)).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test('custom sprite pipelines distinguish ordered attachments, blend, stencil and sample count', () => {
+  const renderer = new WebGpuSpriteRenderer() as unknown as {
+    _backend: { renderTargetSampleCount: number };
+    _getOrCreateCustomPipeline(
+      resources: unknown,
+      blend: BlendModes,
+      formats: GPUTextureFormat[],
+      stencil: WebGpuStencilMode,
+      device: unknown,
+    ): unknown;
+  };
+  const device = { createRenderPipeline: () => ({}) };
+  const resources = { pipelines: new WebGpuPipelineVariantCache() };
+  const formats: GPUTextureFormat[] = ['rgba8unorm'];
+  const get = (blend = BlendModes.Normal, stencil = WebGpuStencilMode.None): unknown =>
+    renderer._getOrCreateCustomPipeline(resources, blend, formats, stencil, device);
+
+  vi.stubGlobal('GPUColorWrite', { ALL: 15 });
+
+  try {
+    renderer._backend = { renderTargetSampleCount: 1 };
+    const single = get();
+    const variants = new Set([single, get(BlendModes.Additive), get(BlendModes.Normal, WebGpuStencilMode.Clip)]);
+
+    renderer._backend.renderTargetSampleCount = 4;
+    variants.add(get());
+    renderer._backend.renderTargetSampleCount = 1;
+    formats.push('rgba16float');
+    variants.add(get());
+    formats.reverse();
+    variants.add(get());
+    expect(variants.size).toBe(6);
+    formats.shift();
+    expect(get()).toBe(single);
   } finally {
     vi.unstubAllGlobals();
   }

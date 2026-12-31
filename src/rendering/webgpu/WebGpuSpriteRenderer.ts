@@ -237,7 +237,7 @@ interface CustomSpriteResources {
   shaderModule: GPUShaderModule;
   userLayout: GPUBindGroupLayout;
   pipelineLayout: GPUPipelineLayout;
-  pipelines: Map<string, GPURenderPipeline>;
+  pipelines: WebGpuPipelineVariantCache<GPURenderPipeline, string>;
   // Persistent UBO scratch + cached user bind group, reused across frames and
   // re-uploaded/rebuilt only when the material's uniform values or bound
   // texture views actually change.
@@ -2065,7 +2065,7 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
       shaderModule,
       userLayout,
       pipelineLayout,
-      pipelines: new Map(),
+      pipelines: new WebGpuPipelineVariantCache<GPURenderPipeline, string>(),
       userUniform: createUserUniformState(),
       textureSlots: spriteMaterialTextureSlots,
       replayEpoch: -1,
@@ -2098,8 +2098,9 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
     // the same material in a one-attachment and a two-attachment pass needs two
     // pipelines.
     const sampleCount = this._backend?.renderTargetSampleCount ?? 1;
-    const cacheKey = `${blendMode}:${formats.join(',')}:${stencil}:${sampleCount}`;
-    const existing = resources.pipelines.get(cacheKey);
+    const formatKey = formats.length === 1 ? formats[0]! : formats.join(',');
+    const variant = pipelineVariantKey(blendMode, stencil, sampleCount);
+    const existing = resources.pipelines.get(formatKey, variant);
 
     if (existing !== undefined) {
       return existing;
@@ -2145,7 +2146,7 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
 
     const pipeline = device.createRenderPipeline(descriptor);
 
-    resources.pipelines.set(cacheKey, pipeline);
+    resources.pipelines.set(formatKey, variant, pipeline);
 
     return pipeline;
   }
