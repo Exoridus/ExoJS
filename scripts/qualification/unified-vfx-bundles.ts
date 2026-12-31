@@ -513,7 +513,9 @@ for (const arm of ['baseline', 'candidate'] as const) {
     const require = createRequire(join(roots[arm], 'package.json'));
     const manifestPath = require.resolve('size-limit/package.json');
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { bin: string; version: unknown };
-    const invocation = await command(roots[arm], [process.execPath, resolve(dirname(manifestPath), manifest.bin), '--json']);
+    // Baselines before consolidation declare all boundaries directly in package.json.
+    const config = existsSync(join(roots[arm], 'size-limit.config.ts')) ? ['--config', 'size-limit.config.ts'] : [];
+    const invocation = await command(roots[arm], [process.execPath, resolve(dirname(manifestPath), manifest.bin), ...config, '--json']);
     writeFileSync(join(outputDirectory, `${arm}.size-limit.stdout.log`), invocation.stdout);
     writeFileSync(join(outputDirectory, `${arm}.size-limit.stderr.log`), invocation.stderr);
     let parsed: unknown = null;

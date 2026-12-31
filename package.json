@@ -381,7 +381,7 @@
     "dist:check": "node --import tsx scripts/check-dist-fresh.ts",
     "sync:example-capabilities": "tsx ./scripts/sync-example-capabilities.ts",
     "site:build": "tsx scripts/check-dist-fresh.ts && pnpm --filter @codexo/exojs-examples build",
-    "size": "size-limit",
+    "size": "size-limit --config size-limit.config.ts",
     "size:summary": "tsx scripts/ci/bundle-size-summary.ts",
     "perf": "tsx ./scripts/perf.ts",
     "perf:smoke": "pnpm perf smoke",
@@ -420,91 +420,39 @@
       "name": "@codexo/exojs/skeleton",
       "path": "dist/esm/skeleton/index.js",
       "limit": "12.65 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../animation/index.js",
-        "../assets/index.js",
-        "../math/index.js",
-        "../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
-      "name": "@codexo/exojs/skeleton/spine",
-      "path": "dist/esm/skeleton/spine.js",
+      "name": "@codexo/exojs/spine",
+      "path": "dist/esm/importers/spine/index.js",
       "limit": "6.5 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../animation/index.js",
-        "../assets/index.js",
-        "../math/index.js",
-        "../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
       "name": "@codexo/exojs/lighting/2d",
-      "path": "dist/esm/lighting/index.js",
+      "path": "dist/esm/lighting/2d/index.js",
       "limit": "52 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../../math/index.js",
-        "../../rendering/public.js",
-        "../math/index.js",
-        "../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
       "name": "@codexo/exojs/lighting/2d (lightmap, no cascades)",
-      "path": "dist/esm/lighting/index.js",
+      "path": "dist/esm/lighting/2d/index.js",
       "import": "{ LightmapLighting, PointLight, SpotLight, PolygonOccluder }",
       "limit": "22.6 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../../math/index.js",
-        "../../rendering/public.js",
-        "../math/index.js",
-        "../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
       "name": "@codexo/exojs/lighting/2d (forward, no occluder tracing)",
-      "path": "dist/esm/lighting/index.js",
+      "path": "dist/esm/lighting/2d/index.js",
       "import": "{ ForwardLighting, PointLight, SpotLight, LitMaterial, NormalMap }",
       "limit": "5.62 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../../math/index.js",
-        "../../rendering/public.js",
-        "../math/index.js",
-        "../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
-      "name": "@codexo/exojs/spatial (all)",
+      "name": "@codexo/exojs/rendering/3d (all)",
       "path": "scripts/ci/spatial-size.ts",
       "limit": "73.55 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../renderer-sdk.js",
-        "../../renderer-sdk.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../rendering/public.js",
-        "../rendering/public.js",
-        "./Rectangle.js",
-        "./Vector.js"
-      ]
+      "gzip": true
     },
     {
       "name": "@codexo/exojs/math (3D)",
@@ -514,397 +462,142 @@
       "gzip": true
     },
     {
-      "name": "@codexo/exojs/spatial (rendering)",
-      "path": "dist/esm/spatial/index.js",
+      "name": "@codexo/exojs/rendering/3d (rendering)",
+      "path": "dist/esm/rendering/3d/index.js",
       "import": "{ Node3D, Camera3D, Mesh3D, Material3D, InstancedMesh3D, SpatialView, createBox3D }",
       "limit": "60.80 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../renderer-sdk.js",
-        "../../renderer-sdk.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../rendering/public.js",
-        "../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
-      "name": "@codexo/exojs/vfx",
-      "path": "dist/esm/vfx/index.js",
+      "name": "@codexo/exojs/vfx + /vfx/3d (all)",
+      "path": "scripts/ci/vfx-size.ts",
       "limit": "180.5 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../renderer-sdk.js",
-        "../../renderer-sdk.js",
-        "../../../index.js",
-        "../../../renderer-sdk.js",
-        "../../../math/index.js",
-        "../../../rendering/public.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../math/index.js",
-        "../../rendering/public.js",
-        "../math/index.js",
-        "../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
-      "name": "@codexo/exojs/lighting/3d (screen space)",
-      "path": "dist/esm/spatial/lighting/index.js",
+      "name": "@codexo/exojs/rendering/3d (screen space)",
+      "path": "dist/esm/rendering/3d/index.js",
       "limit": "19.87 KB",
       "gzip": true,
-      "ignore": [
-        "../../index.js",
-        "../../../index.js",
-        "../../renderer-sdk.js",
-        "../../../renderer-sdk.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../rendering/public.js",
-        "../index.js"
-      ],
       "import": "{ ScreenSpaceLighting }"
     },
     {
-      "name": "@codexo/exojs/lighting/3d (clustered)",
-      "path": "dist/esm/spatial/lighting/index.js",
+      "name": "@codexo/exojs/rendering/3d (clustered)",
+      "path": "dist/esm/rendering/3d/index.js",
       "limit": "0.10 KB",
       "gzip": true,
-      "ignore": [
-        "../../index.js",
-        "../../../index.js",
-        "../../renderer-sdk.js",
-        "../../../renderer-sdk.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../rendering/public.js"
-      ],
       "import": "{ enableClusteredLights }"
     },
     {
-      "name": "@codexo/exojs/vfx/lighting",
-      "path": "dist/esm/vfx/lighting/index.js",
+      "name": "@codexo/exojs/vfx/lighting (2D)",
+      "path": "scripts/ci/vfx-lighting-size.ts",
       "limit": "1 KB",
-      "gzip": true,
-      "ignore": [
-        "../../index.js",
-        "../../lighting/index.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../math/index.js",
-        "../../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
       "name": "@codexo/exojs/vfx (field resource)",
       "path": "dist/esm/vfx/index.js",
       "import": "{ GpuField }",
       "limit": "2.2 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../renderer-sdk.js",
-        "../../renderer-sdk.js",
-        "../../../index.js",
-        "../../../renderer-sdk.js",
-        "../../../math/index.js",
-        "../../../rendering/public.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../math/index.js",
-        "../../rendering/public.js",
-        "../math/index.js",
-        "../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
       "name": "@codexo/exojs/vfx (field feature set)",
       "path": "dist/esm/vfx/index.js",
       "import": "{ GpuField, DistortionField, DistortionSource, DistortionPass, RefractionFilter, FluidField, FluidSource, FluidObstacle, FluidRenderer, FeedbackField, OpticalGlow }",
       "limit": "21.5 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../renderer-sdk.js",
-        "../../renderer-sdk.js",
-        "../../../index.js",
-        "../../../renderer-sdk.js",
-        "../../../math/index.js",
-        "../../../rendering/public.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../math/index.js",
-        "../../rendering/public.js",
-        "../math/index.js",
-        "../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
       "name": "@codexo/exojs/vfx (minimal particles)",
       "path": "dist/esm/vfx/index.js",
       "import": "{ ParticleSystem, BurstSpawn, ApplyForce }",
       "limit": "26 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../renderer-sdk.js",
-        "../../renderer-sdk.js",
-        "../../../index.js",
-        "../../../renderer-sdk.js",
-        "../../../math/index.js",
-        "../../../rendering/public.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../math/index.js",
-        "../../rendering/public.js",
-        "../math/index.js",
-        "../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
       "name": "VFX particle implementation (minimal particles)",
-      "path": "dist/esm/particles/index.js",
-      "import": "{ ParticleSystem, BurstSpawn, ApplyForce }",
+      "path": [
+        "dist/esm/vfx/particles/ParticleSystem.js",
+        "dist/esm/vfx/particles/modules/BurstSpawn.js",
+        "dist/esm/vfx/particles/modules/ApplyForce.js"
+      ],
+      "import": {
+        "dist/esm/vfx/particles/ParticleSystem.js": "{ ParticleSystem }",
+        "dist/esm/vfx/particles/modules/BurstSpawn.js": "{ BurstSpawn }",
+        "dist/esm/vfx/particles/modules/ApplyForce.js": "{ ApplyForce }"
+      },
       "limit": "26 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../renderer-sdk.js",
-        "../../renderer-sdk.js",
-        "../../math/index.js",
-        "../../rendering/public.js",
-        "../math/index.js",
-        "../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
       "name": "@codexo/exojs/vfx (distortion)",
       "path": "dist/esm/vfx/index.js",
       "import": "{ DistortionField, DistortionPass, DistortionSource }",
       "limit": "9 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../renderer-sdk.js",
-        "../../renderer-sdk.js",
-        "../../../index.js",
-        "../../../renderer-sdk.js",
-        "../../../math/index.js",
-        "../../../rendering/public.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../math/index.js",
-        "../../rendering/public.js",
-        "../math/index.js",
-        "../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
       "name": "@codexo/exojs/vfx (refraction)",
       "path": "dist/esm/vfx/index.js",
       "import": "{ RefractionFilter }",
       "limit": "3 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../renderer-sdk.js",
-        "../../renderer-sdk.js",
-        "../../../index.js",
-        "../../../renderer-sdk.js",
-        "../../../math/index.js",
-        "../../../rendering/public.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../math/index.js",
-        "../../rendering/public.js",
-        "../math/index.js",
-        "../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
       "name": "@codexo/exojs/vfx (fluid)",
       "path": "dist/esm/vfx/index.js",
       "import": "{ FluidField, FluidRenderer, FluidSource, FluidObstacle }",
       "limit": "12.5 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../renderer-sdk.js",
-        "../../renderer-sdk.js",
-        "../../../index.js",
-        "../../../renderer-sdk.js",
-        "../../../math/index.js",
-        "../../../rendering/public.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../math/index.js",
-        "../../rendering/public.js",
-        "../math/index.js",
-        "../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
       "name": "@codexo/exojs/vfx (procedural transitions)",
       "path": "dist/esm/vfx/index.js",
       "import": "{ BurnAwaySceneTransition, PixelDissolveSceneTransition, StarIrisSceneTransition, PortalSceneTransition }",
       "limit": "3 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../renderer-sdk.js",
-        "../../renderer-sdk.js",
-        "../../../index.js",
-        "../../../renderer-sdk.js",
-        "../../../math/index.js",
-        "../../../rendering/public.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../math/index.js",
-        "../../rendering/public.js",
-        "../math/index.js",
-        "../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
       "name": "@codexo/exojs/vfx (energy beam)",
       "path": "dist/esm/vfx/index.js",
       "import": "{ EnergyBeam }",
       "limit": "2.4 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../renderer-sdk.js",
-        "../../renderer-sdk.js",
-        "../../../index.js",
-        "../../../renderer-sdk.js",
-        "../../../math/index.js",
-        "../../../rendering/public.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../math/index.js",
-        "../../rendering/public.js",
-        "../math/index.js",
-        "../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
       "name": "@codexo/exojs/vfx (composition)",
       "path": "dist/esm/vfx/index.js",
       "import": "{ VisualEffect, EffectTimeline, VisualEffectSystem }",
       "limit": "40 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../renderer-sdk.js",
-        "../../renderer-sdk.js",
-        "../../../index.js",
-        "../../../renderer-sdk.js",
-        "../../../math/index.js",
-        "../../../rendering/public.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../math/index.js",
-        "../../rendering/public.js",
-        "../math/index.js",
-        "../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
       "name": "@codexo/exojs/vfx (combined particles, fluid, distortion, composition)",
       "path": "dist/esm/vfx/index.js",
       "import": "{ ParticleSystem, QuadParticles, FluidField, FluidRenderer, DistortionField, DistortionPass, VisualEffect }",
       "limit": "50 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../renderer-sdk.js",
-        "../../renderer-sdk.js",
-        "../../../index.js",
-        "../../../renderer-sdk.js",
-        "../../../math/index.js",
-        "../../../rendering/public.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../math/index.js",
-        "../../rendering/public.js",
-        "../math/index.js",
-        "../rendering/public.js"
-      ]
+      "gzip": true
     },
     {
-      "name": "@codexo/exojs/vfx (minimal spatial particles)",
-      "path": "dist/esm/vfx/index.js",
+      "name": "@codexo/exojs/vfx/3d (minimal spatial particles)",
+      "path": "dist/esm/vfx/3d/index.js",
       "import": "{ ParticleSystem3D }",
       "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../renderer-sdk.js",
-        "../../renderer-sdk.js",
-        "../../../index.js",
-        "../../../renderer-sdk.js",
-        "../../../rendering/public.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../rendering/public.js",
-        "../rendering/public.js"
-      ],
       "limit": "30.6 KB"
     },
     {
-      "name": "@codexo/exojs/vfx (spatial composition)",
-      "path": "dist/esm/vfx/index.js",
+      "name": "@codexo/exojs/vfx/3d (spatial composition)",
+      "path": "dist/esm/vfx/3d/index.js",
       "import": "{ VisualEffect3D, VisualEffectSystem3D, EffectTimeline3D }",
       "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../renderer-sdk.js",
-        "../../renderer-sdk.js",
-        "../../../index.js",
-        "../../../renderer-sdk.js",
-        "../../../rendering/public.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../rendering/public.js",
-        "../rendering/public.js"
-      ],
       "limit": "19 KB"
     },
     {
-      "name": "@codexo/exojs/vfx (advanced spatial effects)",
-      "path": "dist/esm/vfx/index.js",
+      "name": "@codexo/exojs/vfx/3d (advanced spatial effects)",
+      "path": "dist/esm/vfx/3d/index.js",
       "import": "{ ParticleSystem3D, ParticleShape3D, ShapeCorrespondence3D, MorphToShape3D, ParticleColliders3D, SweptTrail3D, Ribbon3D, EnergyBeam3D, DistortionSource3D, VisualEffect3D, VisualEffectSystem3D, ParticleEffectLayerType3D }",
       "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../renderer-sdk.js",
-        "../../renderer-sdk.js",
-        "../../../index.js",
-        "../../../renderer-sdk.js",
-        "../../../rendering/public.js",
-        "../../animation/index.js",
-        "../../assets/index.js",
-        "../../rendering/public.js",
-        "../rendering/public.js",
-        "./Random.js"
-      ],
       "limit": "63.6 KB"
     },
     {
