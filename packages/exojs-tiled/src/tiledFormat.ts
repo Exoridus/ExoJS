@@ -22,3 +22,15 @@ export const tiledSourceFormat = {
 /** Ignore URL parameters when choosing a decoder, even if a parameter is itself a path. */
 export const isJsonMap = (source: string): boolean => /\.(?:tmj|json)$/i.test(source.split(/[?#]/, 1)[0] ?? '');
 export const isXmlTileset = (source: string): boolean => /\.tsx$/i.test(source.split(/[?#]/, 1)[0] ?? '');
+
+/** Tiled 1.9 wrote the same field as "class". Either spelling replaces both inherited aliases. */
+export const templateBase = (base: object, overridesType: boolean): Record<string, unknown> => {
+  const merged: Record<string, unknown> = { ...base };
+
+  if (overridesType) {
+    merged.class = undefined;
+    merged.type = '';
+  }
+
+  return merged;
+};

@@ -72,7 +72,13 @@ declare module '@codexo/exojs/assets' {
 }
 ```
 
-The XML reader handles CSV, XML tile elements and base64 (plain, gzip or zlib), including infinite-map chunks. Use external images. Embedded image data, zstd, DTDs and custom entities are unsupported. XML documents are limited to 32 Mi UTF-16 code units, 128 levels, 500,000 elements and 1,000,000 attributes. The XML adapter limits both native and mixed maps to 4,096 finite layers or chunks with 8,388,608 cells total and image collections to local tile IDs below 1,000,000.
+The XML reader handles CSV, XML tile elements and base64 (plain, gzip or zlib), including infinite-map chunks. Use external images. Embedded image data and zstd are unsupported.
+
+Save TMX, TSX and TX files as UTF-8, with or without a BOM. The native reader checks XML 1.0 well-formedness without DTDs, custom entities, schema validation or namespace expansion. It treats colons as part of a name, so `x:map` does not match `map`. It accepts the five predefined entities and decimal and hexadecimal character references. Byte inputs may omit the encoding or declare UTF-8 (also UTF8, case-insensitive). For already decoded strings the reader checks declaration syntax only. Comments and processing instructions are ignored. The reader never resolves external resources. The loader still resolves Tiled dependencies.
+
+Each XML file can contain up to 32 Mi UTF-16 code units, 128 levels, 500,000 elements, 1,000,000 attributes, 1,000,000 references and 1,000,000 text or CDATA fragments. A name can contain up to 4,096 UTF-16 code units. An element can have up to 1,024 attributes. Polygons and polylines share a limit of 500,000 points per file.
+
+The XML adapter limits both native and mixed maps to 4,096 finite layers or chunks with 8,388,608 cells total and image collections to local tile IDs below 1,000,000.
 
 ## Reading scene documents
 
