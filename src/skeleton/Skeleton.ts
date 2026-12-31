@@ -1,7 +1,12 @@
 import { Component } from '#core/Component';
 import { Signal } from '#core/Signal';
 import type { AnimationChannel, AnimationTarget } from '#animation/AnimationPose';
-import { AnimationController, type AnimationControllerOptions, type AnimationParameters, type AnimationParameterShape } from '#animation/AnimationController';
+import {
+  AnimationController,
+  type AnimationControllerOptions,
+  type AnimationParameters,
+  type AnimationParameterShape,
+} from '#animation/AnimationController';
 import type { AnimationEvent } from '#animation/AnimationClip';
 import { AnimationPhase, type AnimationSystem } from '#animation/AnimationSystem';
 import type { Rectangle } from '#math/Rectangle';
@@ -637,7 +642,7 @@ export class Skeleton<Schema extends SkeletonSchema = SkeletonSchema> extends Co
 
   /** Map a skeleton-space point to scene coordinates. */
   public skeletonToGlobal<T extends { x: number; y: number }>(x: number, y: number, out: T): T {
-    const m = this.getGlobalTransform();
+    const m = this.getWorldTransform();
 
     out.x = m.a * x + m.b * y + m.x;
     out.y = m.c * x + m.d * y + m.y;
@@ -647,7 +652,7 @@ export class Skeleton<Schema extends SkeletonSchema = SkeletonSchema> extends Co
 
   /** Map a scene point to skeleton space. */
   public globalToSkeleton<T extends { x: number; y: number }>(x: number, y: number, out: T): T {
-    const m = this.getGlobalTransform();
+    const m = this.getWorldTransform();
     const det = m.a * m.d - m.b * m.c;
     const dx = x - m.x;
     const dy = y - m.y;

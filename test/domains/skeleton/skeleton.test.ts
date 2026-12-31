@@ -1,6 +1,6 @@
 import { AnimationClip } from '@codexo/exojs/animation';
 import { Rectangle } from '@codexo/exojs/math';
-import { Sprite, Texture } from '@codexo/exojs/rendering';
+import { Container, RetainedContainer, Sprite, Texture } from '@codexo/exojs/rendering';
 
 import {
   type ChainConstraint,
@@ -573,4 +573,35 @@ describe('weighted meshes', () => {
     close(v[6]!, (100 + 150) / 2, 4);
     close(v[7]!, (50 + 0) / 2, 4);
   });
+});
+
+test('scene queries cross retained groups without changing local rendering or pose coordinates', () => {
+  const group = new RetainedContainer().setPosition(100, 0);
+  const rig = new Skeleton(new SkeletonData({ bones: [{ name: 'root' }] })).setPosition(10, 0);
+  group.addChild(rig);
+  const point = { x: 0, y: 0 };
+  expect(rig.getGlobalTransform().x).toBe(10);
+  expect(rig.skeletonToGlobal(0, 0, point)).toBe(point);
+  expect(point.x).toBe(110);
+  expect(rig.globalToSkeleton(110, 0, point)).toBe(point);
+  expect(point.x).toBe(0);
+  const bone = rig.bone('root');
+  expect(bone.toGlobal(2, 0, point).x).toBe(112);
+  expect(bone.toSkeleton(2, 0, point).x).toBe(2);
+  bone.setGlobalPosition(113, 0);
+  expect(bone.x).toBe(3);
+  group.setPosition(130, 0);
+  expect(rig.skeletonToGlobal(0, 0, point).x).toBe(140);
+  new Container().setPosition(100, 0).addChild(rig);
+  expect(rig.skeletonToGlobal(0, 0, point).x).toBe(110);
+  const outer = new RetainedContainer().setPosition(100, 40).setScale(2, -3);
+  outer.addChild(group.setPosition(5, 2));
+  group.addChild(rig);
+  expect(rig.skeletonToGlobal(2, 1, point)).toEqual({ x: 134, y: 31 });
+  expect(rig.globalToSkeleton(134, 31, point)).toEqual({ x: 2, y: 1 });
+  outer.setScale(0, 1);
+  expect(rig.globalToSkeleton(134, 31, point)).toEqual({ x: 0, y: 0 });
+  outer.setScale(1);
+  rig.setScale(0, 1);
+  expect(rig.globalToSkeleton(134, 31, point)).toEqual({ x: 0, y: 0 });
 });
