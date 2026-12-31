@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Icebound · ExoJS proximity radio</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/client.js"></script>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Icebound</h1>
+        <p id="identity">Proximity radio</p>
+      </div>
+      <button id="join">Join audio</button>
+    </header>
+    <main>
+      <canvas aria-label="Steer by clicking the sea or using arrow keys" tabindex="0"></canvas>
+      <div id="legend">Steer with a tap or arrow keys</div>
+      <div id="radius">200 m range</div>
+    </main>
+    <section aria-label="Radio controls">
+      <div class="strip">
+        <strong id="status" role="status">Connecting</strong>
+        <span id="meter">0 feeds</span>
+        <span id="rate">— kb/s</span>
+        <span id="rtt">— ms</span>
+      </div>
+      <div class="tools">
+        <button id="signal">Test noise</button>
+        <button id="mic">Enable mic</button>
+        <select aria-label="Microphone" id="device">
+          <option value="">Default</option>
+        </select>
+        <button id="mode">Push to talk</button>
+        <button id="hold">Hold V</button>
+        <button id="mute">Mute</button>
+        <button id="deaf">Deafen</button>
+        <button id="team">Team only</button>
+      </div>
+      <p id="hint">Join to listen. Only Enable mic requests capture. Test noise opens a synthetic channel.</p>
+    </section>
+  </body>
+</html>
