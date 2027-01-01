@@ -222,6 +222,12 @@ const relatedApi = chapterMeta.apiLinks.map(slug => {
     }
   }
 
+  .chapter-content :global(p > a > img) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
   .chapter-content :global(.table-wrap) {
     overflow-x: auto;
     margin: var(--s-4) 0;
