@@ -16,7 +16,7 @@ import { type ResolvedTile, type TileLayer } from '@codexo/exojs/tilemap';
 import { Label } from '@codexo/exojs/ui';
 
 const world = new PhysicsWorld({ gravity: { x: 0, y: 0 } });
-const navigation = new GridSpace(24, 14, { cellSize: 32 });
+const navigation = new GridSpace(25, 14, { cellSize: 32 });
 const hero = new Container().setPosition(120, 120);
 const hunter = new Container().setPosition(320, 120);
 const courier = new Container().setPosition(80, 80);
@@ -207,7 +207,7 @@ class ChaseScene extends Scene {
     }
   }
 }
-const app = new Application({ scenes: { ChaseScene }, canvas: { mount: document.body, width: 768, height: 448, tabIndex: 0 } });
+const app = new Application({ scenes: { ChaseScene }, canvas: { mount: document.body, width: 800, height: 450, tabIndex: 0 } });
 await app.start(ChaseScene);
 
 export { CrowdScene };

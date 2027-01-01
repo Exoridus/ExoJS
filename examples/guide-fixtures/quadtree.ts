@@ -14,11 +14,11 @@ class QuadtreeScene extends Scene {
   override init(): void {
     this.player.fillColor = new Color(115, 214, 242);
     this.player.drawRectangle(-16, -16, 32, 32);
-    this.player.setPosition(400, 300);
+    this.player.setPosition(400, 225);
     this.addChild(this.player);
 
     for (let i = 0; i < 48; i++) {
-      const enemy = new Graphics().setPosition(50 + (i % 8) * 100, 50 + Math.floor(i / 8) * 100);
+      const enemy = new Graphics().setPosition(50 + (i % 8) * 100, 40 + Math.floor(i / 8) * 74);
       enemy.fillColor = new Color(255, 190, 60);
       enemy.drawCircle(0, 0, 14);
       this.addChild(enemy);
@@ -40,7 +40,7 @@ class QuadtreeScene extends Scene {
   }
 
   // #region guide:quadtree
-  private readonly tree = this.track(new Quadtree<Graphics>(new Rectangle(0, 0, 800, 600)));
+  private readonly tree = this.track(new Quadtree<Graphics>(new Rectangle(0, 0, 800, 450)));
   private readonly nearby: Array<QuadtreeItem<Graphics>> = [];
 
   private resolveHits(): void {
@@ -62,5 +62,5 @@ class QuadtreeScene extends Scene {
   // #endregion guide:quadtree
 }
 
-const app = new Application({ scenes: { QuadtreeScene }, canvas: { mount: document.body, width: 800, height: 600 } });
+const app = new Application({ scenes: { QuadtreeScene }, canvas: { mount: document.body, width: 800, height: 450 } });
 await app.start(QuadtreeScene);

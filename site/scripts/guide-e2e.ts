@@ -15,7 +15,7 @@ export const runGuideChecks = async (browser: Browser, baseUrl: string): Promise
     const project = `${baseUrl}guide/projects/first-2d-game/#pickup`;
     await page.goto(project);
     await page.locator('#pickup .dive a').first().click();
-    const back = page.getByRole('link', { name: 'Back to First 2D Game / Collect and count' });
+    const back = page.getByRole('link', { name: 'Used in First 2D Game / Collect and count' });
     assert.equal(await back.evaluate(link => (link as HTMLAnchorElement).href), project);
     await back.click();
     await page.reload();
