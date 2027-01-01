@@ -257,8 +257,31 @@ describe('the committed baseline', () => {
         expect.objectContaining({ config: 'retained', drawCalls: 9, textureBinds: 27, bufferUploads: 8, countBasis: 'total', frames: 3 }),
       ]),
     );
-    expect(baseline.cells.filter(entry => entry.countBasis === 'per-frame')).toHaveLength(58);
   });
+
+  test('reuses unchanged order buffers and uploads once when scrolling changes the selection', () => {
+    const current = baseline.cells.filter(entry => entry.config === 'current');
+
+    for (const archetype of ['mask-clip', 'mask-clip-animated']) {
+      expect(current.find(entry => entry.archetype === archetype)).toMatchObject({
+        drawCalls: 5,
+        textureBinds: 16,
+        bufferUploads: 0,
+        countBasis: 'per-frame',
+        frames: 3,
+      });
+    }
+
+    expect(current.find(entry => entry.archetype === 'scrolling-world')).toMatchObject({
+      drawCalls: 6,
+      textureBinds: 15,
+      bufferUploads: 1,
+      countBasis: 'total',
+      frames: 3,
+    });
+    expect(baseline.cells.filter(entry => entry.countBasis === 'per-frame')).toHaveLength(57);
+  });
+
   test('records integer counters only - these values do not drift, so a fraction would mean a harness bug', () => {
     for (const entry of baseline.cells) {
       expect(Number.isInteger(entry.drawCalls)).toBe(true);
