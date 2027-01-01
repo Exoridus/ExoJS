@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { runTypeScriptCompiler } from '@codexo/exojs-config/typescript/compiler';
@@ -18,13 +18,16 @@ for (const voice of [false, true]) {
   rmSync(stage, { recursive: true, force: true });
   mkdirSync(stage);
   const result = runTypeScriptCompiler(['-p', 'tsconfig.pack.json', '--outDir', stage], { cwd: dir });
+
   if (result.status !== 0) {
     throw new Error(`Cannot compile ${name}`);
   }
+
   for (const file of readdirSync(stage).filter(f => f.endsWith('.d.ts'))) {
     const path = join(stage, file);
     writeFileSync(path, readFileSync(path, 'utf8').replace(/(['"]\.\/?[^'"]+)\.ts(['"])/g, '$1.js$2'));
   }
+
   const entry = (stem: string) => ({ types: `./${stem}.d.ts`, import: `./${stem}.js` });
   const pkg = {
     name,
@@ -48,9 +51,11 @@ for (const voice of [false, true]) {
   writeFileSync(join(stage, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`);
   copyFileSync(join(root, 'LICENSE'), join(stage, 'LICENSE'));
   copyFileSync(join(dir, 'README.md'), join(stage, 'README.md'));
+
   if (!voice) {
     copyFileSync(join(dir, 'DEPLOYMENT.md'), join(stage, 'DEPLOYMENT.md'));
   }
+
   const [pack] = JSON.parse(
     execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', output], {
       cwd: stage,
@@ -59,9 +64,11 @@ for (const voice of [false, true]) {
     }),
   );
   const budget = voice ? 20000 : 26000;
+
   if (pack.size > budget) {
     throw new Error(`${name} exceeds tarball budget of ${budget} bytes`);
   }
+
   console.log(pack.filename, pack.size, 'bytes packed,', pack.unpackedSize, 'unpacked');
 }
 
@@ -72,6 +79,7 @@ if (process.argv.includes('--verify')) {
   const home = mkdtempSync(join(tmpdir(), 'exo-multiplayer-'));
   const npm = (args: string[], cwd: string) =>
     execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, { cwd, encoding: 'utf8', shell: process.platform === 'win32' });
+
   try {
     const [base] = JSON.parse(npm(['pack', '--json', '--ignore-scripts', '--pack-destination', output], root));
     writeFileSync(join(home, 'package.json'), JSON.stringify({ name: 'rescue-consumer', type: 'module', private: true }));
@@ -113,9 +121,11 @@ new DedicatedServer({authenticate:()=>undefined}).stop();`,
     );
     execFileSync(process.execPath, [host], { cwd: home });
     const result = runTypeScriptCompiler(['--noEmit', '--strict', '--target', 'es2022', '--module', 'nodenext', app, host], { cwd: home });
+
     if (result.status !== 0) {
       throw new Error('Consumer typecheck failed');
     }
+
     const bundle = await build({
       entryPoints: [app],
       bundle: true,
@@ -125,9 +135,11 @@ new DedicatedServer({authenticate:()=>undefined}).stop();`,
       write: false,
       metafile: true,
     });
+
     if (Object.keys(bundle.metafile.inputs).some(path => /node_modules\/(ws|mediasoup)\//.test(path))) {
       throw new Error('Server import in browser output');
     }
+
     console.log('External consumer', bundle.outputFiles[0]!.contents.length, 'minified browser bytes including Core and voice');
   } finally {
     rmSync(home, { recursive: true, force: true });

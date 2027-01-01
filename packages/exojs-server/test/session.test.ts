@@ -452,16 +452,19 @@ test('rotates equal priority sources even if arrival order changes', async () =>
   const [a, b, c] = await Promise.all([join(host, 'a'), join(host, 'b'), join(host, 'c')]);
   const seen: string[] = [];
   a.onSample = id => seen.push(id);
+
   for (let i = 0; i < 8; i++) {
     for (const peer of i % 2 ? [b, c] : [c, b]) {
       peer.sample(1);
     }
+
     await setImmediate();
     host.advance(34);
     await setImmediate();
     b.ping();
     c.ping();
   }
+
   expect(seen.filter(id => id === b.id)).toHaveLength(4);
   expect(seen.filter(id => id === c.id)).toHaveLength(4);
   host.stop();
@@ -523,6 +526,7 @@ test('cancelled authentication never attaches to the replacement room', async ()
   const host = new DedicatedServer({
     authenticate: async () => {
       await setImmediate();
+
       return 'q';
     },
   });

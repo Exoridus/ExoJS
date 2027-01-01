@@ -84,12 +84,14 @@ export const listenBrowserTransport = async (
     return Promise.resolve({ status: allowed ? 200 : 403, path });
   });
   const sessions = listener.sessionStream(path, { noAutoPaths: true }).getReader();
+
   try {
     listener.startServer();
     await listener.ready;
   } catch (error) {
     stopped = true;
     listener.stopServer();
+
     throw error;
   }
 

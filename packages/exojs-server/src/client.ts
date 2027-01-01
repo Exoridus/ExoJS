@@ -32,16 +32,20 @@ export interface IntentReceipt {
 const timed = async <T>(promise: Promise<T>, ms: number, signal?: AbortSignal): Promise<T> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  let cancel: () => void = () => {};
+  let cancel: () => void = () => undefined;
+
   try {
     return await Promise.race([
       promise,
       new Promise<never>((_, reject) => {
         cancel = () => reject(new Error('Connection cancelled'));
+
         if (signal?.aborted === true) {
           cancel();
+
           return;
         }
+
         signal?.addEventListener('abort', cancel, { once: true });
         timer = setTimeout(() => reject(new Error('Connection timeout')), ms);
       }),
@@ -158,6 +162,7 @@ export class SessionClient<Intent, Sample, View> {
 
     try {
       options.signal?.throwIfAborted();
+
       if (resume && (resume.session !== session || resume.schema !== schema.version || resume.version !== 2)) {
         throw new Error('Invalid resume');
       }
@@ -319,10 +324,12 @@ export class SessionClient<Intent, Sample, View> {
 
   private _latest(frame: unknown[]): void {
     const [kind, a, b, c] = frame;
+
     if (kind === 'snapshot' && frame.length === 3 && counter(a)) {
       if (a <= this._snapshot || this.tick - a > this.tickRate) {
         return;
       }
+
       this._snapshot = a;
       this._clock(a);
       this.onSnapshot?.(this._schema.sample.decode(b), a);

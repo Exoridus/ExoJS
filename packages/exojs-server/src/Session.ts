@@ -147,9 +147,11 @@ export class Session<State, Intent, Sample, View> {
     this._revision = saved.revision;
 
     const ids = new Set<string>();
+
     for (const seat of saved.seats) {
       this._checkSeat(seat, ids);
       ids.add(seat.id);
+
       if (seat.expires > Date.now()) {
         this._seats.set(seat.subject, structuredClone(seat));
       }
@@ -264,6 +266,7 @@ export class Session<State, Intent, Sample, View> {
 
     this._peers.delete(wire);
     this._samples.delete(peer);
+
     for (const recipient of this._peers.values()) {
       recipient.served.delete(peer.seat.id);
     }
@@ -293,6 +296,7 @@ export class Session<State, Intent, Sample, View> {
       if (lane !== 'ordered') {
         return;
       }
+
       if (frame.length !== 2 || frame[0] !== 'confirm' || frame[1] !== peer.seat.token) {
         throw new Error('Unconfirmed session');
       }
@@ -349,10 +353,13 @@ export class Session<State, Intent, Sample, View> {
     // The sender ID can make an otherwise legal datagram too large to forward.
     // Budget the largest tick in the next pump before a source can claim a slot.
     const encoded = this._options.schema.sample.encode(sample);
+
     if (Buffer.byteLength(JSON.stringify(['sample', peer.seat.id, this._tick + 5, encoded])) >= datagramBytes) {
       this.stats.skipped++;
+
       return;
     }
+
     this.stats.samples++;
 
     if (this._samples.has(peer)) {
@@ -467,11 +474,14 @@ export class Session<State, Intent, Sample, View> {
     if (this._closed) {
       return;
     }
+
     for (const peer of this._peers.values()) {
       if (peer.confirmMs !== 0) {
         continue;
       }
+
       const value = project(identity(peer.seat));
+
       if (value !== undefined) {
         peer.wire.send('latest', ['snapshot', this._tick, this._options.schema.sample.encode(value)], 'snapshot');
       }
@@ -481,6 +491,7 @@ export class Session<State, Intent, Sample, View> {
   /** Invalidate an active seat or an offline reservation. Enforce continuing bans in admit. */
   public revoke(subject: string): void {
     this._seats.delete(subject);
+
     for (const peer of this._peers.values()) {
       if (peer.seat.subject === subject) {
         peer.wire.close('revoked');
