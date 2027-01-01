@@ -602,3 +602,57 @@ test('a stale live connection blocks resume until idle timeout and then preserve
   expect(second.id).toBe(first.id);
   host.stop();
 });
+
+test.each(['step', 'project', 'priority'] as const)(
+  'reports a failing %s with its recoverable checkpoint and isolates the next room',
+  async hook => {
+    const failure = new Error('simulation failed');
+    const report = vi.fn();
+    const observe = vi.fn();
+    const host = new DedicatedServer({ authenticate, observe, onSessionError: report });
+    let armed = false;
+
+    const fail = () => {
+      if (armed) {
+        throw failure;
+      }
+
+      return 0;
+    };
+
+    const room = host.register('a', { ...options, [hook]: fail });
+    const neighbour = host.register('b', options);
+    const client = await join(host, 'pilot');
+    client.action(3);
+    client.sample(2);
+    await setImmediate();
+    armed = true;
+    host.advance(34);
+    expect(room.size).toBe(0);
+    expect(report).toHaveBeenCalledExactlyOnceWith(failure, expect.objectContaining({ name: 'a', revision: 1 }));
+    expect(observe).toHaveBeenCalledWith({ profile: 'websocket', reason: 'session failed' });
+    expect(neighbour.tick).toBe(1);
+    expect(host.register('a', options, report.mock.calls[0]![1]).state).toBe(3);
+    host.stop();
+  },
+);
+
+test('a stalled snapshot stream requests an ordered clock without weakening freshness', async ({ onTestFinished }) => {
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+  onTestFinished(() => clock.mockRestore());
+  const { host, room } = start();
+  const client = await join(host, 'pilot');
+  const reads = vi.fn();
+  client.onSnapshot = reads;
+  clock.mockReturnValue(2000);
+  host.advance(2000);
+  room.snapshot(() => 10);
+  await setImmediate();
+  expect(reads).not.toHaveBeenCalled();
+  expect(client.tick).toBe(room.tick);
+  host.advance(34);
+  room.snapshot(() => 11);
+  await setImmediate();
+  expect(reads).toHaveBeenCalledExactlyOnceWith(11, room.tick);
+  host.stop();
+});

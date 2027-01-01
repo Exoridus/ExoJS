@@ -51,6 +51,7 @@ const check = async () => {
     assert.equal(await a.getAttribute('body', 'data-role'), 'lead');
     assert.equal(await b.getAttribute('body', 'data-role'), 'wing');
     await a.screenshot({ path: join(out, 'rescue.png') });
+    let radioRecoveryMs: number | undefined;
     if (audio) {
       for (const page of [a, b]) {
         await page.click('#join');
@@ -58,8 +59,18 @@ const check = async () => {
       }
       await a.click('#signal');
       await b.waitForFunction(() => Number(document.querySelector<HTMLElement>('#meter')?.dataset.level) > 0.0004);
+      const begin = performance.now();
       child.send('stop-radio');
-      await b.waitForFunction(() => document.querySelector('#status')?.textContent !== 'Mic off');
+      await b.waitForFunction(() => document.querySelector('#status')?.textContent === 'reconnecting');
+      for (const page of [a, b]) {
+        await page.waitForFunction(() => document.querySelector('#status')?.textContent === 'Mic off');
+        assert.equal(await page.getAttribute('body', 'data-resumed'), 'false');
+      }
+      radioRecoveryMs = performance.now() - begin;
+      // Listening recovers. Publishing needs a fresh gesture on the replacement worker.
+      await a.click('#signal');
+      await b.waitForFunction(() => Number(document.querySelector<HTMLElement>('#meter')?.dataset.level) > 0.0004);
+      await a.click('#signal');
       for (const page of [a, b]) await page.click('summary');
     }
     for (const [index, [lead, wing]] of routes.entries()) {
@@ -90,6 +101,7 @@ const check = async () => {
         browsers: browsers.map(b => b.version()),
         engine: kind,
         audio,
+        radioRecoveryMs,
         recovery,
         diagnostics,
         stages: routes.length,

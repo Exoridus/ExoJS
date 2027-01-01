@@ -58,12 +58,17 @@ export class Forwarding {
 
   close() {
     this.closed = true;
-    for (const key of this.peers.keys()) this.revoke(key);
-    for (const socket of this.sockets) socket.terminate();
+    for (const peer of this.peers.values()) {
+      this.remove(peer);
+      peer.socket.close(1012, 'Service restart');
+    }
+    // Let close frames reach admitted clients. The heartbeat bounds a stalled handshake.
+    for (const socket of this.sockets) if (socket.readyState === 1) socket.terminate();
   }
 
   attach(socket: WebSocket) {
     socket.on('error', () => socket.terminate());
+    if (socket.readyState !== 1) return;
     if (this.closed || this.sockets.size >= this.limit) return socket.terminate();
     this.sockets.add(socket);
     let at = performance.now(),
@@ -97,23 +102,22 @@ export class Forwarding {
       if (binary || credits < 0 || !Buffer.isBuffer(bytes) || bytes.byteLength > 16384 || ++pending > 12) return socket.terminate();
       queue = queue
         .then(async () => {
-          if (socket.readyState !== 1) return;
+          if (this.closed || socket.readyState !== 1) return;
           const { id, op, data } = JSON.parse(bytes.toString());
           if (!Number.isSafeInteger(id)) throw new Error('Bad request');
           if (!peer) {
             const key = op === 'join' && typeof data === 'string' && this.access.redeem(data);
             const member = key ? this.access.read(key) : undefined;
-            if (
-              !key ||
-              !member ||
-              member.key !== key ||
-              !member.room ||
-              member.hidden ||
-              (!member.listen && !member.publish) ||
-              this.peers.has(key)
-            ) {
+            if (!key || !member || member.key !== key || !member.room || member.hidden || (!member.listen && !member.publish)) {
               socket.close(4003, 'Denied');
               return;
+            }
+            // Only a fresh, authorized grant may displace a half-open connection.
+            // Retire the old media before installing the new owner. Never retry the displaced side.
+            const previous = this.peers.get(key);
+            if (previous) {
+              this.remove(previous);
+              previous.socket.close(4003, 'Replaced');
             }
             clearTimeout(timeout);
             peer = { key, room: member.room, socket, edges: new Map(), deaf: true };
@@ -121,7 +125,13 @@ export class Forwarding {
             send(socket, { id, data: this.router.rtpCapabilities });
             return;
           }
-          if (!this.live(peer)) return socket.terminate();
+          if (!this.live(peer)) {
+            // A queued request may run after a room change, before the next policy update.
+            // Remove by identity so an old socket can never revoke a replacement.
+            this.remove(peer);
+            socket.close(4003, 'Revoked');
+            return;
+          }
           send(socket, { id, data: await this.command(peer, op, data) });
         })
         .catch(() => socket.close(4002, 'Invalid voice request'))
@@ -187,7 +197,9 @@ export class Forwarding {
         return producer.id;
       }
       case 'transmit':
-        if (!p.producer || typeof data !== 'boolean') break;
+        if (typeof data !== 'boolean') break;
+        if (!p.producer && !this.access.read(p.key)?.publish) return;
+        if (!p.producer) break;
         if (!data) return p.producer.pause();
         if (!this.access.read(p.key)?.publish) break;
         return p.producer.resume();
@@ -291,9 +303,13 @@ export class Forwarding {
     const prior = new Map<string, Set<string>>();
     for (const p of this.peers.values()) {
       const m = this.access.read(p.key);
-      if (!m || !this.live(p) || (!m.publish && p.producer)) {
+      if (!m || !this.live(p)) {
         this.revoke(p.key);
         continue;
+      }
+      if (!m.publish && p.producer) {
+        this.stopPublishing(p);
+        send(p.socket, { op: 'stop' });
       }
       members.push({ ...m, listen: m.listen && !p.deaf && !!p.down, publish: m.publish && !!p.producer });
       prior.set(p.key, new Set(p.edges.keys()));

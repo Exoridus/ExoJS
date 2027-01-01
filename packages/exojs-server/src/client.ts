@@ -140,6 +140,7 @@ export class SessionClient<Intent, Sample, View> {
   public onView?: (view: View, lane: Lane) => void;
   public onSnapshot?: (value: Sample, tick: number) => void;
   private _snapshot = -1;
+  private _nextProbe = 0;
   public onSample?: (id: string, value: Sample, tick: number) => void;
   public onDrain?: () => void;
   public onClose?: (reason: string) => void;
@@ -326,7 +327,19 @@ export class SessionClient<Intent, Sample, View> {
     const [kind, a, b, c] = frame;
 
     if (kind === 'snapshot' && frame.length === 3 && counter(a)) {
-      if (a <= this._snapshot || this.tick - a > this.tickRate) {
+      if (a <= this._snapshot) {
+        return;
+      }
+
+      if (this.tick - a > this.tickRate) {
+        // Host catch-up is bounded. Ask for an ordered anchor instead of trusting an old datagram.
+        const now = performance.now();
+
+        if (a >= this._tick && now >= this._nextProbe) {
+          this._nextProbe = now + 1000;
+          this.ping();
+        }
+
         return;
       }
 

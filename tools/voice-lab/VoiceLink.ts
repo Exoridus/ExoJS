@@ -23,7 +23,7 @@ export class VoiceLink {
   private samples = new Float32Array(512);
   closed = false;
 
-  constructor(url: string, mixer: AudioSystem, lost: (code: number) => void) {
+  constructor(url: string, mixer: AudioSystem, lost: (code: number) => void, stop: () => void) {
     this.mixer = mixer;
     const endpoint = new URL(url);
     if (endpoint.protocol !== 'wss:' && !(endpoint.protocol === 'ws:' && ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname)))
@@ -39,6 +39,7 @@ export class VoiceLink {
       const { id, op, key, data } = JSON.parse(e.data);
       if (op === 'add') void this.receive(key, data).catch(() => this.socket.close());
       else if (op === 'drop') this.drop(key, data);
+      else if (op === 'stop' && !this.closed) stop();
       else {
         this.pending.get(id)?.resolve(data);
         this.pending.delete(id);

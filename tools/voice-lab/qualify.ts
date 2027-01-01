@@ -79,6 +79,24 @@ async function membership(lab: Awaited<ReturnType<typeof start>>) {
   };
   const other = await join(new URL(lab.links[1]!).hash.slice(1));
   assert.equal(await ticket(other.view[0]!), null);
+  // The host still sees the first socket as open when the replacement arrives.
+  const attach = async () => {
+    const grant = await ticket(key);
+    assert(grant);
+    const socket = new WebSocket(lab.origin.replace('http', 'ws') + '/voice', { origin: lab.origin });
+    await once(socket, 'open');
+    const reply = once(socket, 'message', { signal: AbortSignal.timeout(5000) });
+    socket.send(JSON.stringify({ id: 1, op: 'join', data: grant }));
+    assert.equal(JSON.parse((await reply)[0].toString()).id, 1);
+    return socket;
+  };
+  const old = await attach();
+  const displaced = once(old, 'close', { signal: AbortSignal.timeout(5000) });
+  const current = await attach();
+  assert.equal((await displaced)[0], 4003);
+  assert.equal(current.readyState, WebSocket.OPEN);
+  assert.equal(lab.voice.peers.size, 1);
+  const revoked = once(current, 'close', { signal: AbortSignal.timeout(5000) });
   const pending = await ticket(key);
   assert(pending);
   assert.equal(lab.world.redeem(pilot.resume.token), undefined);
@@ -86,7 +104,9 @@ async function membership(lab: Awaited<ReturnType<typeof start>>) {
   pilot.close();
   other.close();
   await until('membership revoked', () => !lab.world.read(key) && !lab.world.read(other.view[0]!));
+  assert.equal((await revoked)[0], 4003);
   assert.equal(lab.world.redeem(pending), undefined);
+  receipt.replacement = { liveSocketsAfterReplacement: 1, revokedOnLogout: true };
   const replacement = await join(credential);
   assert.notEqual(replacement.id, pilot.id);
   assert.notEqual(replacement.view[0], key);
@@ -192,6 +212,19 @@ async function media() {
     await until('deafen', () => edges() === 9 && !!kite.producer?.paused);
     await a.click('#deaf');
     await until('restore', () => edges() === 12);
+    world.set(kite.key, { publish: false });
+    await until(
+      'publish loss preserves incoming audio',
+      async () =>
+        edges() === 9 &&
+        !kite.producer &&
+        kite.edges.size === 3 &&
+        (await meter(a)) > 0.0005 &&
+        (await a.innerText('#status')) === 'Mic off',
+    );
+    world.set(kite.key, { publish: true });
+    await a.click('#signal');
+    await until('explicit republish after permission restored', () => edges() === 12);
     const cut = performance.now();
     world.set(wren.key, { room: 'away' });
     await until('room cutoff', () => edges() === 6 && !wren.edges.size);
@@ -237,7 +270,15 @@ async function media() {
       drops: voice.removed,
     };
     assert.equal(voice.added, voice.removed);
-    receipt.isolation = { invalidTicket: denied, teamEdges: 8, deafEdges: 9, roomEdges: 6, roomTransportsClosed: true, hiddenEdges: 6 };
+    receipt.isolation = {
+      invalidTicket: denied,
+      teamEdges: 8,
+      listenOnlyEdges: 9,
+      deafEdges: 9,
+      roomEdges: 6,
+      roomTransportsClosed: true,
+      hiddenEdges: 6,
+    };
   } finally {
     lab.close();
   }

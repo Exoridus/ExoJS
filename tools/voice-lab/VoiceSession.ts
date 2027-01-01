@@ -56,7 +56,7 @@ export class VoiceSession {
       const ticket = await this.admission.ticket();
       if (this.generation !== epoch) return;
       if (!ticket) return lost(4003);
-      const link = (this.link = new VoiceLink(this.admission.url, this.mixer, lost));
+      const link = (this.link = new VoiceLink(this.admission.url, this.mixer, lost, () => this.stop()));
       await link.connect(ticket, this.admission.iceServers ?? [], this.admission.iceTransportPolicy);
       if (this.generation !== epoch) return;
       this.state = 'online';

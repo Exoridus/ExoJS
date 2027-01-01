@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
 
 import { runTypeScriptCompiler } from '@codexo/exojs-config/typescript/compiler';
 
@@ -9,6 +9,40 @@ const output = join(root, '.workspace/network');
 const manifest = (dir: string) => JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
 const core = manifest(root);
 mkdirSync(output, { recursive: true });
+
+const npm = (args: string[], cwd: string) =>
+  execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, { cwd, encoding: 'utf8', shell: process.platform === 'win32' });
+
+const archive = (dir: string, name: string) => {
+  const result = JSON.parse(npm(['pack', '--json', '--ignore-scripts', '--pack-destination', output], dir));
+  // npm 11 returns an array. npm 12 keys the result by package name.
+  const info = Array.isArray(result) ? result[0] : result[name];
+
+  if (info?.name !== name || typeof info.filename !== 'string' || !Number.isSafeInteger(info.size) || info.size <= 0) {
+    throw new Error(`Invalid npm pack metadata for ${name}`);
+  }
+
+  return info;
+};
+
+const stageDoc = (dir: string, stage: string, file: string) => {
+  const doc = readFileSync(join(dir, file), 'utf8').replace(/\]\(([^):#]+)(#[^)]*)?\)/g, (link: string, path: string, anchor = '') => {
+    const source = resolve(dir, path);
+
+    if (!existsSync(source)) {
+      throw new Error(`Broken link in ${file}: ${path}`);
+    }
+
+    if (path === 'DEPLOYMENT.md') {
+      return link;
+    }
+
+    const target = relative(root, source).split(sep).join('/');
+
+    return `](https://github.com/Exoridus/ExoJS/blob/next/${target}${anchor})`;
+  });
+  writeFileSync(join(stage, file), doc);
+};
 
 for (const voice of [false, true]) {
   const dir = join(root, voice ? 'tools/voice-lab' : 'packages/exojs-server');
@@ -50,19 +84,13 @@ for (const voice of [false, true]) {
   };
   writeFileSync(join(stage, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`);
   copyFileSync(join(root, 'LICENSE'), join(stage, 'LICENSE'));
-  copyFileSync(join(dir, 'README.md'), join(stage, 'README.md'));
+  stageDoc(dir, stage, 'README.md');
 
   if (!voice) {
-    copyFileSync(join(dir, 'DEPLOYMENT.md'), join(stage, 'DEPLOYMENT.md'));
+    stageDoc(dir, stage, 'DEPLOYMENT.md');
   }
 
-  const [pack] = JSON.parse(
-    execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', output], {
-      cwd: stage,
-      encoding: 'utf8',
-      shell: process.platform === 'win32',
-    }),
-  );
+  const pack = archive(stage, name);
   const budget = voice ? 20000 : 26000;
 
   if (pack.size > budget) {
@@ -77,11 +105,9 @@ if (process.argv.includes('--verify')) {
   const { tmpdir } = await import('node:os');
   const { build } = await import('esbuild');
   const home = mkdtempSync(join(tmpdir(), 'exo-multiplayer-'));
-  const npm = (args: string[], cwd: string) =>
-    execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, { cwd, encoding: 'utf8', shell: process.platform === 'win32' });
 
   try {
-    const [base] = JSON.parse(npm(['pack', '--json', '--ignore-scripts', '--pack-destination', output], root));
+    const base = archive(root, core.name);
     writeFileSync(join(home, 'package.json'), JSON.stringify({ name: 'rescue-consumer', type: 'module', private: true }));
     const peers = manifest(join(root, 'tools/voice-lab'));
     const archives = ['server', 'voice'].map(name => `codexo-exojs-${name}-${core.version}.tgz`);
@@ -100,10 +126,26 @@ if (process.argv.includes('--verify')) {
       ],
       home,
     );
-    const app = join(home, 'client.ts');
+    const snippets = readFileSync(join(output, 'server', 'README.md'), 'utf8')
+      .split(/```ts\r?\n/)
+      .slice(1)
+      .map(block => block.split('```')[0]!);
+
+    if (snippets.length !== 3) {
+      throw new Error('Expected the shared schema, host and browser examples');
+    }
+
+    const examples = ['schema.ts', 'host.ts', 'client.ts'].map((file, index) => {
+      const path = join(home, file);
+      writeFileSync(path, snippets[index]!);
+
+      return path;
+    });
+    const app = join(home, 'bundle.ts');
     writeFileSync(
       app,
-      `import { SessionClient, connect } from '@codexo/exojs-server/client';
+      `export { openCounter } from './client.js';
+import { SessionClient, connect } from '@codexo/exojs-server/client';
 import { VoiceSession } from '@codexo/exojs-voice';
 import { NetworkPrediction } from '@codexo/exojs/network';
 export { SessionClient, connect, VoiceSession, NetworkPrediction };`,
@@ -120,7 +162,9 @@ if (!listenWebSocket || !Forwarding || !VoiceTickets) throw Error('Missing expor
 new DedicatedServer({authenticate:()=>undefined}).stop();`,
     );
     execFileSync(process.execPath, [host], { cwd: home });
-    const result = runTypeScriptCompiler(['--noEmit', '--strict', '--target', 'es2022', '--module', 'nodenext', app, host], { cwd: home });
+    const result = runTypeScriptCompiler(['--noEmit', '--strict', '--target', 'es2022', '--module', 'nodenext', ...examples, app, host], {
+      cwd: home,
+    });
 
     if (result.status !== 0) {
       throw new Error('Consumer typecheck failed');

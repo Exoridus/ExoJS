@@ -80,12 +80,25 @@ export async function expedition(port = 0, options: { audio?: boolean; beacons?:
   ]);
   for (const file of js.outputFiles) pages.set('/' + basename(file.path), Buffer.from(file.contents));
   const world = new World();
-  const radio = options.audio
+  let radio = options.audio
     ? await media(world).catch(() => {
         console.warn('Voice unavailable. Continuing with gameplay.');
         return undefined;
       })
     : undefined;
+  let stopping = false;
+  // Try one replacement per game. A broken worker installation must not cause a restart loop.
+  radio?.worker.once('died', () => {
+    if (stopping) return;
+    void media(world)
+      .then(next => {
+        if (stopping) {
+          next.voice.close();
+          next.worker.close();
+        } else radio = next;
+      })
+      .catch(() => console.warn('Voice restart failed. Continuing with gameplay.'));
+  });
   const rescue = new Rescue();
   const parked = new Map<string, { x: number; y: number; teamOnly: boolean }>();
   const names = ['Kite', 'Wren', 'Gull', 'Tern'];
@@ -201,7 +214,8 @@ export async function expedition(port = 0, options: { audio?: boolean; beacons?:
         if (Object.keys(message).length !== (op === 'ticket' ? 3 : 2)) throw new Error('Unexpected fields');
         if (op === 'ticket' && Number.isSafeInteger(request)) {
           const m = owned.includes(data) ? world.read(data) : undefined;
-          const ticket = radio && !radio.worker.closed && m && !m.hidden && (m.publish || m.listen) ? world.issue(m.key) : null;
+          const authorized = m && !m.hidden && (m.publish || m.listen);
+          const ticket = !authorized ? null : radio && !radio.worker.closed ? world.issue(m.key) : undefined;
           connection.send(JSON.stringify({ op, request, ticket }));
         } else if (op === 'echo' && Number.isFinite(data)) connection.send(JSON.stringify({ op, data }));
         else if (op === 'restart' && data === null) rescue.restart(key, crew());
@@ -291,6 +305,7 @@ export async function expedition(port = 0, options: { audio?: boolean; beacons?:
     }
   }, 10);
   const close = () => {
+    stopping = true;
     clearInterval(tick);
     hostSession.stop();
     clearInterval(heartbeat);
@@ -301,7 +316,15 @@ export async function expedition(port = 0, options: { audio?: boolean; beacons?:
     radio?.voice.close();
     radio?.worker.close();
   };
-  return { origin, links: Array.from(grants.keys(), token => origin + '/#' + token), radio, world, close };
+  return {
+    origin,
+    links: Array.from(grants.keys(), token => origin + '/#' + token),
+    get radio() {
+      return radio;
+    },
+    world,
+    close,
+  };
 }
 
 if (import.meta.main) {

@@ -548,11 +548,11 @@ export class Session<State, Intent, Sample, View> {
   }
 
   /** Fence the old owner before serializing. No live transports or external simulation state are transferred. */
-  public stop(): Checkpoint {
+  public stop(reason = 'shutdown'): Checkpoint {
     this._closed = true;
 
     for (const { wire } of this._peers.values()) {
-      wire.close('shutdown');
+      wire.close(reason);
     }
 
     this._expire();

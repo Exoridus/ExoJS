@@ -19,7 +19,7 @@ let game: SessionClient<null, Update, string[]> | undefined;
 let pilots: Pilot[] = [];
 let me = '';
 let sequence = 0;
-const requests = new Map<number, (ticket: string | null) => void>();
+const requests = new Map<number, (ticket: string | null | undefined) => void>();
 const stations: VoiceSession[] = [];
 let main: VoiceSession | undefined;
 let connected = false;
@@ -44,7 +44,8 @@ function session(key: string) {
           }, 3000);
           requests.set(id, ticket => {
             clearTimeout(timeout);
-            resolve(ticket);
+            if (ticket === undefined) reject(new Error('Voice service unavailable'));
+            else resolve(ticket);
             requests.delete(id);
           });
           send('ticket', key, id);
