@@ -107,7 +107,7 @@ export class MultiLimbIk3D implements PoseModifier3D {
     const { maxShift, iterations = 12, tolerance = 1e-5 } = options;
 
     if (
-      !goals.length ||
+      goals.length === 0 ||
       !Number.isFinite(maxShift) ||
       maxShift < 0 ||
       !Number.isInteger(iterations) ||
