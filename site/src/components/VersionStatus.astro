@@ -61,18 +61,25 @@ const stablePath = !pr && notice ? notice.stableHref + route : notice?.stableHre
     });
     if (link && !notice.hidden) {
       const target = link.pathname;
-      const sync = (path: string): void => {
-        link.href = path + location.search + location.hash;
+      let fallback: string | undefined;
+      const sync = (): void => {
+        link.href = fallback ?? target + location.search + location.hash;
       };
-      sync(target);
-      window.addEventListener('hashchange', () => sync(link.pathname));
+      sync();
+      window.addEventListener('hashchange', sync);
+      window.addEventListener('popstate', sync);
+      // Filters and backend controls use replaceState, which emits neither event.
+      for (const event of ['focus', 'pointerdown', 'click', 'auxclick', 'contextmenu']) {
+        link.addEventListener(event, sync);
+      }
       // Next-only pages may be absent from the published release.
       const section = target.match(/^\/ExoJS\/(api|guide)\/.+$/)?.[1];
       if (section) {
         void fetch(target, { method: 'HEAD' })
           .then(response => {
             if (response.status === 404) {
-              link.href = `/ExoJS/${section}/`;
+              fallback = `/ExoJS/${section}/`;
+              sync();
             }
           })
           .catch(() => undefined);

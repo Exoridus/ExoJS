@@ -194,7 +194,9 @@ const sidebarGroups = [
               <li>
                 <a href={`#${section.id}`}>
                   <strong>{section.members.length}</strong>{' '}
-                  {section.members.length === 1 ? section.title.toLowerCase().replace(/s$/, '') : section.title.toLowerCase()}
+                  {section.members.length === 1
+                    ? section.title.toLowerCase().replace(/ies$/, 'y').replace(/s$/, '')
+                    : section.title.toLowerCase()}
                 </a>
               </li>
             ))}

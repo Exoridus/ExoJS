@@ -578,8 +578,8 @@ export const runGalleryChecks = async (
       await page.goBack();
     });
     await checkReturn(page, async () => {
-      // The link beside the title waits for the project to be saved, which a private WebKit window cannot do.
-      await page.getByRole('complementary', { name: 'Examples', exact: true }).getByRole('link', { name: 'Gallery', exact: true }).click();
+      // The unedited example can return through the workspace header even when storage is unavailable.
+      await page.locator('[data-example-header]').getByRole('link', { name: 'Gallery', exact: true }).click();
     });
     // Measured on the card: the saved projects above it load on their own time and may move the page.
     const topOf = (): Promise<number> => cards.nth(20).evaluate(card => card.getBoundingClientRect().top);

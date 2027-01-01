@@ -79,7 +79,10 @@ class LifecycleScene extends Scene {
       this.strip.fillColor = reached ? new Color(111, 229, 191) : new Color(69, 89, 95);
       this.strip.drawRectangle(x - 108, 370, 216, 16);
     });
-    this.readout.text = `Update ${this.updates}   Draw ${this.draws}\n${history.slice(-3).join(' → ')}`;
+    const recent = history.slice(-6);
+    this.readout.text = [`Update ${this.updates}   Draw ${this.draws}`, recent.slice(0, 3).join(' → '), recent.slice(3).join(' → ')].join(
+      '\n',
+    );
     this.readout.setPosition(50, 485);
     context.render(this.root);
   }
