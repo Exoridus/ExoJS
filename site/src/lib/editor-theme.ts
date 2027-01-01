@@ -3,12 +3,45 @@ import type * as Monaco from 'monaco-editor';
 export const defineEditorTheme = (monaco: typeof Monaco): void => {
   const style = getComputedStyle(document.documentElement);
   const color = (name: string): string => style.getPropertyValue(`--${name}`).trim();
+
+  const light = (name: string): string => {
+    const value = style.getPropertyValue(`--editor-light-${name}`).trim();
+
+    return value;
+  };
+
+  monaco.editor.defineTheme('sundial-light', {
+    base: 'vs',
+    inherit: true,
+    rules: [
+      ['', 'text'],
+      ['identifier', 'text'],
+      ['delimiter', 'text'],
+      ['comment', 'comment'],
+      ['keyword', 'keyword'],
+      ['string', 'string'],
+      ['number', 'type'],
+      ['type', 'type'],
+      ['function', 'keyword'],
+      ['variable.parameter', 'text'],
+    ].map(([token, name]) => ({ token, foreground: light(name).slice(1) })),
+    colors: {
+      'editor.background': light('background'),
+      'editor.foreground': light('text'),
+      'editorLineNumber.foreground': light('comment'),
+      'editorCursor.foreground': light('keyword'),
+      'editor.lineHighlightBackground': light('line'),
+      'editor.selectionBackground': light('selection'),
+    },
+  });
   const rule = (token: string, name = token) => ({ token, foreground: color(`code-${name}`).slice(1) });
-  monaco.editor.defineTheme('sundial', {
+  monaco.editor.defineTheme('sundial-dark', {
     base: 'vs-dark',
     inherit: true,
     rules: [
       rule('', 'text'),
+      rule('identifier', 'text'),
+      rule('delimiter', 'text'),
       rule('comment'),
       rule('keyword'),
       rule('string'),

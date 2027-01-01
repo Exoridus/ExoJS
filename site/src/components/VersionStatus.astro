@@ -4,7 +4,8 @@ import { channelVersionNotice, previewNumber } from '../lib/version-notice';
 
 const notice = channelVersionNotice(siteBuild);
 const pr = previewNumber(siteBuild.basePath);
-const commitHref = `https://github.com/Exoridus/ExoJS/commit/${siteBuild.sourceSha}`;
+const route = Astro.url.pathname.slice(siteBuild.basePath.length);
+const stablePath = !pr && notice ? notice.stableHref + route : notice?.stableHref;
 ---
 
 {notice && (
@@ -17,24 +18,67 @@ const commitHref = `https://github.com/Exoridus/ExoJS/commit/${siteBuild.sourceS
   >
     <div>
       <strong>{notice.title}</strong>
-      <span>{notice.message}</span>
+      {notice.message && <span>{notice.message}</span>}
       {pr && (
         <Fragment>
-          <a href={commitHref} title={siteBuild.sourceSha}>
-            Commit {siteBuild.sourceSha.slice(0, 12)}
-          </a>
           <a href={`https://github.com/Exoridus/ExoJS/pull/${pr}`}>View PR</a>
           <span data-preview-status={siteBuild.basePath} data-preview-commit={siteBuild.sourceSha} aria-live="polite"></span>
         </Fragment>
       )}
     </div>
-    <a href={notice.stableHref}>Open stable</a>
+    <a href={stablePath} data-stable>
+      Switch to stable
+    </a>
+    {!pr && (
+      <button type="button" aria-label="Dismiss version notice">
+        ×
+      </button>
+    )}
   </aside>
 )}
 
 <script>
   const notice = document.querySelector<HTMLElement>('.version-notice');
   const shell = notice?.closest<HTMLElement>('.app-shell');
+
+  if (notice?.hasAttribute('data-next')) {
+    const key = 'exo-next-dismissed';
+    const link = notice.querySelector<HTMLAnchorElement>('[data-stable]');
+    const close = notice.querySelector('button');
+    try {
+      notice.hidden = localStorage.getItem(key) === '1';
+    } catch {
+      // Private browsing may allow dismissal only for this page.
+    }
+    close?.addEventListener('click', () => {
+      notice.hidden = true;
+      document.querySelector<HTMLElement>('.version-picker summary')?.focus({ preventScroll: true });
+      try {
+        localStorage.setItem(key, '1');
+      } catch {
+        // The notice remains dismissed in memory.
+      }
+    });
+    if (link && !notice.hidden) {
+      const target = link.pathname;
+      const sync = (path: string): void => {
+        link.href = path + location.search + location.hash;
+      };
+      sync(target);
+      window.addEventListener('hashchange', () => sync(link.pathname));
+      // Next-only pages may be absent from the published release.
+      const section = target.match(/^\/ExoJS\/(api|guide)\/.+$/)?.[1];
+      if (section) {
+        void fetch(target, { method: 'HEAD' })
+          .then(response => {
+            if (response.status === 404) {
+              link.href = `/ExoJS/${section}/`;
+            }
+          })
+          .catch(() => undefined);
+      }
+    }
+  }
 
   if (notice && shell) {
     const updateHeight = (): void => {
@@ -109,15 +153,35 @@ const commitHref = `https://github.com/Exoridus/ExoJS/commit/${siteBuild.sourceS
     text-decoration: underline;
   }
 
-  @media (width <= 760px) {
-    .version-notice[data-next] {
-      padding: 5px 12px;
-      gap: 4px;
-      font-size: 0.8rem;
-    }
+  .version-notice[hidden] {
+    display: none;
+  }
 
-    .version-notice[data-next] span {
-      display: none;
-    }
+  .version-notice[data-next] {
+    width: fit-content;
+    margin: 0 auto;
+    gap: 0 12px;
+    justify-content: center;
+    font-size: 0.875rem;
+    background: transparent;
+    padding: 2px var(--page-gutter);
+  }
+
+  .version-notice[data-next] strong {
+    font-weight: 400;
+  }
+
+  .version-notice button {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    min-width: 40px;
+    min-height: 40px;
+    font-size: 22px;
+    cursor: pointer;
+  }
+
+  .version-notice :is(button, a):focus-visible {
+    outline: 2px solid var(--focus-ring);
   }
 </style>

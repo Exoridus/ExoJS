@@ -1,4 +1,5 @@
 import { type Ref, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 
 import { findExampleCompanions } from '../lib/example-companions';
 import { getExampleByPath, hasExamplesFor, loadExamples, loadExampleSource } from '../lib/example-store';
@@ -139,6 +140,25 @@ const WorkspaceAcquisition = ({ identity, ...props }: ProjectWorkspaceProps & { 
   );
 };
 
+// The Astro header hydrates independently of the Playground island.
+const contextSlot = () => document.getElementById('playground-context');
+
+const observeSlot = (notify: () => void): (() => void) => {
+  if (contextSlot()) {
+    return () => undefined;
+  }
+
+  const observer = new MutationObserver(() => {
+    if (contextSlot()) {
+      observer.disconnect();
+      notify();
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  return () => observer.disconnect();
+};
+
 const LoadedWorkspace = ({
   initial,
   session,
@@ -146,6 +166,7 @@ const LoadedWorkspace = ({
   sidebarToggleRef,
   ...props
 }: ProjectWorkspaceProps & { initial: PlaygroundProject; session: ProjectSession; onReload(): void }): JSX.Element => {
+  const slot = useSyncExternalStore(observeSlot, contextSlot, () => null);
   const { project, status, error } = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
   const [operationError, setOperationError] = useState<string | null>(null);
   const [dismissedError, setDismissedError] = useState<string | null>(null);
@@ -380,71 +401,75 @@ const LoadedWorkspace = ({
     </>
   );
 
+  const context = (
+    <div className={css(styles, 'header')} data-example-header>
+      {props.showSidebarToggle && (
+        <button
+          type="button"
+          ref={sidebarToggleRef}
+          className={css(styles, 'navigation-toggle')}
+          aria-label="Toggle example navigation"
+          aria-expanded={props.sidebarOpen}
+          onClick={props.onToggleSidebar}
+          title="Examples (Ctrl+Shift+E)"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M9 4v16M5.5 8h1M5.5 12h1" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+        </button>
+      )}
+      <a
+        className={css(styles, 'back')}
+        href={galleryUrl}
+        onClick={event => {
+          if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+            event.preventDefault();
+            void session.flush().then(saved => {
+              if (saved) {
+                props.onBack?.();
+              }
+            });
+          }
+        }}
+      >
+        Gallery
+      </a>
+      <span className={css(styles, 'separator')} aria-hidden="true">
+        /
+      </span>
+      <h1 className={css(styles, 'project-title')} title={project.name}>
+        {project.name}
+      </h1>
+      <span
+        className={css(styles, 'save')}
+        role="status"
+        data-status={status}
+        title={
+          {
+            pristine: undefined,
+            saving: 'Saving...',
+            saved: 'Saved in this browser',
+            unsaved: 'Not saved',
+            conflict: 'Changed in another tab',
+          }[status]
+        }
+      >
+        {status !== 'pristine' && (
+          <>
+            <span aria-hidden="true">{{ saved: '✓', saving: '○', unsaved: '!', conflict: '!' }[status]}</span>
+            <span className={css(styles, 'save-label')}>
+              {{ saving: 'Saving...', saved: 'Saved', unsaved: 'Not saved', conflict: 'Conflict' }[status]}
+            </span>
+          </>
+        )}
+      </span>
+    </div>
+  );
+
   return (
     <section className={css(styles, 'root')} aria-label="Project workspace" data-project-id={project.id}>
-      <header className={css(styles, 'header')} data-example-header>
-        {props.showSidebarToggle && (
-          <button
-            type="button"
-            ref={sidebarToggleRef}
-            className={css(styles, 'navigation-toggle')}
-            aria-label="Toggle example navigation"
-            aria-expanded={props.sidebarOpen}
-            onClick={props.onToggleSidebar}
-            title="Examples (Ctrl+Shift+E)"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.5" />
-              <path d="M9 4v16M5.5 8h1M5.5 12h1" stroke="currentColor" strokeWidth="1.5" />
-            </svg>
-          </button>
-        )}
-        <a
-          className={css(styles, 'back')}
-          href={galleryUrl}
-          onClick={event => {
-            if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-              event.preventDefault();
-              void session.flush().then(saved => {
-                if (saved) {
-                  props.onBack?.();
-                }
-              });
-            }
-          }}
-        >
-          Gallery
-        </a>
-        <span className={css(styles, 'separator')} aria-hidden="true">
-          /
-        </span>
-        <h1 className={css(styles, 'project-title')} title={project.name}>
-          {project.name}
-        </h1>
-        <span
-          className={css(styles, 'save')}
-          role="status"
-          data-status={status}
-          title={
-            {
-              pristine: undefined,
-              saving: 'Saving...',
-              saved: 'Saved in this browser',
-              unsaved: 'Not saved',
-              conflict: 'Changed in another tab',
-            }[status]
-          }
-        >
-          {status !== 'pristine' && (
-            <>
-              <span aria-hidden="true">{{ saved: '✓', saving: '○', unsaved: '!', conflict: '!' }[status]}</span>
-              <span className={css(styles, 'save-label')}>
-                {{ saving: 'Saving...', saved: 'Saved', unsaved: 'Not saved', conflict: 'Conflict' }[status]}
-              </span>
-            </>
-          )}
-        </span>
-      </header>
+      {slot ? createPortal(context, slot) : context}
       {incompatible && (
         <div className={css(styles, 'compatibility')} role="status">
           <p>

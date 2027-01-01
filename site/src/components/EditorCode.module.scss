@@ -16,19 +16,10 @@
   display: flex;
   align-items: center;
   gap: var(--s-2);
-  min-height: 44px;
-  padding: 4px 8px;
+  height: 44px;
+  padding: 0 6px;
   box-sizing: border-box;
   border-bottom: 1px solid var(--line-soft);
-
-  h2 {
-    margin: 0;
-    color: var(--fg);
-    font-family: var(--f-sans);
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.3;
-  }
 }
 
 .editor-shell,
@@ -83,19 +74,27 @@
   }
 }
 
-.file-toolbar {
-  min-width: 0;
+.theme {
+  color: var(--fg);
+  background: var(--bg-panel);
+  border: 1px solid var(--color-control);
+  font: 13px var(--f-sans);
+  height: 34px;
+  padding-inline: 4px;
+}
+
+.theme:focus-visible {
+  outline: 2px solid var(--focus-ring);
 }
 
 .file-tabs {
   display: flex;
   width: 100%;
   min-width: 0;
-  flex: 0 0 auto;
+  flex: 1;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
-  border-bottom: 1px solid var(--line-soft);
   background: var(--bg-panel);
 
   button {
@@ -111,7 +110,7 @@
     background: transparent;
     color: var(--fg-muted);
     font-family: var(--f-mono);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.3;
     white-space: nowrap;
     cursor: pointer;

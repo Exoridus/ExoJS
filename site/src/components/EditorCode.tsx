@@ -33,6 +33,7 @@ import { buildExampleUrl, buildGithubRawExampleUrl, buildPublicUrl } from '../li
 import { CURRENT_VERSION_ID, isCurrentVersion } from '../lib/versions';
 import { configureModelIndentation, editorOptions, observeEditorLayout } from './editor-layout';
 import styles from './EditorCode.module.scss';
+import { useEditorTheme } from './EditorTheme';
 import { registerPackageCompletions } from './package-completions';
 import { ProjectCode, type ProjectLanguageService } from './ProjectCode';
 import { css } from './react-utils';
@@ -74,6 +75,7 @@ export interface EditorCodeHandle {
   jumpToLine(lineNumber: number, column?: number, path?: string): void;
   openFile?(path: string): void;
   triggerRefresh(): void;
+  stopPreview?(): void;
 }
 
 export interface EditorCodeProps {
@@ -245,6 +247,7 @@ const ExampleCode = ({
   const menuRef = useRef<HTMLDivElement | null>(null);
   const menuInitialFocusRef = useRef<'first' | 'last'>('first');
   const [copyStatus, setCopyStatus] = useState('Copy');
+  const { selector, theme } = useEditorTheme();
   const [wordWrap, setWordWrap] = useState(false);
   const [mountedEditor, setMountedEditor] = useState<monaco.editor.IStandaloneCodeEditor | null>(null);
   const editorHostRef = useRef<HTMLDivElement | null>(null);
@@ -1084,28 +1087,26 @@ const ExampleCode = ({
     >
       <header className={css(styles, 'editor-header')}>
         {leading}
-        <h2>Editor</h2>
+        <div className={css(styles, 'file-tabs')} role="group" aria-label="Example files">
+          {sourcePath &&
+            [sourcePath, ...companions, ...(showCompiled && compiledPath ? [compiledPath] : [])].map(path => (
+              <button
+                key={path}
+                type="button"
+                aria-pressed={activeFile === path}
+                title={path}
+                value={path}
+                onClick={event => void openFile(event.currentTarget.value)}
+              >
+                {path.split('/').pop()}
+              </button>
+            ))}
+        </div>
+        {selector}
         {toolbarControls}
       </header>
       <input ref={fileInputRef} className={css(styles, 'file-input')} type="file" accept=".js,.ts" onChange={onFileImport} />
       <div className={css(styles, 'editor-shell')} data-editor-shell>
-        <div className={css(styles, 'file-toolbar')}>
-          <div className={css(styles, 'file-tabs')} role="group" aria-label="Example files">
-            {sourcePath &&
-              [sourcePath, ...companions, ...(showCompiled && compiledPath ? [compiledPath] : [])].map(path => (
-                <button
-                  key={path}
-                  type="button"
-                  aria-pressed={activeFile === path}
-                  title={path}
-                  value={path}
-                  onClick={event => void openFile(event.currentTarget.value)}
-                >
-                  {path.split('/').pop()}
-                </button>
-              ))}
-          </div>
-        </div>
         <p role="status" data-draft-status className={css(styles, 'file-status')}>
           <span data-source-provenance>
             {isCurrentVersion(selectedVersionId)
@@ -1165,7 +1166,7 @@ const ExampleCode = ({
               path={getModelUrl(sourcePath, selectedVersionId, sourcePath)}
               keepCurrentModel
               saveViewState={false}
-              theme="sundial"
+              theme={theme}
               defaultValue={sourceCode ?? ''}
             />
           )}
@@ -1390,6 +1391,7 @@ const ensureTypingsForVersion = async (
   typingsAppliedVersion: RefObject<string | null>,
   afterApply: () => void,
 ): Promise<void> => {
+  const request = typingsGeneration;
   await configureMonacoOnce();
 
   if (!versionId) {
@@ -1398,7 +1400,7 @@ const ensureTypingsForVersion = async (
 
   const libs = await getTypingsForVersion(versionId);
 
-  if (selectedVersionRef.current !== versionId) {
+  if (request !== typingsGeneration || selectedVersionRef.current !== versionId) {
     return;
   }
 
@@ -1424,6 +1426,9 @@ const ensureTypingsForVersion = async (
   tsApi.typescriptDefaults.setExtraLibs(libs);
   typingsAppliedVersion.current = versionId;
   afterApply();
+  // Recreate Monaco's diagnostic adapters only after the project aliases, media
+  // declarations and versioned package sources are in the same worker snapshot.
+  setSemanticReady(true);
 };
 
 const getTypingsForVersion = (versionId: string): Promise<ReadonlyArray<ExtraLib>> => {
@@ -1508,7 +1513,19 @@ const fetchTypingsManifest = async (relativePath: string): Promise<ReadonlyArray
   return data as string[];
 };
 
+let typingsGeneration = 0;
+
+const setSemanticReady = (ready: boolean): void => {
+  const api = (monaco.languages as unknown as { typescript: MonacoTypeScriptApi }).typescript;
+
+  for (const defaults of [api.typescriptDefaults, api.javascriptDefaults]) {
+    defaults.setDiagnosticsOptions({ noSyntaxValidation: false, noSemanticValidation: !ready, noSuggestionDiagnostics: true });
+  }
+};
+
 const clearTypings = (): void => {
+  typingsGeneration++;
+  setSemanticReady(false);
   const tsApi = (monaco.languages as unknown as { typescript: MonacoTypeScriptApi }).typescript;
 
   for (const path of Object.keys(tsApi.typescriptDefaults.getExtraLibs())) {
@@ -1560,7 +1577,7 @@ const configureLanguageDefaults = (): void => {
     strict: false,
   };
   const diagnosticsOptions = {
-    noSemanticValidation: false,
+    noSemanticValidation: true,
     noSyntaxValidation: false,
     noSuggestionDiagnostics: true,
   };

@@ -90,6 +90,7 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
         <a className={css(styles, 'brand')} href={homeHref} aria-label="ExoJS home">
           <Wordmark decorative />
         </a>
+        {currentPath.startsWith(playgroundHref) && <div id="playground-context" className={css(styles, 'context')} />}
         <nav className={css(styles, 'nav')} aria-label="Primary">
           <a href={playgroundHref} data-active={currentPath.startsWith(playgroundHref) ? 'true' : 'false'}>
             Playground

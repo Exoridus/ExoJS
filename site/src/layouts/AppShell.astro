@@ -122,7 +122,10 @@ const currentPath = Astro.url.pathname;
           versionLabel={channelVersionLabel(siteBuild)}
         />
       )}
-      {!compact && !scenic && (!editorial || previewNumber(siteBuild.basePath)) && <VersionStatus />}
+      {!compact &&
+        !scenic &&
+        ((!editorial && !fillViewport && !currentPath.startsWith(`${siteBuild.basePath}playground/`)) ||
+          previewNumber(siteBuild.basePath)) && <VersionStatus />}
       <main id="main-content" tabindex="-1" class="app-shell__main">
         <slot />
       </main>

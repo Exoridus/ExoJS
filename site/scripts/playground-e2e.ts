@@ -3781,7 +3781,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
       await page.waitForFunction(restored);
       await page.reload();
       await page.waitForFunction(restored);
-      await page.locator('[data-project-id] > header [data-status="saved"]').waitFor();
+      await page.locator('[data-example-header] [data-status="saved"]').waitFor();
       assert(
         await page.evaluate("window.monaco.editor.getEditors()[0].getModel().uri.path.endsWith('/shared/runtime.ts')"),
         'Reload restores the selected helper',
@@ -3801,7 +3801,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
       await openProjectFile(page, entryPath);
       await resetProjectFile(page);
       await page.waitForFunction("!window.monaco.editor.getEditors()[0].getValue().includes('__draftEntry')");
-      await page.locator('[data-project-id] > header [data-status="saved"]').waitFor();
+      await page.locator('[data-example-header] [data-status="saved"]').waitFor();
       await page.reload();
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('await startExample')");
       assert(
@@ -3871,7 +3871,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
 
     try {
       await typeEditorText(page, '\n// preserved without the original source server');
-      await page.locator('[data-project-id] > header [data-status="saved"]').waitFor();
+      await page.locator('[data-example-header] [data-status="saved"]').waitFor();
       let sourceRequests = 0;
       await page.route(/\/examples\/getting-started\/hello-world\.(?:ts|js)(?:\?.*)?$/, route => {
         sourceRequests++;
@@ -3973,7 +3973,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
       await page.goto(`${origin}${base}/playground/?version=current&example=getting-started/hello-world`);
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('await startExample')");
       await typeEditorText(page, '\n// memory-only working copy');
-      await page.locator('[data-project-id] > header [data-status="unsaved"]').waitFor();
+      await page.locator('[data-example-header] [data-status="unsaved"]').waitFor();
       await page
         .getByRole('alert')
         .filter({ hasText: 'Browser storage is full' })
@@ -3984,9 +3984,9 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('frame-animation')");
       await page.goBack();
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('memory-only working copy')");
-      await page.locator('[data-project-id] > header [data-status="unsaved"]').waitFor();
+      await page.locator('[data-example-header] [data-status="unsaved"]').waitFor();
       assert(
-        (await page.locator('[data-project-id] > header').textContent())?.includes('Not saved'),
+        (await page.locator('[data-example-header]').textContent())?.includes('Not saved'),
         'Retained edits never claim durable persistence',
       );
     } catch (error) {

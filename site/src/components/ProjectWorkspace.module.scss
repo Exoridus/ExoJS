@@ -15,9 +15,9 @@
 .navigation-toggle {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
   padding: 0;
   border: 0;
   color: var(--fg-muted);
@@ -33,7 +33,7 @@
 .back {
   flex: 0 0 auto;
   color: var(--fg-muted);
-  font-size: 12px;
+  font-size: 14px;
   text-decoration: none;
 }
 
@@ -44,7 +44,7 @@
 .separator {
   color: var(--fg-muted);
   opacity: 0.5;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .project-title {
@@ -52,7 +52,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.5;
   font-weight: 600;
 }
@@ -78,7 +78,7 @@
   border: 1px solid var(--line);
   background: var(--bg-elevated);
   color: var(--fg);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -125,12 +125,13 @@
 
 @media (width <= 760px), (pointer: coarse) and (height <= 500px) {
   .header {
-    padding: 0 10px;
+    padding: 0;
     height: 40px;
     gap: 8px;
   }
 
-  .save-label {
+  .save-label,
+  .save[data-status='pristine'] {
     display: none;
   }
 

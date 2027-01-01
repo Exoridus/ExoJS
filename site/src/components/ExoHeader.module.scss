@@ -241,3 +241,37 @@
     justify-self: end;
   }
 }
+
+.context:empty {
+  display: none;
+}
+
+.context {
+  flex: 1;
+  min-width: 0;
+}
+
+.header:has(.context:not(:empty)) {
+  gap: var(--s-3);
+  padding-inline: var(--s-3);
+
+  .nav,
+  .spacer {
+    display: none;
+  }
+
+  .mobile-menu {
+    display: inline-grid;
+  }
+}
+
+@media (width <= 840px), (pointer: coarse) and (height <= 500px) {
+  .header:has(.context:not(:empty)) {
+    gap: 4px;
+    padding-inline: 4px;
+
+    .brand {
+      display: none;
+    }
+  }
+}

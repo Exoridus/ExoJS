@@ -180,8 +180,13 @@ try {
     await page.goto(`${origin}/ExoJS/next/`);
     const notice = page.locator('.version-notice[data-tone="development"]');
     await notice.waitFor();
-    assert.equal(await notice.getByRole('link', { name: 'Open stable' }).getAttribute('href'), '/ExoJS/');
-    assert((await notice.textContent())?.includes('Development preview'));
+    assert.equal(await notice.getByRole('link', { name: 'Switch to stable' }).getAttribute('href'), '/ExoJS/');
+    assert((await notice.textContent())?.includes('unreleased documentation'));
+    await notice.getByRole('button', { name: 'Dismiss version notice' }).click();
+    await page.reload();
+    await notice.waitFor({ state: 'hidden' });
+    await page.goto(`${origin}/ExoJS/next/playground/`);
+    assert.equal(await page.locator('.version-notice[data-next]').count(), 0);
   });
   await scenario('historic-version-notice', async page => {
     await page.goto(`${origin}/ExoJS/${archive}/`);

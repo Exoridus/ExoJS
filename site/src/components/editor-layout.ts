@@ -16,6 +16,7 @@ export const editorOptions = (compact: boolean, wordWrap: boolean): Monaco.edito
   fontSize: 14,
   lineHeight: 22,
   glyphMargin: false,
+  bracketPairColorization: { enabled: false },
   lineNumbersMinChars: compact ? 2 : 3,
   lineDecorationsWidth: compact ? 4 : 6,
   minimap: { enabled: false },

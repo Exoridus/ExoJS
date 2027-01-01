@@ -13,6 +13,7 @@ import { AssetIntelligence } from './AssetIntelligence';
 import { configureModelIndentation, editorOptions, observeEditorLayout } from './editor-layout';
 import type { EditorCodeProps, EditorDiagnostic } from './EditorCode';
 import styles from './EditorCode.module.scss';
+import { useEditorTheme } from './EditorTheme';
 import { ProjectExplorer } from './ProjectExplorer';
 import { css } from './react-utils';
 
@@ -191,6 +192,7 @@ export const ProjectCode = ({
   const [compiledCode, setCompiledCode] = useState<string | null>(null);
   const [assetUrl, setAssetUrl] = useState<string | null>(null);
   const [showMenu, setShowMenu] = useState(false);
+  const { selector, theme } = useEditorTheme();
   const [wordWrap, setWordWrap] = useState(false);
   const [showAssets, setShowAssets] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -594,6 +596,11 @@ export const ProjectCode = ({
     void request.catch(error => {
       if (!cancelled) {
         setTypingsError(errorMessage(error));
+
+        if (runOnMount && !initialRunRef.current) {
+          callbacksRef.current.onRunStatus?.('error');
+        }
+
         typingsDiagnosticRef.current = {
           path: projectRef.current.entryPath,
           source: 'module',
@@ -630,7 +637,7 @@ export const ProjectCode = ({
         defaults.setCompilerOptions({ ...defaults.getCompilerOptions(), paths: {} });
       }
     };
-  }, [invalidateFootguns, languageService, publishDiagnostics, scheduleFootguns, selectedVersionId, typingsRetry]);
+  }, [invalidateFootguns, languageService, publishDiagnostics, runOnMount, scheduleFootguns, selectedVersionId, typingsRetry]);
 
   const triggerRefresh = useCallback(async (): Promise<void> => {
     if (readOnlyRef.current || !editorRef.current) {
@@ -995,6 +1002,11 @@ export const ProjectCode = ({
   useImperativeHandle(
     ref,
     () => ({
+      stopPreview(): void {
+        executionConsentRef.current = false;
+        runGenerationRef.current++;
+        clearTimeout(autoRunTimerRef.current ?? undefined);
+      },
       triggerRefresh(): void {
         void triggerRefresh();
       },
@@ -1232,13 +1244,75 @@ export const ProjectCode = ({
             <path d="M7.5 3v14M10.5 7h4M10.5 10h4M10.5 13H13" />
           </svg>
         </button>
-        <h2>Editor</h2>
+        <div className={css(styles, 'file-tabs')} role="tablist" aria-label="Project files">
+          {openFiles
+            .filter(path => project.files[path])
+            .map(path => (
+              <div className={css(styles, 'project-tab')} key={path} role="presentation">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!showCompiled && activeFile === path}
+                  tabIndex={!showCompiled && activeFile === path ? 0 : -1}
+                  title={path}
+                  onClick={() => selectFile(path)}
+                  onKeyDown={event => {
+                    const tabs = openFiles.filter(path => project.files[path]);
+                    const index = tabs.indexOf(path);
+                    let next = -1;
+
+                    switch (event.key) {
+                      case 'ArrowRight':
+                        next = (index + 1) % tabs.length;
+                        break;
+                      case 'ArrowLeft':
+                        next = (index + tabs.length - 1) % tabs.length;
+                        break;
+                      case 'Home':
+                        next = 0;
+                        break;
+                      case 'End':
+                        next = tabs.length - 1;
+                        break;
+                    }
+
+                    if (next >= 0) {
+                      event.preventDefault();
+                      selectFile(tabs[next]);
+                      const tab = event.currentTarget.closest('[role="tablist"]')?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[
+                        next
+                      ];
+                      tab?.focus();
+                    }
+                  }}
+                >
+                  {path.split('/').pop()}
+                </button>
+                <button
+                  type="button"
+                  className={css(styles, 'close-tab')}
+                  aria-label={`Close ${path}`}
+                  disabled={openFiles.length <= 1}
+                  onClick={() => closeFile(path)}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          {showCompiled && (
+            <button type="button" role="tab" aria-selected="true" onClick={openCompiled}>
+              Compiled JavaScript
+            </button>
+          )}
+        </div>
+
         {!typesReady && (
           <span role="status" data-typings-status={typingsError ? 'error' : 'loading'} className={css(styles, 'header-status')}>
             {typingsError ? 'Types unavailable' : 'Loading types...'}
           </span>
         )}
         {leading}
+        {selector}
         {controls}
       </header>
       {ready && !readOnly && !showCompiled && isEditableFile(project, activeFile) && (
@@ -1257,67 +1331,6 @@ export const ProjectCode = ({
             <ProjectExplorer project={project} onChange={publish} onSelect={selectFile} readOnly={readOnly} />
           </div>
           <div className={css(styles, 'code-pane')}>
-            <div className={css(styles, 'file-tabs')} role="tablist" aria-label="Project files">
-              {openFiles
-                .filter(path => project.files[path])
-                .map(path => (
-                  <div className={css(styles, 'project-tab')} key={path} role="presentation">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={!showCompiled && activeFile === path}
-                      tabIndex={!showCompiled && activeFile === path ? 0 : -1}
-                      title={path}
-                      onClick={() => selectFile(path)}
-                      onKeyDown={event => {
-                        const tabs = openFiles.filter(path => project.files[path]);
-                        const index = tabs.indexOf(path);
-                        let next = -1;
-
-                        switch (event.key) {
-                          case 'ArrowRight':
-                            next = (index + 1) % tabs.length;
-                            break;
-                          case 'ArrowLeft':
-                            next = (index + tabs.length - 1) % tabs.length;
-                            break;
-                          case 'Home':
-                            next = 0;
-                            break;
-                          case 'End':
-                            next = tabs.length - 1;
-                            break;
-                        }
-
-                        if (next >= 0) {
-                          event.preventDefault();
-                          selectFile(tabs[next]);
-                          const tab = event.currentTarget.closest('[role="tablist"]')?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[
-                            next
-                          ];
-                          tab?.focus();
-                        }
-                      }}
-                    >
-                      {path.split('/').pop()}
-                    </button>
-                    <button
-                      type="button"
-                      className={css(styles, 'close-tab')}
-                      aria-label={`Close ${path}`}
-                      disabled={openFiles.length <= 1}
-                      onClick={() => closeFile(path)}
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
-              {showCompiled && (
-                <button type="button" role="tab" aria-selected="true" onClick={openCompiled}>
-                  Compiled JavaScript
-                </button>
-              )}
-            </div>
             {active?.kind === 'asset' && !showCompiled && (
               <div className={css(styles, 'asset-preview')}>
                 <h3>{activeFile}</h3>
@@ -1352,7 +1365,7 @@ export const ProjectCode = ({
                 loading={null}
                 keepCurrentModel
                 saveViewState={false}
-                theme="sundial"
+                theme={theme}
                 options={editorOptions(compact, wordWrap)}
               />
             </div>

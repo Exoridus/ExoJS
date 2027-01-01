@@ -11,7 +11,7 @@
     'code divider tools' 34px / minmax(0, var(--split-percent, 52%)) 10px minmax(0, 1fr);
   gap: 8px 0;
   width: 100%;
-  height: max(480px, calc(100dvh - var(--header-height) - 60px - var(--site-context-height)));
+  height: max(480px, calc(100dvh - var(--header-height) - 8px - var(--site-context-height)));
   min-width: 0;
   color: var(--fg);
 }
@@ -72,7 +72,8 @@
 }
 
 .preview-header {
-  flex: 0 0 36px;
+  flex: 0 0 44px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -340,7 +341,7 @@
   .preview-slot {
     width: 100%;
     flex: 0 0 auto;
-    height: calc(100vw * 9 / 16 + 33px);
+    height: calc(100vw * 9 / 16 + 44px);
     z-index: 30;
   }
 
@@ -362,14 +363,14 @@
   }
 
   .preview-header {
-    flex-basis: 33px;
+    flex-basis: 44px;
     padding-inline: 9px;
   }
 
   .preview-header button,
   .preview-options summary {
-    min-width: 30px;
-    height: 30px;
+    min-width: 38px;
+    height: 38px;
   }
 
   .split-divider {

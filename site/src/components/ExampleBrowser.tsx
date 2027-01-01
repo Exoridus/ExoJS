@@ -181,7 +181,7 @@ export const ExampleBrowser = ({
   const navigation = (
     <Navigation
       baseUrl={baseUrl}
-      galleryHref={galleryHref}
+      galleryHref={drawer ? galleryHref : undefined}
       onOpenGallery={onBackToGallery}
       focusSearchRequest={focusRequest}
       examples={examples}
