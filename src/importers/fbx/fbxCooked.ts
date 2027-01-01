@@ -571,14 +571,29 @@ const decodeCookedPrimitive = (
     }
 
     const jointCount = requireNonNegInt(sw.jointCount, `${path}.skinWeights.jointCount`);
+
+    if (jointCount < 1) {
+      return failFbx(`${path}.skinWeights.jointCount`, 'cooked skinWeights jointCount must be >= 1.');
+    }
+
     const jBytes = readSpan(payload, sw.joints, vertexCount * influences * 2, budget, `${path}.skin.joints`);
     const wBytes = readSpan(payload, sw.weights, vertexCount * influences * 4, budget, `${path}.skin.weights`);
-    skinWeights = {
-      influences,
-      jointCount,
-      joints: decodeUint16(jBytes, `${path}.skin.joints`),
-      weights: decodeFloat32(wBytes, `${path}.skin.weights`),
-    };
+    const joints = decodeUint16(jBytes, `${path}.skin.joints`);
+    const weights = decodeFloat32(wBytes, `${path}.skin.weights`);
+
+    for (let i = 0; i < joints.length; i++) {
+      const jointIdx = joints[i] ?? 0;
+
+      if (jointIdx >= jointCount) {
+        return failFbx(`${path}.skin.joints`, `cooked skin joint index ${jointIdx} exceeds jointCount ${jointCount}.`);
+      }
+
+      if (!Number.isFinite(weights[i] ?? 0)) {
+        return failFbx(`${path}.skin.weights`, 'cooked skin weight must be finite.');
+      }
+    }
+
+    skinWeights = { influences, jointCount, joints, weights };
   }
 
   return {
@@ -596,26 +611,78 @@ const decodeCookedPrimitive = (
   };
 };
 
+const requireFiniteNumber = (value: unknown, path: string): number => {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return failFbx(path, `expected finite number at "${path}".`);
+  }
+
+  return value;
+};
+
+const validateCookedTextureBinding = (rawBinding: unknown, path: string, textureCount: number): void => {
+  const bRec = requireRecord(rawBinding, path);
+  const texIdx = bRec.textureIndex;
+
+  if (typeof texIdx !== 'number' || !Number.isInteger(texIdx) || texIdx < 0 || texIdx >= textureCount) {
+    failFbx(`${path}.textureIndex`, 'cooked material textureIndex is out of range.');
+  }
+
+  if (bRec.texCoord !== 0 && bRec.texCoord !== 1) {
+    failFbx(`${path}.texCoord`, 'cooked material texCoord must be 0 or 1.');
+  }
+
+  requireFiniteVec(bRec.offset, 2, `${path}.offset`);
+  requireFiniteNumber(bRec.rotation, `${path}.rotation`);
+  requireFiniteVec(bRec.scale, 2, `${path}.scale`);
+};
+
 const validateCookedMaterial = (rawMat: unknown, matIdx: number, textureCount: number): FbxNormalizedMaterial => {
   const path = `$cooked.materials[${matIdx}]`;
   const rec = requireRecord(rawMat, path);
   requireFiniteVec(rec.baseColorFactor, 4, `${path}.baseColorFactor`);
   requireFiniteVec(rec.emissiveFactor, 3, `${path}.emissiveFactor`);
+  const metallic = requireFiniteNumber(rec.metallicFactor, `${path}.metallicFactor`);
+  const roughness = requireFiniteNumber(rec.roughnessFactor, `${path}.roughnessFactor`);
+  const normalScale = requireFiniteNumber(rec.normalScale, `${path}.normalScale`);
+  const alphaCutoff = requireFiniteNumber(rec.alphaCutoff, `${path}.alphaCutoff`);
+
+  if (metallic < 0 || metallic > 1 || roughness < 0 || roughness > 1 || alphaCutoff < 0 || alphaCutoff > 1 || normalScale < 0) {
+    failFbx(path, 'cooked material scalar factor is out of range.');
+  }
+
+  if (rec.alphaMode !== 'OPAQUE' && rec.alphaMode !== 'MASK' && rec.alphaMode !== 'BLEND') {
+    failFbx(`${path}.alphaMode`, 'invalid cooked material alphaMode.');
+  }
 
   for (const slot of ['baseColorTexture', 'metallicRoughnessTexture', 'normalTexture', 'emissiveTexture'] as const) {
     const binding = rec[slot];
 
     if (binding !== undefined && binding !== null) {
-      const bRec = requireRecord(binding, `${path}.${slot}`);
-      const texIdx = bRec.textureIndex;
-
-      if (typeof texIdx !== 'number' || !Number.isInteger(texIdx) || texIdx < 0 || texIdx >= textureCount) {
-        failFbx(`${path}.${slot}.textureIndex`, `cooked material textureIndex ${String(texIdx)} is out of range.`);
-      }
+      validateCookedTextureBinding(binding, `${path}.${slot}`, textureCount);
     }
   }
 
   return rawMat as FbxNormalizedMaterial;
+};
+
+const validateAnimSamples = (times: Float64Array, values: Float64Array, path: string): void => {
+  if (times.length === 0) {
+    failFbx(`${path}.times`, 'cooked animation channel times must be non-empty.');
+  }
+
+  for (let i = 0; i < times.length; i++) {
+    const t = times[i] ?? 0;
+
+    if (!Number.isFinite(t) || t < 0 || (i > 0 && t < (times[i - 1] ?? 0))) {
+      failFbx(`${path}.times`, 'cooked animation channel times must be finite and non-decreasing.');
+    }
+  }
+
+  for (let i = 0; i < values.length; i++) {
+    if (!Number.isFinite(values[i] ?? 0)) {
+      failFbx(`${path}.values`, 'cooked animation channel values must be finite.');
+    }
+  }
 };
 
 const decodeCookedAnimChannel = (
@@ -655,6 +722,7 @@ const decodeCookedAnimChannel = (
     readSpan(payload, ch.values, times.length * expectedItemSize * 8, budget, `${path}.values`),
     `${path}.values`,
   );
+  validateAnimSamples(times, values, path);
 
   return {
     nodeIndex,
@@ -790,12 +858,19 @@ export const decodeCookedSpatialModel = (
 
   const animations: FbxNormalizedAnimation[] = rawAnimations.map((rawAnim, animIdx) => {
     const anim = requireRecord(rawAnim, `$cooked.animations[${animIdx}]`);
+    const duration = requireFiniteNumber(anim.duration, `$cooked.animations[${animIdx}].duration`);
+    const sampleRate = requireFiniteNumber(anim.sampleRate, `$cooked.animations[${animIdx}].sampleRate`);
+
+    if (duration < 0 || sampleRate <= 0) {
+      return failFbx(`$cooked.animations[${animIdx}]`, 'cooked animation duration/sampleRate is out of range.');
+    }
+
     const channels = requireHeaderArray<unknown>(anim.channels, `animations[${animIdx}].channels`);
 
     return {
       name: strOrEmpty(anim.name),
-      duration: Number(anim.duration ?? 0),
-      sampleRate: Number(anim.sampleRate ?? 30),
+      duration,
+      sampleRate,
       channels: channels.map((ch, chIdx) =>
         decodeCookedAnimChannel(ch, `animations[${animIdx}].channels[${chIdx}]`, nodes.length, payload, budget),
       ),

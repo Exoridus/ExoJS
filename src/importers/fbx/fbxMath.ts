@@ -340,7 +340,6 @@ const CONSTANT_NEXT = 0x00000100;
 const TANGENT_AUTO = 0x00000100;
 const TANGENT_TCB = 0x00000200;
 const TANGENT_USER = 0x00000400;
-const TANGENT_BREAK = 0x00000800;
 const TANGENT_GENERIC_CLAMP = 0x00001000;
 const TANGENT_GENERIC_TIME_INDEPENDENT = 0x00002000;
 const TANGENT_GENERIC_CLAMP_PROGRESSIVE = 0x00004000;
@@ -444,6 +443,9 @@ const expandCurveAttributes = (
   return { flags, data, dataBits };
 };
 
+const isCubicAutoFlag = (flag: number): boolean =>
+  (flag & INTERP_CUBIC) !== 0 && (flag & TANGENT_AUTO) !== 0 && (flag & TANGENT_USER) === 0;
+
 const scanCurveFlags = (
   count: number,
   flags: Int32Array,
@@ -470,12 +472,11 @@ const scanCurveFlags = (
     }
 
     if ((f & INTERP_CUBIC) !== 0) {
-      const hasAutoBias =
-        (f & TANGENT_AUTO) !== 0 &&
-        (f & (TANGENT_USER | TANGENT_BREAK)) === 0 &&
-        (Math.abs(data[i * 4] ?? 0) > 1e-6 || Math.abs(data[i * 4 + 3] ?? 0) > 1e-6);
+      const fNext = i + 1 < count ? (flags[i + 1] ?? INTERP_LINEAR) : 0;
+      const hasRightAutoBias = isCubicAutoFlag(f) && Math.abs(data[i * 4] ?? 0) > 1e-6;
+      const hasNextLeftAutoBias = isCubicAutoFlag(fNext) && Math.abs(data[i * 4 + 1] ?? 0) > 1e-6;
 
-      if ((f & (TANGENT_TCB | VELOCITY_RIGHT | VELOCITY_NEXT_LEFT)) !== 0 || hasAutoBias) {
+      if ((f & (TANGENT_TCB | VELOCITY_RIGHT | VELOCITY_NEXT_LEFT)) !== 0 || hasRightAutoBias || hasNextLeftAutoBias) {
         hasUnsupportedTangents = true;
       }
     }
@@ -674,12 +675,31 @@ const computeEndpointAutoSlope = (
   return dt > 0 && !(clampFlat && dv === 0) ? dv / dt : 0;
 };
 
+const computeRawAutoSlope = (dtL: number, dtR: number, dvL: number, dvR: number, flag: number): number => {
+  const dtSpan = dtL + dtR;
+
+  if (dtSpan <= 0) {
+    return 0;
+  }
+
+  const chord = (dvL + dvR) / dtSpan;
+
+  if ((flag & TANGENT_GENERIC_TIME_INDEPENDENT) !== 0) {
+    return chord;
+  }
+
+  const sL = dtL > 0 ? dvL / dtL : 0;
+  const sR = dtR > 0 ? dvR / dtR : 0;
+  const delta = dtL / dtSpan;
+
+  return 0.5 * chord + 0.5 * (sL * (1 - delta) + sR * delta);
+};
+
 const computeAutoSlope = (
   times: Float64Array,
   values: Float64Array,
   index: number,
   flag: number,
-  isRightSide: boolean,
   wLeft: number,
   wRight: number,
 ): number => {
@@ -700,42 +720,61 @@ const computeAutoSlope = (
     return 0;
   }
 
-  if (progressive) {
-    if (dvL * dvR <= 0) {
-      return 0;
+  const raw = computeRawAutoSlope(dtL, dtR, dvL, dvR, flag);
+
+  if (!progressive) {
+    return raw;
+  }
+
+  if (dvL * dvR <= 0) {
+    return 0;
+  }
+
+  const maxL = dtL > 0 && wLeft > 0 ? Math.abs(dvL) / (dtL * wLeft) : Infinity;
+  const maxR = dtR > 0 && wRight > 0 ? Math.abs(dvR) / (dtR * wRight) : Infinity;
+
+  return Math.sign(raw) * Math.min(Math.abs(raw), maxL, maxR);
+};
+
+const getKeySideWeights = (flags: Int32Array, dataBits: Uint32Array, index: number): readonly [number, number] => {
+  let wLeft = 1 / 3;
+
+  if (index > 0 && dataBits.length >= index * 4) {
+    const prevFlag = flags[index - 1] ?? 0;
+
+    if ((prevFlag & WEIGHTED_NEXT_LEFT) !== 0) {
+      wLeft = ((dataBits[(index - 1) * 4 + 2] ?? 0) >>> 16) * 0.0001;
     }
-
-    const dtSpan = dtL + dtR;
-    const raw = dtSpan > 0 ? (dvL + dvR) / dtSpan : 0;
-    const maxL = dtL > 0 && wLeft > 0 ? Math.abs(dvL) / (dtL * wLeft) : Infinity;
-    const maxR = dtR > 0 && wRight > 0 ? Math.abs(dvR) / (dtR * wRight) : Infinity;
-
-    return Math.sign(raw) * Math.min(Math.abs(raw), maxL, maxR);
   }
 
-  if ((flag & TANGENT_GENERIC_TIME_INDEPENDENT) !== 0) {
-    const dtSpan = dtL + dtR;
+  let wRight = 1 / 3;
 
-    return dtSpan > 0 ? (dvL + dvR) / dtSpan : 0;
+  if (dataBits.length >= (index + 1) * 4) {
+    const curFlag = flags[index] ?? 0;
+
+    if ((curFlag & WEIGHTED_RIGHT) !== 0) {
+      wRight = ((dataBits[index * 4 + 2] ?? 0) & 0xffff) * 0.0001;
+    }
   }
 
-  const dtSide = isRightSide ? dtR : dtL;
-
-  return dtSide > 0 ? (0.5 * (dvL + dvR)) / dtSide : 0;
+  return [wLeft, wRight];
 };
 
 const evaluateCubicSegment = (curve: FbxCurveData, low: number, u: number, dt: number, v0: number, v1: number, flag: number): number => {
   const { times, values, flags, data, dataBits } = curve;
-  const flagNext = flags.length > low + 1 ? (flags[low + 1] ?? INTERP_LINEAR) : flag;
+  const flagNext = flags.length > low + 1 ? (flags[low + 1] ?? INTERP_LINEAR) : 0;
   const isWeighted = (flag & (WEIGHTED_RIGHT | WEIGHTED_NEXT_LEFT)) !== 0 && dataBits.length >= (low + 1) * 4;
   const packed = isWeighted ? (dataBits[low * 4 + 2] ?? 0) : 0;
   const w0 = isWeighted && (flag & WEIGHTED_RIGHT) !== 0 ? (packed & 0xffff) * 0.0001 : 1 / 3;
   const w1 = isWeighted && (flag & WEIGHTED_NEXT_LEFT) !== 0 ? (packed >>> 16) * 0.0001 : 1 / 3;
 
-  const hasExplicit0 = (flag & (TANGENT_USER | TANGENT_BREAK)) !== 0 && data.length >= (low + 1) * 4;
-  const hasExplicit1 = (flagNext & (TANGENT_USER | TANGENT_BREAK)) !== 0 && data.length >= (low + 1) * 4;
-  const slope0 = hasExplicit0 ? at(data, low * 4) : computeAutoSlope(times, values, low, flag, true, 1 / 3, w0);
-  const slope1 = hasExplicit1 ? at(data, low * 4 + 1) : computeAutoSlope(times, values, low + 1, flagNext, false, w1, 1 / 3);
+  const hasData = data.length >= (low + 1) * 4;
+  const useAuto0 = isCubicAutoFlag(flag) || !hasData;
+  const useAuto1 = isCubicAutoFlag(flagNext) || !hasData;
+  const [k0Left, k0Right] = useAuto0 ? getKeySideWeights(flags, dataBits, low) : [1 / 3, w0];
+  const [k1Left, k1Right] = useAuto1 ? getKeySideWeights(flags, dataBits, low + 1) : [w1, 1 / 3];
+  const slope0 = useAuto0 ? computeAutoSlope(times, values, low, flag, k0Left, k0Right) : at(data, low * 4);
+  const slope1 = useAuto1 ? computeAutoSlope(times, values, low + 1, flagNext, k1Left, k1Right) : at(data, low * 4 + 1);
 
   if (isWeighted) {
     const s = solveWeightedBezierParam(u, w0, w1);

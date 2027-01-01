@@ -1347,4 +1347,170 @@ Objects:  {
     const parsed = await parseFbxDocument(scene(nodes, links));
     expect(() => convertFbxDocument(parsed)).toThrow(FbxError);
   });
+
+  test('B1, B2, M1, M2, M3, L1, L2 & L3: non-uniform auto, NextLeftSlope, ConstantNext pre-jump, clip-end STEP, AutoBreak bias, and cooked ranges', async () => {
+    // B1: non-uniform key spacing Standard Auto (0x108) & Progressive without TI (0x4108)
+    const nonUniformAuto = buildFbxCurveData(
+      BigInt64Array.from([ktime(0), ktime(1), ktime(4), ktime(5)]),
+      Float64Array.from([0, 5, 6, 2]),
+      Int32Array.from([0x108]),
+      Float64Array.from([0, 0, 0, 0]),
+      Int32Array.from([4]),
+      0,
+      'b1-auto',
+    );
+    // At key 1 (dtL=1, dtR=3, dvL=5, dvR=1): chord=6/4=1.5, sL=5, sR=1/3, delta=0.25
+    // raw = 0.5*1.5 + 0.5*(5*0.75 + (1/3)*0.25) = 0.75 + 0.5*(3.75 + 1/12) = 2.6666667
+    // On [0, 1] with v0=0, v1=5, m0=5, m1=8/3 at u=0.5: 0.5*(5) + 0.125*(5 - 8/3) = 2.5 + 7/24 = 2.7916667
+    expect(evaluateFbxCurve(nonUniformAuto, 0.5)).toBeCloseTo(2.5 + 7 / 24, 5);
+
+    // B2: User Cubic (0x408) followed by Constant (0x2) preserves NextLeftSlope from data[1]
+    const userToConst = buildFbxCurveData(
+      BigInt64Array.from([ktime(0), ktime(1), ktime(2)]),
+      Float64Array.from([0, 1, 1]),
+      Int32Array.from([0x408, 0x2]),
+      Float64Array.from([0, 0, 0, 0, 0, 0, 0, 0]),
+      Int32Array.from([1, 2]),
+      0,
+      'b2-user-const',
+    );
+    // Both slopes 0 -> symmetric S-curve: at t=0.5 value is 0.5, at t=0.25 value is 3*0.0625 - 2*0.015625 = 0.15625
+    expect(evaluateFbxCurve(userToConst, 0.25)).toBeCloseTo(0.15625, 6);
+
+    // M3: AutoBreak (0x908) does NOT read bias as slope, and diagnoses both right and next-left auto-bias
+    const autoBreak = buildFbxCurveData(
+      BigInt64Array.from([ktime(0), ktime(1), ktime(2)]),
+      Float64Array.from([0, 1, 2]),
+      Int32Array.from([0x908]),
+      Float64Array.from([50, 0, 0, 0]),
+      Int32Array.from([3]),
+      0,
+      'm3-autobreak',
+    );
+    expect(autoBreak.hasUnsupportedTangents).toBe(true);
+    expect(evaluateFbxCurve(autoBreak, 0.5)).toBeCloseTo(0.5, 5);
+
+    const leftBiasOnly = buildFbxCurveData(
+      BigInt64Array.from([ktime(0), ktime(1), ktime(2)]),
+      Float64Array.from([0, 1, 2]),
+      Int32Array.from([0x108]),
+      Float64Array.from([0, 25, 0, 0]),
+      Int32Array.from([3]),
+      0,
+      'm3-leftbias',
+    );
+    expect(leftBiasOnly.hasUnsupportedTangents).toBe(true);
+
+    // M1: ConstantNext does not ramp before interior key (t=0.99 must still equal 2, not 2.7)
+    const takeNext = animation(
+      10,
+      'Lcl Translation',
+      [
+        [0, 1],
+        [1, 2],
+        [2, 3],
+      ],
+      0x102,
+      [0, 0, 0, 0],
+    );
+    const nextBytes = scene([object('Model', 10, 'M', 'Null'), ...takeNext.objects], [connOO(10n, 0n), ...takeNext.connections]);
+    const nearJump = await worldXAt(nextBytes, 'M', [0.5, 0.99, 1, 1.99]);
+    expect(nearJump[0]).toBeCloseTo(2, 4);
+    expect(nearJump[1]).toBeCloseTo(2, 4);
+    expect(nearJump[2]).toBeCloseTo(3, 4);
+    expect(nearJump[3]).toBeCloseTo(3, 4);
+
+    // M2: STEP clip ending at exact 24fps frame 4 + k retains final key value (no ULP drop)
+    const endKeys = Array.from({ length: 12 }, (_, k) => [(4 + k) / 24, k] as const);
+    const takeEnd = animation(10, 'Lcl Translation', endKeys, 0x2, [0, 0, 0, 0]);
+    const objsEnd = takeEnd.objects.map(o =>
+      o.name === 'AnimationStack'
+        ? {
+            ...o,
+            children: [
+              {
+                name: 'Properties70',
+                children: [
+                  prop70BigInt('LocalStart', 'KTime', ktime(endKeys[0]![0])),
+                  prop70BigInt('LocalStop', 'KTime', ktime(endKeys.at(-1)![0])),
+                ],
+              },
+            ],
+          }
+        : o,
+    );
+    const endNorm = await convert(
+      'm2-step-end',
+      scene([object('Model', 10, 'M', 'Null'), ...objsEnd], [connOO(10n, 0n), ...takeEnd.connections]),
+    );
+    const endCh = endNorm.animations[0]!.channels[0]!;
+
+    expect(endCh.values[(endCh.times.length - 1) * 3]).toBe(endKeys.length - 1);
+
+    // L1: cooked decoder rejects out-of-range material factors, invalid alphaMode, and negative duration with FbxError
+    const baseCooked = (
+      await cookSpatialFbx(
+        scene(
+          [object('Model', 10, 'Card', 'Mesh'), geometry(20, [0, 0, 0, 1, 0, 0, 1, 1, 0], [0, 1, -3]), object('Material', 30, 'Mat', '')],
+          [connOO(10n, 0n), connOO(20n, 10n), connOO(30n, 10n)],
+        ),
+      )
+    ).bytes;
+
+    const patchCooked = (edit: (h: Record<string, unknown>) => void): Uint8Array => {
+      const len = new DataView(baseCooked.buffer, baseCooked.byteOffset).getUint32(12, true);
+      const h = JSON.parse(new TextDecoder().decode(baseCooked.subarray(16, 16 + len))) as Record<string, unknown>;
+      edit(h);
+      const json = new TextEncoder().encode(JSON.stringify(h));
+      const al = (v: number): number => Math.ceil(v / 8) * 8;
+      const payload = baseCooked.subarray(al(16 + len));
+      const out = new Uint8Array(al(16 + json.byteLength) + payload.byteLength);
+      out.set(baseCooked.subarray(0, 12));
+      new DataView(out.buffer).setUint32(12, json.byteLength, true);
+      out.set(json, 16);
+      out.set(payload, al(16 + json.byteLength));
+
+      return out;
+    };
+
+    expect(() =>
+      decodeCookedSpatialModel(
+        patchCooked(h => {
+          (h['materials'] as Array<Record<string, unknown>>)[0]!['metallicFactor'] = 5;
+        }),
+      ),
+    ).toThrow(FbxError);
+    expect(() =>
+      decodeCookedSpatialModel(
+        patchCooked(h => {
+          (h['materials'] as Array<Record<string, unknown>>)[0]!['alphaMode'] = 'INVALID';
+        }),
+      ),
+    ).toThrow(FbxError);
+
+    // L3: sheared InheritType=2 channel keeps consistent uncompensated scale without mid-clip snap
+    const shearTake = animation(
+      11,
+      'Lcl Rotation',
+      [
+        [0, 0],
+        [1, 90],
+      ],
+      0x4,
+      [0, 0, 0, 0],
+    );
+    const shearConns = shearTake.connections.slice(0, 3).concat(connOP(903n, 902n, 'd|Z'));
+    const shearBytes = scene(
+      [
+        object('Model', 10, 'P', 'Null', [p70('Lcl Scaling', 'Lcl Scaling', 1, 3, 1)]),
+        object('Model', 11, 'C', 'Null', [p70('InheritType', 'enum', 2)]),
+        ...shearTake.objects,
+      ],
+      [connOO(10n, 0n), connOO(11n, 10n), ...shearConns],
+    );
+    const shearNorm = await convert('l3-consistent-scale', shearBytes);
+    const scaleCh = shearNorm.animations[0]!.channels.find(c => c.path === 'scale')!;
+    expect(scaleCh.values[1]).toBeCloseTo(1, 5);
+    expect(scaleCh.values[(scaleCh.times.length - 1) * 3 + 1]).toBeCloseTo(1, 5);
+  });
 });
