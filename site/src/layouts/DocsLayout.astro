@@ -381,7 +381,7 @@ const isWideVariant = variant === 'wide';
           return;
         }
         const section = active.closest('.side-section');
-        const sectionTitle = section?.querySelector('h6 span:last-child')?.textContent?.trim();
+        const sectionTitle = section?.querySelector('h2 span:last-child')?.textContent?.trim();
         mobileContext.textContent = sectionTitle || 'Guide';
       };
 
@@ -392,7 +392,7 @@ const isWideVariant = variant === 'wide';
         groups.forEach(group => {
           const section = document.createElement('section');
           section.className = 'guide-mobile-list__section';
-          const titleNode = group.querySelector('h6 span:last-child');
+          const titleNode = group.querySelector('h2 span:last-child');
           const title = titleNode?.textContent?.trim();
           if (title) {
             const heading = document.createElement('h4');
@@ -725,7 +725,15 @@ const isWideVariant = variant === 'wide';
     display: none;
   }
 
+  @media (width > 960px) {
+    .docs-shell:is(.docs-shell--guide, .docs-shell--api) .docs-shell__sidebar {
+      margin-inline-start: -42px;
+      padding-inline-start: 42px;
+    }
+  }
+
   .docs-shell__sidebar :global(.docs-sidebar) {
+    overflow: visible;
     position: static;
     top: auto;
     max-height: none;

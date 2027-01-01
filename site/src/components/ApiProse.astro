@@ -1,11 +1,14 @@
 ---
 import { parseApiProse } from '../lib/api-prose';
+import type { SignatureLink } from './ApiSignature.astro';
+import InlineCode from './InlineCode.astro';
 
 interface Props {
+  links?: ReadonlyMap<string, SignatureLink>;
   text: string;
 }
 
-const { text } = Astro.props;
+const { text, links } = Astro.props;
 const paragraphs = parseApiProse(text);
 ---
 
@@ -13,7 +16,17 @@ const paragraphs = parseApiProse(text);
   <p>
     {paragraph.runs.map(run => {
       if (run.kind === 'code') {
-        return <code class="api-inline-tok">{run.text}</code>;
+        const target = links?.get(run.text);
+
+        if (target) {
+          return (
+            <a href={target.href}>
+              <InlineCode text={run.text} />
+            </a>
+          );
+        }
+
+        return <InlineCode text={run.text} />;
       }
 
       if (run.kind === 'strong') {

@@ -29,3 +29,15 @@ const sundial = {
 };
 
 export const SHIKI_THEMES = { light: sundial, dark: sundial };
+
+const inlineLight = {
+  ...sundial,
+  name: 'sundial-inline-light',
+  type: 'light' as const,
+  colors: { 'editor.background': color('editor-light-background'), 'editor.foreground': color('editor-light-keyword') },
+  tokenColors: sundial.tokenColors.map(({ scope }, index) => ({
+    scope,
+    settings: { foreground: color(`editor-light-${['comment', 'keyword', 'keyword', 'type', 'string', 'type'][index]}`) },
+  })),
+};
+export const INLINE_THEMES = { light: inlineLight, dark: sundial };

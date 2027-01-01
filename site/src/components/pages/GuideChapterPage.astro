@@ -14,6 +14,7 @@ import GuideMeta from '../GuideMeta.astro';
 import GuidePager from '../GuidePager.astro';
 import GuideSidebar from '../GuideSidebar.astro';
 import GuideTocTracker from '../GuideTocTracker.astro';
+import InlineCode from '../InlineCode.astro';
 
 interface Props {
   partSlug: string;
@@ -154,7 +155,7 @@ const relatedApi = chapterMeta.apiLinks.map(slug => {
     />
 
     <div class="chapter-content">
-      <Content components={{ h1: omitTitle }} />
+      <Content components={{ h1: omitTitle, code: InlineCode }} />
       {chapterSources(entry.body ?? '').length > 0 && (
         <p data-pagefind-ignore>
           <a href={`${guideHref(chapterPath)}sources.zip`} download={`${chapterSlug}-sources.zip`}>

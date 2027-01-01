@@ -653,3 +653,28 @@ h4 :where(code) {
     box-shadow: 0 18px 50px rgb(10 6 20 / 0.35);
   }
 }
+
+// Inline references follow the surrounding prose. Fenced examples keep their stage surface.
+.inline-ts {
+  overflow-wrap: anywhere;
+
+  code {
+    font: 0.87em var(--f-mono);
+    white-space: normal;
+    background: var(--color-inline-code-bg);
+    padding: 0.04rem 0.16rem;
+  }
+}
+
+.inline-ts :is(code, span) {
+  color: var(--shiki-light, var(--editor-light-keyword));
+}
+
+:root[data-theme='dark'] .inline-ts :is(code, span) {
+  color: var(--shiki-dark, var(--code-text));
+}
+
+a .inline-ts code {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}

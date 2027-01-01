@@ -49,7 +49,7 @@ export const appendApiNavigation = (list: HTMLUListElement, items: readonly ApiN
     const li = document.createElement('li');
     const link = document.createElement('a');
     link.href = `${base + item.id}/`;
-    link.className = 'side-link';
+    link.className = 'side-link indexed';
     link.dataset.active = String(item.id === active);
 
     if (item.id === active) {

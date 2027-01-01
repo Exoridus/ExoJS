@@ -3,6 +3,7 @@ import type { CollectionEntry } from 'astro:content';
 import { getCollection } from 'astro:content';
 
 import DocsLayout from '../../layouts/DocsLayout.astro';
+import { apiMemberAnchor } from '../../lib/api-navigation';
 import { API_SUBSYSTEM_META, API_SUBSYSTEM_ORDER, compactDescription, toApiHref } from '../../lib/api-reference';
 import type { ApiCounts, ApiSection } from '../../lib/api-schema';
 import DocsSidebar from '../DocsSidebar.astro';
@@ -156,6 +157,7 @@ const sidebarGroups = [
       </div>
     </div>
 
+    <ul class="api-rows" data-exact-match hidden></ul>
     {letters.map(letter => (
       <section id={`letter-${letter}`} class="api-letter-section" data-api-letter-section>
         <div class="api-section-head">
@@ -167,6 +169,18 @@ const sidebarGroups = [
             <li
               class="api-row-item"
               data-api-item
+              data-api-title={item.entry.data.title}
+              data-api-exports={
+                item.entry.data.sections[0]?.id === 'overview'
+                  ? JSON.stringify(
+                      item.entry.data.sections.flatMap((section: ApiSection) => {
+                        const names = section.members.map(member => member.name);
+
+                        return names.map((name, index) => [name, apiMemberAnchor(section.id, names, index)]);
+                      }),
+                    )
+                  : undefined
+              }
               data-api-name={item.searchText}
               data-api-kind={item.kind}
               data-api-subsystem={item.subsystemKey}
@@ -204,6 +218,8 @@ const sidebarGroups = [
       const filterButtons = Array.from(document.querySelectorAll('[data-api-kind-filter]'));
       const items = Array.from(document.querySelectorAll('[data-api-item]'));
       const sections = Array.from(document.querySelectorAll('[data-api-letter-section]'));
+      const exact = document.querySelector('[data-exact-match]');
+      const grouped = new Map(items.filter(item => item.dataset.apiExports).map(item => [item, JSON.parse(item.dataset.apiExports)]));
       let activeFilter = 'all';
 
       const setQueryParam = (key, value) => {
@@ -261,6 +277,31 @@ const sidebarGroups = [
           item.hidden = !(matchesQuery && matchesSubsystem && matchesFilter);
         }
 
+        exact.replaceChildren();
+        if (query) {
+          const visible = items.filter(item => !item.hidden);
+          const title = input.value.trim();
+          const byTitle = name => visible.find(item => item.dataset.apiTitle === name);
+          const byGroup = match => visible.find(item => grouped.get(item)?.some(([name]) => match(name)));
+          const best =
+            byTitle(title) ??
+            byGroup(name => name === title) ??
+            visible.find(item => item.dataset.apiTitle.toLowerCase() === query) ??
+            byGroup(name => name.toLowerCase() === query);
+          if (best) {
+            const result = best.cloneNode(true);
+            result.removeAttribute('data-api-item');
+            const exports = grouped.get(best);
+            const target = exports?.find(([name]) => name === title) ?? exports?.find(([name]) => name.toLowerCase() === query);
+            if (target) {
+              result.querySelector('code').textContent = target[0];
+              result.querySelector('a').hash = target[1];
+            }
+            exact.append(result);
+            best.hidden = true;
+          }
+        }
+        exact.hidden = !exact.childElementCount;
         for (const section of sections) {
           if (!(section instanceof HTMLElement)) {
             continue;

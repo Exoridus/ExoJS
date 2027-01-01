@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type { CatalogEntry } from '../lib/examples-catalog';
 import { getMissingCapabilities } from '../lib/runtime-support';
@@ -48,6 +48,7 @@ export const GuideExamplePreview = ({
   const [code, setCode] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [download, setDownload] = useState('');
+  const focusAfterToggleRef = useRef<'run' | 'stop' | null>(null);
   const runRef = useRef<HTMLButtonElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
@@ -77,12 +78,27 @@ export const GuideExamplePreview = ({
 
     setStage('loading');
     setRequested(true);
-    requestAnimationFrame(() => stopRef.current?.focus({ preventScroll: true }));
+    focusAfterToggleRef.current = 'stop';
   };
 
   useEffect(() => {
     configureUrlsFromLocation(baseUrl);
   }, [baseUrl]);
+
+  // The target is mounted by this commit. Waiting another frame leaves
+  // keyboard focus on the document and can steal a subsequent Tab press.
+  useLayoutEffect(() => {
+    const next = focusAfterToggleRef.current;
+    focusAfterToggleRef.current = null;
+
+    if (next === 'run') {
+      runRef.current?.focus({ preventScroll: true });
+    }
+
+    if (next === 'stop') {
+      stopRef.current?.focus({ preventScroll: true });
+    }
+  }, [active]);
 
   const stop = (): void => {
     setRequested(false);
@@ -147,7 +163,7 @@ export const GuideExamplePreview = ({
     const escape = (event: KeyboardEvent): void => {
       if (event.key === 'Escape' && !event.isComposing && !event.defaultPrevented) {
         stop();
-        requestAnimationFrame(() => runRef.current?.focus({ preventScroll: true }));
+        focusAfterToggleRef.current = 'run';
       }
     };
 
@@ -303,7 +319,7 @@ export const GuideExamplePreview = ({
             data-running={stage === 'running'}
             onClick={() => {
               stop();
-              requestAnimationFrame(() => runRef.current?.focus({ preventScroll: true }));
+              focusAfterToggleRef.current = 'run';
             }}
           >
             Stop
@@ -340,7 +356,7 @@ export const GuideExamplePreview = ({
                   ? undefined
                   : () => {
                       stop();
-                      requestAnimationFrame(() => runRef.current?.focus({ preventScroll: true }));
+                      focusAfterToggleRef.current = 'run';
                     }
               }
               exampleMeta={meta}
@@ -354,7 +370,7 @@ export const GuideExamplePreview = ({
               <img src={`${baseUrl}guide-posters/${ref}.webp`} loading="lazy" alt="" width="960" height="540" />
               {stage === 'paused' && (
                 <button type="button" disabled={!ready} onClick={launch} aria-label={`Start preview of ${example.title}`}>
-                  <span>Preview · Paused</span>
+                  <span>Paused preview</span>
                 </button>
               )}
               {active && <span role="status">Loading scene...</span>}
@@ -388,8 +404,8 @@ export const GuideExamplePreview = ({
           </div>
           <div className="code-context">
             {entryOnly
-              ? 'Playground source · requires Playground runtime. Download the project from Example options.'
-              : 'Example source · use the matching ExoJS version.'}
+              ? 'This file needs the Playground runtime. Download the project from Example options.'
+              : 'Use the matching ExoJS version.'}
           </div>
           <div className={styles.listing} role="region" aria-label="Example source" tabIndex={0}>
             {children}

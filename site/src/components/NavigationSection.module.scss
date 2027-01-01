@@ -22,15 +22,12 @@
   flex: 1 1 auto;
   margin: 0;
   min-width: 0;
-  font-size: 0.67rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: normal;
   color: var(--fg-faint);
-  line-height: 1.1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .count {
@@ -42,7 +39,7 @@
   justify-content: center;
   border: 1px solid color-mix(in oklab, var(--accent-line), transparent 25%);
   color: var(--fg-faint);
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 

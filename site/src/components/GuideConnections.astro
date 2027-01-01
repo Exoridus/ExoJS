@@ -30,10 +30,10 @@ const lists = GUIDE_LEARNING_PATHS.flatMap(list => {
     {lists.map(({ list, index, previous, next }) => (
       <details>
         <summary>
-          Reading list · {list.title} ({index + 1}/{list.steps.length})
+          {list.title} ({index + 1}/{list.steps.length})
         </summary>
-        {previous && <a href={`${base}${previous.path}/`}>Previous in list · {titleOf(previous.path)}</a>}
-        {next && <a href={`${base}${next.path}/`}>Next in list · {titleOf(next.path)}</a>}
+        {previous && <a href={`${base}${previous.path}/`}>Previous in this list / {titleOf(previous.path)}</a>}
+        {next && <a href={`${base}${next.path}/`}>Next in this list / {titleOf(next.path)}</a>}
         <a href={`${base}#read-${list.id}-${chapter.replace('/', '-')}`}>{next ? 'All steps' : 'Finish reading list'}</a>
       </details>
     ))}
@@ -41,7 +41,7 @@ const lists = GUIDE_LEARNING_PATHS.flatMap(list => {
 )}
 <style>
   .connections {
-    margin: var(--s-4) 0;
+    margin: var(--s-3) 0;
     font-size: var(--text-sm);
     border-left: 2px solid var(--accent-line);
     padding-left: var(--s-3);
@@ -50,7 +50,7 @@ const lists = GUIDE_LEARNING_PATHS.flatMap(list => {
   .connections a,
   .connections summary {
     display: block;
-    padding-block: var(--s-2);
+    padding-block: 5px;
     line-height: 1.5;
     color: var(--color-text-muted);
   }

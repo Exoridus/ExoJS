@@ -42,9 +42,9 @@ const parseIndexedLabel = (value: string) => {
   {groups.length > 0 &&
     groups.map(group => (
       <section class="side-section" data-open="true">
-        <h6>
+        <h2>
           <span>{group.title}</span>
-        </h6>
+        </h2>
         <ul>
           {group.items.map(item => {
             const itemLabel = parseIndexedLabel(item.label);
@@ -73,10 +73,10 @@ const parseIndexedLabel = (value: string) => {
 
       return (
         <section class="side-section" data-open={partActive ? 'true' : 'false'}>
-          <h6>
+          <h2>
             {partLabel.index && <span class="num">{partLabel.index}</span>}
             <span>{partLabel.label}</span>
-          </h6>
+          </h2>
           <ul>
             {part.chapters.map((chapter, chapterIndex) => {
               const chapterLabel = parseIndexedLabel(chapter.title);
@@ -102,6 +102,17 @@ const parseIndexedLabel = (value: string) => {
     })}
 </aside>
 
+<script>
+  const current = document.querySelector<HTMLElement>('.docs-sidebar--guide a[aria-current="page"]');
+  const sidebar = current?.closest<HTMLElement>('[data-docs-sidebar]');
+  if (current && sidebar && !sidebar.scrollTop) {
+    const row = current.getBoundingClientRect();
+    const viewport = sidebar.getBoundingClientRect();
+    if (row.bottom > viewport.bottom) {
+      sidebar.scrollTop = row.top - viewport.top - (viewport.height - row.height) / 2;
+    }
+  }
+</script>
 <style is:global>
   /* The sidebar class scopes the styles without repeating a scope attribute on every link. */
   .docs-sidebar {
@@ -114,14 +125,6 @@ const parseIndexedLabel = (value: string) => {
 
   .docs-sidebar section + section {
     margin-top: var(--s-5);
-  }
-
-  .docs-sidebar h2 {
-    margin: 0 0 0.5rem;
-    font-size: 0.78rem;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--color-text-faint);
   }
 
   .docs-sidebar ul {
@@ -186,122 +189,62 @@ const parseIndexedLabel = (value: string) => {
     line-height: 1.34;
   }
 
-  .docs-sidebar--guide .side-section {
-    margin-bottom: var(--s-5);
-  }
-
-  .docs-sidebar--guide .side-section h6 {
-    margin: 0 0 var(--s-2);
-    padding: 0 var(--s-3) 0 0;
-    display: flex;
-    align-items: center;
+  .docs-sidebar .side-section h2,
+  .docs-sidebar .side-section a {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
     gap: 6px;
-    font-family: var(--f-mono);
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    font-weight: 600;
-    color: var(--color-text-faint);
+    align-items: baseline;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    line-height: 1.4;
   }
 
-  .docs-sidebar--guide .side-section[data-open='true'] h6 {
-    color: var(--color-text-muted);
-  }
-
-  .docs-sidebar--guide .side-section ul {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-  }
-
-  .docs-sidebar--guide .side-link {
-    display: flex;
-    align-items: center;
-    gap: var(--s-2);
-    font-size: 13.5px;
-    color: var(--color-text-muted);
-    transition: all var(--transition-fast);
-  }
-
-  .docs-sidebar--guide .side-link:hover {
-    color: var(--color-text);
-    background: var(--color-surface);
-  }
-
-  .docs-sidebar--guide .side-link[data-active='true'] {
-    background: var(--color-here-wash);
-    color: var(--color-text);
-    border-left-color: var(--color-here);
-  }
-
-  .docs-sidebar--guide .side-link .num {
-    color: var(--color-text-faint);
-  }
-
-  .docs-sidebar--guide .side-link[data-active='true'] .num {
-    color: var(--color-accent);
-    font-weight: 600;
-  }
-
-  .docs-sidebar--grouped .side-section {
-    margin-bottom: var(--s-5);
-  }
-
-  .docs-sidebar--grouped .side-section h6 {
+  .docs-sidebar .side-section h2 {
     margin: 0 0 var(--s-2);
-    padding: 0 var(--s-3) 0 0;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-family: var(--f-mono);
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    font-weight: 600;
-    color: var(--color-text-faint);
+    font-weight: 650;
+    color: var(--color-text);
   }
 
-  .docs-sidebar--grouped .side-section ul {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
+  .docs-sidebar--grouped h2 span {
+    grid-column: 2;
+  }
+
+  .docs-sidebar .side-section ul {
     counter-reset: sidebar-item;
   }
 
-  .docs-sidebar--grouped a {
-    display: flex;
-    align-items: center;
-    gap: var(--s-2);
+  .docs-sidebar .side-section a {
     counter-increment: sidebar-item;
-    font-size: 13.5px;
-    color: var(--color-text-muted);
-    transition: all var(--transition-fast);
   }
 
   .docs-sidebar--grouped a:not(.indexed)::before {
-    content: counter(sidebar-item, decimal-leading-zero);
     content: counter(sidebar-item, decimal-leading-zero) / '';
   }
 
-  .docs-sidebar--grouped a:hover {
-    color: var(--color-text);
-    background: var(--color-surface);
-  }
-
-  .docs-sidebar--grouped a[aria-current='page'] {
-    background: var(--color-here-wash);
-    color: var(--color-text);
-    border-left-color: var(--color-here);
-  }
-
-  .docs-sidebar--grouped .side-section a .num,
+  .docs-sidebar .side-section .num,
   .docs-sidebar--grouped a::before {
     color: var(--color-text-faint);
+    font: 11px/1.35 var(--f-mono);
+    text-align: right;
   }
 
-  .docs-sidebar--grouped a[aria-current='page'] .num,
+  .docs-sidebar .side-section a[aria-current='page'] {
+    color: var(--color-text);
+    background: var(--color-here-wash);
+    border-left-color: var(--color-here);
+    box-shadow: inset 1px 0 var(--color-here);
+    font-weight: 650;
+  }
+
+  .docs-sidebar a[aria-current='page'] .num,
   .docs-sidebar--grouped a[aria-current='page']::before {
-    color: var(--color-accent);
-    font-weight: 600;
+    color: var(--color-here);
+  }
+
+  @media (width > 960px) {
+    .docs-sidebar .side-section {
+      margin-inline-start: -30px;
+    }
   }
 </style>

@@ -1,5 +1,5 @@
 <script>
-  for (const pre of document.querySelectorAll<HTMLElement>('.chapter-content pre.astro-code')) {
+  for (const pre of document.querySelectorAll<HTMLElement>('.chapter-content pre.astro-code, .api-prose pre.astro-code')) {
     if (pre.closest('.guide-code, .example-preview')) {
       continue;
     }
@@ -15,7 +15,12 @@
     copy.type = 'button';
     copy.dataset.copy = '';
     copy.textContent = 'Copy';
-    header.append(title, badge, copy);
+    if (pre.closest('.api-prose')) {
+      title.textContent = 'TypeScript';
+      header.append(title, copy);
+    } else {
+      header.append(title, badge, copy);
+    }
     pre.before(box);
     box.append(header, pre);
   }

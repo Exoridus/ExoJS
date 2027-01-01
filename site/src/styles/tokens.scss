@@ -54,6 +54,15 @@
   --color-action: var(--color-sun);
   --color-action-contrast: var(--color-ink);
 
+  // Editor overrides can use the light palette while the surrounding site is dark.
+  --editor-light-background: #f9f7fa;
+  --editor-light-text: var(--color-ink);
+  --editor-light-comment: #5b566b;
+  --editor-light-keyword: #4e3a96;
+  --editor-light-type: #245b95;
+  --editor-light-string: #00533a;
+  --editor-light-line: #efedf2;
+  --editor-light-selection: #d5d2d9;
   --code-text: #f1f0f4;
   --code-comment: #aba7b2;
   --code-keyword: #ff9aa0;

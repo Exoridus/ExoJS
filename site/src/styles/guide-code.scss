@@ -1,4 +1,4 @@
-.chapter-content .guide-code {
+:is(.chapter-content, .api-prose) .guide-code {
   margin: var(--s-5) 0;
   background: var(--color-code-bg);
   color: var(--color-night-text);

@@ -21,9 +21,9 @@ const fallback = `${base}api/all/?subsystem=${encodeURIComponent(subsystem)}`;
   data-navigation-base={`${base}api/`}
   data-navigation-active={symbol}
 >
-  <h6>
+  <h2>
     <span>{title}</span>
-  </h6>
+  </h2>
   <ul data-api-navigation-list>
     <li>
       <a href={toApiHref(base, symbol)} class="side-link" data-active="true" aria-current="page">
@@ -56,6 +56,15 @@ const fallback = `${base}api/all/?subsystem=${encodeURIComponent(subsystem)}`;
         const items = parseApiNavigation(await response.json());
         if (items?.some(item => item.id === active)) {
           appendApiNavigation(list, items, base, active);
+          const sidebar = section.closest<HTMLElement>('[data-docs-sidebar]');
+          const current = list.querySelector<HTMLElement>('[aria-current="page"]');
+          if (sidebar && current && !sidebar.scrollTop) {
+            const row = current.getBoundingClientRect();
+            const viewport = sidebar.getBoundingClientRect();
+            if (row.bottom > viewport.bottom) {
+              sidebar.scrollTop = row.top - viewport.top - (viewport.height - row.height) / 2;
+            }
+          }
         }
       })
       .catch(() => {

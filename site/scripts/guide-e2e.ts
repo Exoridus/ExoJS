@@ -107,7 +107,7 @@ export const runGuideChecks = async (browser: Browser, baseUrl: string): Promise
     await preview.scrollIntoViewIfNeeded();
     await start.click();
     await preview.getByRole('alert').waitFor();
-    assert.equal(await preview.getByText('Preview · Paused', { exact: true }).count(), 0);
+    assert.equal(await preview.getByText('Paused preview', { exact: true }).count(), 0);
     await sceneTab.focus();
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowLeft');

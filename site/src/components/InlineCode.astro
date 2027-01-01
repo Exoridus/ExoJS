@@ -1,0 +1,27 @@
+---
+import { Code } from 'astro:components';
+
+import { INLINE_THEMES } from '../lib/shiki-theme';
+
+interface Props {
+  text?: string;
+}
+const raw = Astro.props.text;
+const text =
+  raw ??
+  (await Astro.slots.render('default'))
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#39;', "'")
+    .replaceAll('&amp;', '&');
+const expression = /^[a-zA-Z_$][\w$]*(?:[.(<:[= ]|$)|^['"\d]/u.test(text) && !text.includes('://') && !text.includes('\n');
+---
+
+{expression ? (
+  <span class="inline-ts">
+    <Code code={text} inline lang="ts" tabindex="-1" defaultColor={false} themes={INLINE_THEMES} />
+  </span>
+) : (
+  <code class="api-inline-tok">{text}</code>
+)}
