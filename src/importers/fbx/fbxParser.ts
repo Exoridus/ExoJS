@@ -3,22 +3,27 @@ import type { FbxDocument, FbxParseOptions } from './fbxAst';
 import { hasFbxBinaryMagic, parseFbxBinary, parseFbxBinaryStructure } from './fbxBinary';
 import { failFbx } from './fbxLimits';
 
-/** 8-byte magic header for ExoJS cooked FBX binary payloads (`EXOFBX\0\0`). */
-export const COOKED_FBX_MAGIC = new Uint8Array([0x45, 0x58, 0x4f, 0x46, 0x42, 0x58, 0x00, 0x00]);
+/**
+ * Internal 8-byte magic header for ExoJS cooked spatial model payloads (`EXOSPM\0\0`).
+ * Kept internal rather than exposed as a public FBX-specific container format.
+ * @internal
+ */
+export const COOKED_SPATIAL_MODEL_MAGIC = new Uint8Array([0x45, 0x58, 0x4f, 0x53, 0x50, 0x4d, 0x00, 0x00]);
 
 export type FbxInputKind = 'binary' | 'ascii' | 'cooked' | 'unknown';
 
 export const toUint8Array = (input: ArrayBuffer | Uint8Array): Uint8Array => (input instanceof Uint8Array ? input : new Uint8Array(input));
 
-export const isCookedFbx = (input: ArrayBuffer | Uint8Array): boolean => {
+/** @internal */
+export const isCookedSpatialModel = (input: ArrayBuffer | Uint8Array): boolean => {
   const bytes = toUint8Array(input);
 
-  if (bytes.byteLength < COOKED_FBX_MAGIC.byteLength) {
+  if (bytes.byteLength < COOKED_SPATIAL_MODEL_MAGIC.byteLength) {
     return false;
   }
 
-  for (let i = 0; i < COOKED_FBX_MAGIC.byteLength; i++) {
-    if (bytes[i] !== COOKED_FBX_MAGIC[i]) {
+  for (let i = 0; i < COOKED_SPATIAL_MODEL_MAGIC.byteLength; i++) {
+    if (bytes[i] !== COOKED_SPATIAL_MODEL_MAGIC[i]) {
       return false;
     }
   }
@@ -32,7 +37,7 @@ const isAsciiLeadByte = (byte: number): boolean =>
 export const detectFbxFormat = (input: ArrayBuffer | Uint8Array): FbxInputKind => {
   const bytes = toUint8Array(input);
 
-  if (isCookedFbx(bytes)) {
+  if (isCookedSpatialModel(bytes)) {
     return 'cooked';
   }
 

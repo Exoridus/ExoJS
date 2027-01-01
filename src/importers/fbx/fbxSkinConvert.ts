@@ -278,6 +278,18 @@ export const buildFbxSkin = (
   diagnostics: FbxDiagnostic[],
   path: string,
 ): FbxSkinBuildResult | undefined => {
+  const skinningType = propertyAsString(findChild(skinObj.node, 'SkinningType')?.properties[0]) ?? 'Linear';
+
+  if (skinningType !== 'Linear') {
+    diagnostics.push(
+      Object.freeze({
+        code: 'unsupported-feature',
+        path: `${path}.SkinningType`,
+        message: `Skin deformer "${skinObj.name}" uses SkinningType="${skinningType}"; native skinning evaluates linear blend skinning.`,
+      }),
+    );
+  }
+
   const { jointNodeIndices, jointIndexByNodeIdx, inverseBindList, cpWeights } = collectSkinClusters(
     skinObj,
     meshModelObj,

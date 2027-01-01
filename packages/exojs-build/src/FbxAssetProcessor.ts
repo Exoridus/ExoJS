@@ -39,27 +39,30 @@ const validateOptions = (options: Readonly<Record<string, unknown>>): number | u
 /**
  * Offline FBX 7.4 cooker for `AssetPipeline`. Delegates directly to the shared
  * first-party parser and normalized converter in `@codexo/exojs/fbx/formats`,
- * emitting deterministic `exofbx` payloads without any glTF intermediate or
- * third-party runtime dependency.
+ * emitting deterministic internal `spatial-model` payloads without any glTF
+ * intermediate or third-party runtime dependency.
  */
 export class FbxAssetProcessor implements AssetProcessor {
   public readonly id = 'fbx';
-  public readonly version = '1';
+  public readonly version: string;
   private readonly _projectRoot: string;
   private _delegate: Promise<AssetProcessor> | undefined;
 
   public constructor(options: FbxAssetProcessorOptions = {}) {
     this._projectRoot = options.projectRoot ?? process.cwd();
+    this.version = options.delegate === undefined ? '2' : `2:${options.delegate.version}`;
 
     if (options.delegate !== undefined) {
       this._delegate = Promise.resolve(options.delegate);
     }
   }
 
-  public identity(options: Readonly<Record<string, unknown>> = {}): string {
+  public async identity(options: Readonly<Record<string, unknown>> = {}): Promise<string> {
     const rate = validateOptions(options);
+    const delegate = await this._resolveDelegate();
+    const delegateIdentity = delegate.identity === undefined ? `${delegate.id}@${delegate.version}` : await delegate.identity(options);
 
-    return `exojs-fbx@7400;cooked@1;rate=${rate ?? 'auto'}`;
+    return `exojs-fbx-processor@2;delegate=${delegate.version}:${delegateIdentity};rate=${rate ?? 'auto'}`;
   }
 
   public async process(context: AssetProcessorContext): Promise<ProcessedAsset> {

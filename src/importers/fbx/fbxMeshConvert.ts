@@ -21,6 +21,7 @@ export interface FbxConvertedPrimitive {
 export interface FbxConvertedGeometry {
   readonly controlPointCount: number;
   readonly primitives: readonly FbxConvertedPrimitive[];
+  readonly uvSetNames: readonly string[];
 }
 
 type MappingMode = 'ByControlPoint' | 'ByPolygonVertex' | 'ByPolygon' | 'AllSame' | 'ByEdge';
@@ -38,8 +39,11 @@ interface ExtractedLayers {
   readonly normals: LayerArray<Float64Array> | undefined;
   readonly uv0: LayerArray<Float64Array> | undefined;
   readonly uv1: LayerArray<Float64Array> | undefined;
+  readonly uvSetNames: readonly string[];
   readonly colors: LayerArray<Float64Array> | undefined;
   readonly tangents: LayerArray<Float64Array> | undefined;
+  readonly tangentsW: LayerArray<Float64Array> | undefined;
+  readonly binormals: LayerArray<Float64Array> | undefined;
   readonly matMapping: MappingMode;
   readonly matIndices: Int32Array | undefined;
 }
@@ -129,12 +133,10 @@ const readFloatLayer = (
   }
 
   const indices = reference === 'Direct' ? undefined : readNodeInt32Array(findChild(node, indexName), `${path}.${indexName}`);
+  // Real Autodesk 3ds Max exports occasionally tag a direct attribute array as IndexToDirect without emitting an index array.
+  const effectiveReference: ReferenceMode = indices === undefined ? 'Direct' : reference;
 
-  if (reference !== 'Direct' && indices === undefined) {
-    return failFbx(`${path}.${indexName}`, `missing ${indexName} for ${reference} layer.`);
-  }
-
-  return { mapping, reference, data, indices, stride };
+  return { mapping, reference: effectiveReference, data, indices, stride };
 };
 
 const resolveLayerIndex = (
@@ -229,10 +231,6 @@ const triangulatePolygon = (vertices: Float64Array, cornerControlPoints: readonl
     return new Uint32Array([0, 1, 2]);
   }
 
-  if (n === 4) {
-    return new Uint32Array([0, 1, 2, 0, 2, 3]);
-  }
-
   const [rawNx, rawNy, rawNz] = computeNewellNormal(vertices, cornerControlPoints);
   const nLen = Math.hypot(rawNx, rawNy, rawNz);
 
@@ -317,12 +315,14 @@ const extractLayers = (
   const uvNodes = findChildren(geomNode, 'LayerElementUV').sort((a, b) => layerIndexOf(a) - layerIndexOf(b));
   const colorNodes = findChildren(geomNode, 'LayerElementColor').sort((a, b) => layerIndexOf(a) - layerIndexOf(b));
   const tangentNodes = findChildren(geomNode, 'LayerElementTangent').sort((a, b) => layerIndexOf(a) - layerIndexOf(b));
+  const binormalNodes = findChildren(geomNode, 'LayerElementBinormal').sort((a, b) => layerIndexOf(a) - layerIndexOf(b));
   const materialNodes = findChildren(geomNode, 'LayerElementMaterial').sort((a, b) => layerIndexOf(a) - layerIndexOf(b));
 
   const normals =
     normalNodes[0] === undefined
       ? undefined
       : readFloatLayer(normalNodes[0], 'Normals', 'NormalsIndex', 3, `${path}.LayerElementNormal`, diagnostics);
+  const uvSetNames = uvNodes.map(node => propertyAsString(findChild(node, 'Name')?.properties[0]) ?? '');
   const uv0 =
     uvNodes[0] === undefined ? undefined : readFloatLayer(uvNodes[0], 'UV', 'UVIndex', 2, `${path}.LayerElementUV[0]`, diagnostics);
   const uv1 =
@@ -344,6 +344,8 @@ const extractLayers = (
       : readFloatLayer(colorNodes[0], 'Colors', 'ColorIndex', 4, `${path}.LayerElementColor`, diagnostics);
 
   let tangents: LayerArray<Float64Array> | undefined;
+  let tangentsW: LayerArray<Float64Array> | undefined;
+  let binormals: LayerArray<Float64Array> | undefined;
 
   if (tangentNodes[0] !== undefined && normals !== undefined) {
     const tNode = tangentNodes[0];
@@ -352,6 +354,11 @@ const extractLayers = (
     if (tData !== undefined && tData.length > 0) {
       const stride = inferTangentStride(tNode, tData, controlPointCount, polyVertCount, `${path}.LayerElementTangent`);
       tangents = readFloatLayer(tNode, 'Tangents', 'TangentsIndex', stride, `${path}.LayerElementTangent`, diagnostics);
+      tangentsW = readFloatLayer(tNode, 'TangentsW', 'TangentsIndex', 1, `${path}.LayerElementTangent.TangentsW`, diagnostics);
+    }
+
+    if (binormalNodes[0] !== undefined) {
+      binormals = readFloatLayer(binormalNodes[0], 'Binormals', 'BinormalsIndex', 3, `${path}.LayerElementBinormal`, diagnostics);
     }
   }
 
@@ -363,7 +370,7 @@ const extractLayers = (
     matIndices = readNodeInt32Array(findChild(materialNodes[0], 'Materials'), `${path}.LayerElementMaterial.Materials`);
   }
 
-  return { normals, uv0, uv1, colors, tangents, matMapping, matIndices };
+  return { normals, uv0, uv1, uvSetNames, colors, tangents, tangentsW, binormals, matMapping, matIndices };
 };
 
 const sampleNormal = (
@@ -439,12 +446,15 @@ const sampleColor = (
 };
 
 const sampleTangent = (
-  layer: LayerArray<Float64Array> | undefined,
+  layers: ExtractedLayers,
+  normal: readonly [number, number, number],
   cp: number,
   pvIdx: number,
   polyIdx: number,
   path: string,
 ): [number, number, number, number] => {
+  const layer = layers.tangents;
+
   if (layer === undefined) {
     return [1, 0, 0, 0];
   }
@@ -465,9 +475,31 @@ const sampleTangent = (
     return [1, 0, 0, 0];
   }
 
-  const rawW = layer.stride === 4 ? at(layer.data, base + 3) : 1;
+  const tx = rx / len;
+  const ty = ry / len;
+  const tz = rz / len;
+  let handedness = 1;
 
-  return [Math.fround(rx / len), Math.fround(ry / len), Math.fround(rz / len), rawW < 0 ? 1 : -1];
+  if (layer.stride === 4) {
+    handedness = at(layer.data, base + 3) < 0 ? -1 : 1;
+  } else if (layers.tangentsW !== undefined) {
+    const wIdx = resolveLayerIndex(layers.tangentsW, cp, pvIdx, polyIdx, `${path}.TangentsW`);
+    handedness = wIdx >= 0 && at(layers.tangentsW.data, wIdx) < 0 ? -1 : 1;
+  } else if (layers.binormals !== undefined) {
+    const bIdx = resolveLayerIndex(layers.binormals, cp, pvIdx, polyIdx, `${path}.Binormals`);
+
+    if (bIdx >= 0) {
+      const bx = at(layers.binormals.data, bIdx * 3);
+      const by = at(layers.binormals.data, bIdx * 3 + 1);
+      const bz = at(layers.binormals.data, bIdx * 3 + 2);
+      const cx = normal[1] * tz - normal[2] * ty;
+      const cy = normal[2] * tx - normal[0] * tz;
+      const cz = normal[0] * ty - normal[1] * tx;
+      handedness = cx * bx + cy * by + cz * bz < 0 ? -1 : 1;
+    }
+  }
+
+  return [Math.fround(tx), Math.fround(ty), Math.fround(tz), handedness];
 };
 
 const resolvePolygonMaterialSlot = (layers: ExtractedLayers, polygonIndex: number): number => {
@@ -506,11 +538,12 @@ const emitPolygonIntoBucket = (
     const px = Math.fround(at(rawVertices, cp * 3));
     const py = Math.fround(at(rawVertices, cp * 3 + 1));
     const pz = Math.fround(at(rawVertices, cp * 3 + 2));
-    const [nx, ny, nz] = sampleNormal(layers, faceNormal, cp, pvIdx, polygonIndex, path);
+    const normal = sampleNormal(layers, faceNormal, cp, pvIdx, polygonIndex, path);
+    const [nx, ny, nz] = normal;
     const [u0, v0] = sampleUv(layers.uv0, cp, pvIdx, polygonIndex, `${path}.LayerElementUV[0]`);
     const [u1, v1] = sampleUv(layers.uv1, cp, pvIdx, polygonIndex, `${path}.LayerElementUV[1]`);
     const [cr, cg, cb, ca] = sampleColor(layers.colors, cp, pvIdx, polygonIndex, `${path}.LayerElementColor`);
-    const [tx, ty, tz, tw] = sampleTangent(layers.tangents, cp, pvIdx, polygonIndex, `${path}.LayerElementTangent`);
+    const [tx, ty, tz, tw] = sampleTangent(layers, normal, cp, pvIdx, polygonIndex, `${path}.LayerElementTangent`);
 
     const key = `${cp}|${nx}|${ny}|${nz}|${u0}|${v0}|${u1}|${v1}|${cr}|${cg}|${cb}|${ca}|${tx}|${ty}|${tz}|${tw}`;
     let vertexId = bucket.dedup.get(key);
@@ -581,7 +614,7 @@ export const convertFbxGeometry = (
   const controlPointCount = validateVertices(rawVertices, path, diagnostics);
 
   if (controlPointCount === 0 || rawVertices === undefined) {
-    return { controlPointCount: 0, primitives: [] };
+    return { controlPointCount: 0, primitives: [], uvSetNames: [] };
   }
 
   if (rawPolyIndices === undefined || rawPolyIndices.length === 0) {
@@ -593,7 +626,7 @@ export const convertFbxGeometry = (
       }),
     );
 
-    return { controlPointCount, primitives: [] };
+    return { controlPointCount, primitives: [], uvSetNames: [] };
   }
 
   if (rawPolyIndices.length > FBX_LIMITS.maxIndicesPerMesh) {
@@ -697,5 +730,5 @@ export const convertFbxGeometry = (
     });
   }
 
-  return { controlPointCount, primitives };
+  return { controlPointCount, primitives, uvSetNames: layers.uvSetNames };
 };

@@ -14,10 +14,10 @@ import type {
   FbxNormalizedSkinWeights,
   FbxNormalizedTexture,
 } from './fbxNormalized';
-import { COOKED_FBX_MAGIC, isCookedFbx, parseFbxDocument, toUint8Array } from './fbxParser';
+import { COOKED_SPATIAL_MODEL_MAGIC, isCookedSpatialModel, parseFbxDocument, toUint8Array } from './fbxParser';
 
-const COOKED_FBX_VERSION = 1;
-const COOKED_FBX_HEADER_BYTES = 16; // 8 magic + 4 version + 4 jsonByteLength
+const COOKED_SPATIAL_MODEL_VERSION = 2;
+const COOKED_SPATIAL_MODEL_HEADER_BYTES = 16; // 8 magic + 4 version + 4 jsonByteLength
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder('utf-8', { fatal: true });
 
@@ -77,9 +77,9 @@ interface CookedAnimationHeader {
   readonly channels: readonly CookedAnimChannelHeader[];
 }
 
-interface CookedFbxHeader {
-  readonly format: 'exojs-fbx-cooked';
-  readonly version: 1;
+interface CookedSpatialModelHeader {
+  readonly format: 'exojs-spatial-model';
+  readonly version: 2;
   readonly metadata: FbxModelMetadata;
   readonly rootNodes: readonly number[];
   readonly nodes: readonly FbxNormalizedNode[];
@@ -123,11 +123,11 @@ const toLittleEndianBytes = (array: Float32Array | Float64Array | Uint16Array | 
 };
 
 /**
- * Serialize a normalized FBX model into a deterministic, 8-byte aligned
- * native ExoJS cooked binary payload (`EXOFBX\0\0`, version 1).
- * No glTF/GLB intermediate is used; runtime `FbxAssetType` decodes this directly.
+ * Internal format-neutral cooked spatial model serializer (`EXOSPM\0\0`, version 2).
+ * Kept internal to ExoJS rather than exposed as an FBX-specific public container format.
+ * @internal
  */
-export const encodeCookedFbx = (model: FbxNormalizedModel): Uint8Array => {
+export const encodeCookedSpatialModel = (model: FbxNormalizedModel): Uint8Array => {
   const chunks: Uint8Array[] = [];
   let cursor = 0;
 
@@ -205,9 +205,9 @@ export const encodeCookedFbx = (model: FbxNormalizedModel): Uint8Array => {
     })),
   }));
 
-  const header: CookedFbxHeader = {
-    format: 'exojs-fbx-cooked',
-    version: COOKED_FBX_VERSION,
+  const header: CookedSpatialModelHeader = {
+    format: 'exojs-spatial-model',
+    version: COOKED_SPATIAL_MODEL_VERSION,
     metadata: model.metadata,
     rootNodes: model.rootNodes,
     nodes: model.nodes,
@@ -220,14 +220,14 @@ export const encodeCookedFbx = (model: FbxNormalizedModel): Uint8Array => {
   };
 
   const jsonBytes = textEncoder.encode(JSON.stringify(header));
-  const payloadStart = align8(COOKED_FBX_HEADER_BYTES + jsonBytes.byteLength);
+  const payloadStart = align8(COOKED_SPATIAL_MODEL_HEADER_BYTES + jsonBytes.byteLength);
   const totalBytes = payloadStart + cursor;
   const output = new Uint8Array(totalBytes);
-  output.set(COOKED_FBX_MAGIC, 0);
+  output.set(COOKED_SPATIAL_MODEL_MAGIC, 0);
   const view = new DataView(output.buffer);
-  view.setUint32(8, COOKED_FBX_VERSION, true);
+  view.setUint32(8, COOKED_SPATIAL_MODEL_VERSION, true);
   view.setUint32(12, jsonBytes.byteLength, true);
-  output.set(jsonBytes, COOKED_FBX_HEADER_BYTES);
+  output.set(jsonBytes, COOKED_SPATIAL_MODEL_HEADER_BYTES);
 
   let writeOffset = payloadStart;
 
@@ -313,88 +313,233 @@ const decodeUint32 = (bytes: Uint8Array): Uint32Array => {
   return out;
 };
 
-/** Decode and bounds-check a cooked `EXOFBX` binary payload back into `FbxNormalizedModel`. */
-export const decodeCookedFbx = (
+const validateCookedNodeGraph = (nodes: readonly FbxNormalizedNode[], rootNodes: readonly number[]): void => {
+  const count = nodes.length;
+
+  if (count > FBX_LIMITS.maxSceneNodes) {
+    failFbx('$cooked.nodes', `cooked node count (${count}) exceeds limit.`, 'limit');
+  }
+
+  for (let i = 0; i < rootNodes.length; i++) {
+    const root = rootNodes[i];
+
+    if (typeof root !== 'number' || !Number.isInteger(root) || root < 0 || root >= count) {
+      failFbx(`$cooked.rootNodes[${i}]`, 'cooked rootNode index is out of range.');
+    }
+  }
+
+  const state = new Uint8Array(count); // 0=unvisited, 1=visiting, 2=done
+
+  const walk = (idx: number, depth: number): void => {
+    if (depth > FBX_LIMITS.maxHierarchyDepth) {
+      failFbx('$cooked.nodes', `cooked node hierarchy depth exceeds limit (${FBX_LIMITS.maxHierarchyDepth}).`, 'limit');
+    }
+
+    if (state[idx] === 1) {
+      failFbx('$cooked.nodes', 'cooked node graph contains a cycle.');
+    }
+
+    if (state[idx] === 2) {
+      return;
+    }
+
+    state[idx] = 1;
+    const node = nodes[idx];
+    const rawChildren: unknown = node?.children;
+
+    if (node === undefined || !Array.isArray(rawChildren)) {
+      return failFbx(`$cooked.nodes[${idx}]`, 'malformed cooked node entry.');
+    }
+
+    for (const child of rawChildren as readonly unknown[]) {
+      if (typeof child !== 'number' || !Number.isInteger(child) || child < 0 || child >= count) {
+        return failFbx(`$cooked.nodes[${idx}].children`, 'cooked child node index is out of range.');
+      }
+
+      walk(child, depth + 1);
+    }
+
+    state[idx] = 2;
+  };
+
+  for (let i = 0; i < count; i++) {
+    if (state[i] === 0) {
+      walk(i, 0);
+    }
+  }
+};
+
+const validatePrimitiveIndices = (indices: Uint16Array | Uint32Array, vertexCount: number, path: string): void => {
+  for (let i = 0; i < indices.length; i++) {
+    const idx = indices[i] ?? 0;
+
+    if (idx >= vertexCount) {
+      failFbx(path, `cooked triangle index ${idx} exceeds vertex count ${vertexCount}.`);
+    }
+  }
+};
+
+const requireHeaderArray = <T>(value: unknown, path: string): readonly T[] => {
+  if (!Array.isArray(value)) {
+    return failFbx(path, `missing or invalid cooked section "${path}".`);
+  }
+
+  return value as readonly T[];
+};
+
+const strOrEmpty = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+interface RawCookedHeader {
+  readonly format?: unknown;
+  readonly version?: unknown;
+  readonly metadata?: unknown;
+  readonly rootNodes?: unknown;
+  readonly nodes?: unknown;
+  readonly meshes?: unknown;
+  readonly materials?: unknown;
+  readonly textures?: unknown;
+  readonly skins?: unknown;
+  readonly animations?: unknown;
+  readonly diagnostics?: unknown;
+}
+
+interface RawCookedMesh {
+  readonly name?: unknown;
+  readonly primitives?: unknown;
+}
+
+interface RawCookedSkin {
+  readonly name?: unknown;
+  readonly joints?: unknown;
+  readonly inverseBindMatrices?: unknown;
+}
+
+interface RawCookedAnimation {
+  readonly name?: unknown;
+  readonly duration?: unknown;
+  readonly sampleRate?: unknown;
+  readonly channels?: unknown;
+}
+
+/**
+ * Decode and bounds-check an internal cooked spatial model payload back into `FbxNormalizedModel`.
+ * All structural, range, and cycle violations fail with `FbxError`.
+ * @internal
+ */
+export const decodeCookedSpatialModel = (
   input: ArrayBuffer | Uint8Array,
   options: { readonly maxDecodedBytes?: number; readonly signal?: AbortSignal } = {},
 ): FbxNormalizedModel => {
   checkAbort(options.signal);
   const bytes = toUint8Array(input);
 
-  if (bytes.byteLength < COOKED_FBX_HEADER_BYTES || !isCookedFbx(bytes)) {
-    return failFbx('$cooked', 'invalid cooked FBX magic header.');
+  if (bytes.byteLength < COOKED_SPATIAL_MODEL_HEADER_BYTES || !isCookedSpatialModel(bytes)) {
+    return failFbx('$cooked', 'invalid cooked spatial model magic header.');
   }
 
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const version = view.getUint32(8, true);
 
-  if (version !== COOKED_FBX_VERSION) {
-    return failFbx('$cooked.version', `unsupported cooked FBX format version ${version}.`, 'unsupported');
+  if (version !== COOKED_SPATIAL_MODEL_VERSION) {
+    return failFbx('$cooked.version', `unsupported cooked spatial model version ${version}.`, 'unsupported');
   }
 
   const jsonLen = view.getUint32(12, true);
-  const payloadStart = align8(COOKED_FBX_HEADER_BYTES + jsonLen);
+  const payloadStart = align8(COOKED_SPATIAL_MODEL_HEADER_BYTES + jsonLen);
 
   if (jsonLen === 0 || jsonLen > 32 * 1024 * 1024 || payloadStart > bytes.byteLength) {
-    return failFbx('$cooked.header', 'invalid or truncated cooked FBX JSON header.');
+    return failFbx('$cooked.header', 'invalid or truncated cooked spatial model JSON header.');
   }
 
-  let parsedHeader: Partial<CookedFbxHeader>;
+  let parsedRaw: unknown;
 
   try {
-    parsedHeader = JSON.parse(
-      textDecoder.decode(bytes.subarray(COOKED_FBX_HEADER_BYTES, COOKED_FBX_HEADER_BYTES + jsonLen)),
-    ) as Partial<CookedFbxHeader>;
+    parsedRaw = JSON.parse(
+      textDecoder.decode(bytes.subarray(COOKED_SPATIAL_MODEL_HEADER_BYTES, COOKED_SPATIAL_MODEL_HEADER_BYTES + jsonLen)),
+    );
   } catch (error) {
-    return failFbx('$cooked.header', 'malformed JSON in cooked FBX header.', 'invalid', error);
+    return failFbx('$cooked.header', 'malformed JSON in cooked spatial model header.', 'invalid', error);
   }
 
-  if (parsedHeader.format !== 'exojs-fbx-cooked' || parsedHeader.version !== COOKED_FBX_VERSION) {
-    return failFbx('$cooked.header', 'cooked FBX header format/version mismatch.');
+  if (parsedRaw === null || typeof parsedRaw !== 'object') {
+    return failFbx('$cooked.header', 'cooked spatial model header must be a JSON object.');
   }
 
-  const header = parsedHeader as CookedFbxHeader;
+  const parsedHeader = parsedRaw as RawCookedHeader;
+
+  if (
+    parsedHeader.format !== 'exojs-spatial-model' ||
+    parsedHeader.version !== COOKED_SPATIAL_MODEL_VERSION ||
+    parsedHeader.metadata === null ||
+    typeof parsedHeader.metadata !== 'object'
+  ) {
+    return failFbx('$cooked.header', 'cooked spatial model header format/version mismatch.');
+  }
+
+  const rawRootNodes = requireHeaderArray<number>(parsedHeader.rootNodes, '$cooked.rootNodes');
+  const rawNodes = requireHeaderArray<FbxNormalizedNode>(parsedHeader.nodes, '$cooked.nodes');
+  const rawMeshes = requireHeaderArray<RawCookedMesh>(parsedHeader.meshes, '$cooked.meshes');
+  const rawMaterials = requireHeaderArray<FbxNormalizedMaterial>(parsedHeader.materials, '$cooked.materials');
+  const rawTextures = requireHeaderArray<CookedTextureHeader>(parsedHeader.textures, '$cooked.textures');
+  const rawSkins = requireHeaderArray<RawCookedSkin>(parsedHeader.skins, '$cooked.skins');
+  const rawAnimations = requireHeaderArray<RawCookedAnimation>(parsedHeader.animations, '$cooked.animations');
+  const rawDiagnostics = requireHeaderArray<FbxDiagnostic>(parsedHeader.diagnostics, '$cooked.diagnostics');
+
+  validateCookedNodeGraph(rawNodes, rawRootNodes);
 
   const payload = bytes.subarray(payloadStart);
   const budget = new FbxDecodeBudget(options.maxDecodedBytes ?? FBX_LIMITS.decodedBytes);
 
-  const meshes: FbxNormalizedMesh[] = header.meshes.map((mesh, meshIdx) => ({
-    name: mesh.name,
-    primitives: mesh.primitives.map((prim, primIdx): FbxNormalizedPrimitive => {
-      const path = `meshes[${meshIdx}].primitives[${primIdx}]`;
-      const vertexBytes = readSpan(payload, prim.vertices, prim.vertexCount * 72, budget, `${path}.vertices`);
-      const indexBytes = readSpan(payload, prim.indices, prim.indexCount * prim.indexWidth, budget, `${path}.indices`);
-      let skinWeights: FbxNormalizedSkinWeights | undefined;
+  const meshes: FbxNormalizedMesh[] = rawMeshes.map((mesh, meshIdx) => {
+    const prims = requireHeaderArray<CookedPrimitiveHeader>(mesh.primitives, `$cooked.meshes[${meshIdx}].primitives`);
 
-      if (prim.skinWeights !== null) {
-        const sw = prim.skinWeights;
-        const jBytes = readSpan(payload, sw.joints, prim.vertexCount * sw.influences * 2, budget, `${path}.skin.joints`);
-        const wBytes = readSpan(payload, sw.weights, prim.vertexCount * sw.influences * 4, budget, `${path}.skin.weights`);
-        skinWeights = {
-          influences: sw.influences,
-          jointCount: sw.jointCount,
-          joints: decodeUint16(jBytes),
-          weights: decodeFloat32(wBytes),
+    return {
+      name: strOrEmpty(mesh.name),
+      primitives: prims.map((prim, primIdx): FbxNormalizedPrimitive => {
+        const path = `meshes[${meshIdx}].primitives[${primIdx}]`;
+        const width: unknown = prim.indexWidth;
+
+        if (width !== 2 && width !== 4) {
+          return failFbx(path, `invalid cooked indexWidth ${String(width)}.`);
+        }
+
+        const vertexBytes = readSpan(payload, prim.vertices, prim.vertexCount * 72, budget, `${path}.vertices`);
+        const indexBytes = readSpan(payload, prim.indices, prim.indexCount * width, budget, `${path}.indices`);
+        const indices = width === 4 ? decodeUint32(indexBytes) : decodeUint16(indexBytes);
+        validatePrimitiveIndices(indices, prim.vertexCount, `${path}.indices`);
+
+        let skinWeights: FbxNormalizedSkinWeights | undefined;
+
+        if (prim.skinWeights !== null) {
+          const sw = prim.skinWeights;
+          const jBytes = readSpan(payload, sw.joints, prim.vertexCount * sw.influences * 2, budget, `${path}.skin.joints`);
+          const wBytes = readSpan(payload, sw.weights, prim.vertexCount * sw.influences * 4, budget, `${path}.skin.weights`);
+          skinWeights = {
+            influences: sw.influences,
+            jointCount: sw.jointCount,
+            joints: decodeUint16(jBytes),
+            weights: decodeFloat32(wBytes),
+          };
+        }
+
+        return {
+          materialIndex: prim.materialIndex ?? undefined,
+          vertices: decodeFloat32(vertexBytes),
+          indices,
+          vertexCount: prim.vertexCount,
+          indexCount: prim.indexCount,
+          hasNormals: prim.hasNormals,
+          hasTangents: prim.hasTangents,
+          hasUv0: prim.hasUv0,
+          hasUv1: prim.hasUv1,
+          hasColors: prim.hasColors,
+          skinWeights,
         };
-      }
+      }),
+    };
+  });
 
-      return {
-        materialIndex: prim.materialIndex ?? undefined,
-        vertices: decodeFloat32(vertexBytes),
-        indices: prim.indexWidth === 4 ? decodeUint32(indexBytes) : decodeUint16(indexBytes),
-        vertexCount: prim.vertexCount,
-        indexCount: prim.indexCount,
-        hasNormals: prim.hasNormals,
-        hasTangents: prim.hasTangents,
-        hasUv0: prim.hasUv0,
-        hasUv1: prim.hasUv1,
-        hasColors: prim.hasColors,
-        skinWeights,
-      };
-    }),
-  }));
-
-  const textures: FbxNormalizedTexture[] = header.textures.map((tex, texIdx) => ({
+  const textures: FbxNormalizedTexture[] = rawTextures.map((tex, texIdx) => ({
     name: tex.name,
     relativePath: tex.relativePath ?? undefined,
     mimeType: tex.mimeType ?? undefined,
@@ -404,47 +549,65 @@ export const decodeCookedFbx = (
       tex.embedded === null ? undefined : Uint8Array.from(readSpan(payload, tex.embedded, undefined, budget, `textures[${texIdx}]`)),
   }));
 
-  const skins: FbxNormalizedSkin[] = header.skins.map((skin, skinIdx) => ({
-    name: skin.name,
-    joints: skin.joints,
-    inverseBindMatrices: decodeFloat64(
-      readSpan(payload, skin.inverseBindMatrices, skin.joints.length * 16 * 8, budget, `skins[${skinIdx}]`),
+  const skins: FbxNormalizedSkin[] = rawSkins.map((skin, skinIdx) => {
+    const joints = requireHeaderArray<number>(skin.joints, `skins[${skinIdx}].joints`);
+
+    for (const j of joints) {
+      if (typeof j !== 'number' || !Number.isInteger(j) || j < 0 || j >= rawNodes.length) {
+        failFbx(`skins[${skinIdx}].joints`, `cooked skin joint index ${String(j)} is out of range.`);
+      }
+    }
+
+    const ibmSpan = skin.inverseBindMatrices as BufferSpan;
+
+    return {
+      name: strOrEmpty(skin.name),
+      joints,
+      inverseBindMatrices: decodeFloat64(readSpan(payload, ibmSpan, joints.length * 16 * 8, budget, `skins[${skinIdx}]`)),
+    };
+  });
+
+  const animations: FbxNormalizedAnimation[] = rawAnimations.map((anim, animIdx) => ({
+    name: strOrEmpty(anim.name),
+    duration: Number(anim.duration ?? 0),
+    sampleRate: Number(anim.sampleRate ?? 30),
+    channels: requireHeaderArray<CookedAnimChannelHeader>(anim.channels, `animations[${animIdx}].channels`).map(
+      (ch, chIdx): FbxNormalizedAnimationChannel => {
+        const path = `animations[${animIdx}].channels[${chIdx}]`;
+
+        if (typeof ch.nodeIndex !== 'number' || !Number.isInteger(ch.nodeIndex) || ch.nodeIndex < 0 || ch.nodeIndex >= rawNodes.length) {
+          return failFbx(path, `cooked animation channel nodeIndex ${String(ch.nodeIndex)} is out of range.`);
+        }
+
+        const times = decodeFloat64(readSpan(payload, ch.times, undefined, budget, `${path}.times`));
+        const values = decodeFloat64(readSpan(payload, ch.values, times.length * ch.itemSize * 8, budget, `${path}.values`));
+
+        return {
+          nodeIndex: ch.nodeIndex,
+          path: ch.path,
+          interpolation: ch.interpolation,
+          itemSize: ch.itemSize,
+          times,
+          values,
+        };
+      },
     ),
   }));
 
-  const animations: FbxNormalizedAnimation[] = header.animations.map((anim, animIdx) => ({
-    name: anim.name,
-    duration: anim.duration,
-    sampleRate: anim.sampleRate,
-    channels: anim.channels.map((ch, chIdx): FbxNormalizedAnimationChannel => {
-      const path = `animations[${animIdx}].channels[${chIdx}]`;
-      const times = decodeFloat64(readSpan(payload, ch.times, undefined, budget, `${path}.times`));
-      const values = decodeFloat64(readSpan(payload, ch.values, times.length * ch.itemSize * 8, budget, `${path}.values`));
-
-      return {
-        nodeIndex: ch.nodeIndex,
-        path: ch.path,
-        interpolation: ch.interpolation,
-        itemSize: ch.itemSize,
-        times,
-        values,
-      };
-    }),
-  }));
-
   return {
-    metadata: header.metadata,
-    rootNodes: header.rootNodes,
-    nodes: header.nodes,
+    metadata: parsedHeader.metadata as FbxModelMetadata,
+    rootNodes: rawRootNodes,
+    nodes: rawNodes,
     meshes,
-    materials: header.materials,
+    materials: rawMaterials,
     textures,
     skins,
     animations,
-    diagnostics: header.diagnostics,
+    diagnostics: rawDiagnostics,
   };
 };
 
+/** @internal */
 export interface FbxCookStatistics {
   readonly estimatedGpuBytes: number;
   readonly meshes: number;
@@ -454,9 +617,10 @@ export interface FbxCookStatistics {
   readonly textures: number;
 }
 
+/** @internal */
 export interface FbxCookResult {
   readonly bytes: Uint8Array;
-  readonly format: 'exofbx';
+  readonly format: 'spatial-model';
   readonly type: 'spatial-fbx';
   readonly normalized: FbxNormalizedModel;
   readonly analysis: {
@@ -467,14 +631,15 @@ export interface FbxCookResult {
 }
 
 /**
- * Shared offline cooking entry point: parses FBX 7.4 (binary or ASCII), runs the
- * exact same normalized conversion as direct runtime import, and emits a compact
- * deterministic `exofbx` payload with GPU/geometry statistics.
+ * Shared internal offline cooking entry point: parses FBX 7.4 (binary or ASCII),
+ * runs the exact same normalized conversion as direct runtime import, and emits an
+ * internal format-neutral `spatial-model` payload with GPU/geometry statistics.
+ * @internal
  */
-export const cookFbx = async (input: ArrayBuffer | Uint8Array, options: FbxConvertOptions = {}): Promise<FbxCookResult> => {
+export const cookSpatialFbx = async (input: ArrayBuffer | Uint8Array, options: FbxConvertOptions = {}): Promise<FbxCookResult> => {
   const document = await parseFbxDocument(input, options);
   const normalized = convertFbxDocument(document, options);
-  const bytes = encodeCookedFbx(normalized);
+  const bytes = encodeCookedSpatialModel(normalized);
 
   let estimatedGpuBytes = 0;
 
@@ -505,7 +670,7 @@ export const cookFbx = async (input: ArrayBuffer | Uint8Array, options: FbxConve
 
   return {
     bytes,
-    format: 'exofbx',
+    format: 'spatial-model',
     type: 'spatial-fbx',
     normalized,
     analysis: {
@@ -528,9 +693,27 @@ export interface FbxAssetProcessorContract {
     read(): Promise<Uint8Array<ArrayBuffer>>;
   }): Promise<{
     readonly bytes: Uint8Array;
-    readonly format: 'exofbx';
+    readonly format: 'spatial-model';
     readonly type: 'spatial-fbx';
-    readonly analysis: FbxCookResult['analysis'];
+    readonly analysis: {
+      readonly source: {
+        readonly estimatedGpuBytes: number;
+        readonly meshes: number;
+        readonly vertices: number;
+        readonly triangles: number;
+        readonly materials: number;
+        readonly textures: number;
+      };
+      readonly cooked: {
+        readonly estimatedGpuBytes: number;
+        readonly meshes: number;
+        readonly vertices: number;
+        readonly triangles: number;
+        readonly materials: number;
+        readonly textures: number;
+      };
+      readonly diagnostics: readonly string[];
+    };
   }>;
 }
 
@@ -558,16 +741,16 @@ const validateProcessorOptions = (options: Readonly<Record<string, unknown>>): F
 /** Create a standalone AssetProcessor backed directly by ExoJS's native FBX 7.4 parser and converter. */
 export const createFbxAssetProcessor = (): FbxAssetProcessorContract => ({
   id: 'fbx',
-  version: '1',
+  version: '2',
   identity(options: Readonly<Record<string, unknown>> = {}) {
     const validated = validateProcessorOptions(options);
 
-    return `exojs-fbx@7400;cooked@1;rate=${validated.animationSampleRate ?? 'auto'}`;
+    return `exojs-fbx@7400;spatial-model@2;rate=${validated.animationSampleRate ?? 'auto'}`;
   },
   async process(context) {
     const validated = validateProcessorOptions(context.options);
     const source = await context.read();
-    const cooked = await cookFbx(source, { ...validated, ...(context.signal === undefined ? {} : { signal: context.signal }) });
+    const cooked = await cookSpatialFbx(source, { ...validated, ...(context.signal === undefined ? {} : { signal: context.signal }) });
 
     return {
       bytes: cooked.bytes,

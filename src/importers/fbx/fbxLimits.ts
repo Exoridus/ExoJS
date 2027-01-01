@@ -31,6 +31,7 @@ export type FbxDiagnosticCode =
   | 'unsupported-deformer'
   | 'unsupported-material-channel'
   | 'unsupported-animation-layer'
+  | 'unsupported-image-format'
   | 'skin-influence-truncated'
   | 'skin-unweighted-vertices'
   | 'external-texture-skipped'

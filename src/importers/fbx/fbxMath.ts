@@ -337,41 +337,70 @@ const INTERP_CONSTANT = 0x00000002;
 const INTERP_LINEAR = 0x00000004;
 const INTERP_CUBIC = 0x00000008;
 const CONSTANT_NEXT = 0x00000100;
+const TANGENT_TCB = 0x00000200;
 const TANGENT_USER = 0x00000400;
 const TANGENT_BREAK = 0x00000800;
-const TANGENT_TIME_INDEPENDENT = 0x00004000;
+const WEIGHTED_RIGHT = 0x01000000;
+const WEIGHTED_NEXT_LEFT = 0x02000000;
+const VELOCITY_RIGHT = 0x10000000;
+const VELOCITY_NEXT_LEFT = 0x20000000;
+
+export const FBX_CURVE_INTERP_CONSTANT = INTERP_CONSTANT;
+export const FBX_CURVE_CONSTANT_NEXT = CONSTANT_NEXT;
 
 export interface FbxCurveData {
   readonly times: Float64Array;
   readonly values: Float64Array;
   readonly flags: Int32Array;
   readonly data: Float64Array;
+  readonly dataBits: Uint32Array;
   readonly defaultValue: number;
+  readonly hasConstantKeys: boolean;
+  readonly hasNonConstantKeys: boolean;
+  readonly hasUnsupportedTangents: boolean;
 }
 
 const finiteOrZero = (v: number | undefined): number => (v !== undefined && Number.isFinite(v) ? v : 0);
+
+const floatToBits = (v: number): number => {
+  const f = new Float32Array(1);
+  f[0] = v;
+
+  return new Uint32Array(f.buffer, f.byteOffset, 1)[0] ?? 0;
+};
 
 const expandCurveAttributes = (
   count: number,
   attrFlags: Int32Array,
   attrData: Float64Array | undefined,
+  attrDataBits: Uint32Array | undefined,
   attrRefCount: Int32Array | undefined,
   path: string,
-): { readonly flags: Int32Array; readonly data: Float64Array } => {
+): { readonly flags: Int32Array; readonly data: Float64Array; readonly dataBits: Uint32Array } => {
   const flags = new Int32Array(count);
   const data = new Float64Array(count * 4);
+  const dataBits = new Uint32Array(count * 4);
+
+  const bitAt = (idx: number): number => {
+    if (attrDataBits !== undefined && idx < attrDataBits.length) {
+      return attrDataBits[idx] ?? 0;
+    }
+
+    return floatToBits(finiteOrZero(attrData?.[idx]));
+  };
 
   if (attrRefCount === undefined || attrRefCount.length === 0) {
     for (let i = 0; i < count; i++) {
       const entry = Math.min(i, attrFlags.length - 1);
       flags[i] = attrFlags[entry] ?? INTERP_LINEAR;
-      data[i * 4] = finiteOrZero(attrData?.[entry * 4]);
-      data[i * 4 + 1] = finiteOrZero(attrData?.[entry * 4 + 1]);
-      data[i * 4 + 2] = finiteOrZero(attrData?.[entry * 4 + 2]);
-      data[i * 4 + 3] = finiteOrZero(attrData?.[entry * 4 + 3]);
+
+      for (let k = 0; k < 4; k++) {
+        data[i * 4 + k] = finiteOrZero(attrData?.[entry * 4 + k]);
+        dataBits[i * 4 + k] = bitAt(entry * 4 + k);
+      }
     }
 
-    return { flags, data };
+    return { flags, data, dataBits };
   }
 
   let keyCursor = 0;
@@ -388,6 +417,10 @@ const expandCurveAttributes = (
     const d1 = finiteOrZero(attrData?.[entry * 4 + 1]);
     const d2 = finiteOrZero(attrData?.[entry * 4 + 2]);
     const d3 = finiteOrZero(attrData?.[entry * 4 + 3]);
+    const b0 = bitAt(entry * 4);
+    const b1 = bitAt(entry * 4 + 1);
+    const b2 = bitAt(entry * 4 + 2);
+    const b3 = bitAt(entry * 4 + 3);
 
     for (let r = 0; r < repeat && keyCursor < count; r++) {
       flags[keyCursor] = flag;
@@ -395,11 +428,15 @@ const expandCurveAttributes = (
       data[keyCursor * 4 + 1] = d1;
       data[keyCursor * 4 + 2] = d2;
       data[keyCursor * 4 + 3] = d3;
+      dataBits[keyCursor * 4] = b0;
+      dataBits[keyCursor * 4 + 1] = b1;
+      dataBits[keyCursor * 4 + 2] = b2;
+      dataBits[keyCursor * 4 + 3] = b3;
       keyCursor++;
     }
   }
 
-  return { flags, data };
+  return { flags, data, dataBits };
 };
 
 /** Expand run-length encoded KeyAttrFlags / KeyAttrDataFloat using KeyAttrRefCount. */
@@ -411,6 +448,7 @@ export const buildFbxCurveData = (
   attrRefCount: Int32Array | undefined,
   defaultValue: number,
   path: string,
+  attrDataBits?: Uint32Array,
 ): FbxCurveData => {
   if (keyTime.length !== keyValue.length) {
     return failFbx(path, `AnimationCurve KeyTime (${keyTime.length}) and KeyValueFloat (${keyValue.length}) length mismatch.`);
@@ -437,12 +475,156 @@ export const buildFbxCurveData = (
   }
 
   if (attrFlags === undefined || attrFlags.length === 0 || count === 0) {
-    return { times, values, flags: new Int32Array(0), data: new Float64Array(0), defaultValue };
+    return {
+      times,
+      values,
+      flags: new Int32Array(0),
+      data: new Float64Array(0),
+      dataBits: new Uint32Array(0),
+      defaultValue,
+      hasConstantKeys: false,
+      hasNonConstantKeys: count > 1,
+      hasUnsupportedTangents: false,
+    };
   }
 
-  const expanded = expandCurveAttributes(count, attrFlags, attrData, attrRefCount, path);
+  const expanded = expandCurveAttributes(count, attrFlags, attrData, attrDataBits, attrRefCount, path);
+  let hasConstantKeys = false;
+  let hasNonConstantKeys = false;
+  let hasUnsupportedTangents = false;
 
-  return { times, values, flags: expanded.flags, data: expanded.data, defaultValue };
+  for (let i = 0; i < count; i++) {
+    const f = expanded.flags[i] ?? INTERP_LINEAR;
+
+    if ((f & INTERP_CONSTANT) !== 0) {
+      hasConstantKeys = true;
+    } else if (i < count - 1) {
+      hasNonConstantKeys = true;
+    }
+
+    if ((f & INTERP_CUBIC) !== 0 && (f & (TANGENT_TCB | VELOCITY_RIGHT | VELOCITY_NEXT_LEFT)) !== 0) {
+      hasUnsupportedTangents = true;
+    }
+  }
+
+  return {
+    times,
+    values,
+    flags: expanded.flags,
+    data: expanded.data,
+    dataBits: expanded.dataBits,
+    defaultValue,
+    hasConstantKeys,
+    hasNonConstantKeys,
+    hasUnsupportedTangents,
+  };
+};
+
+const solveWeightedBezierParam = (u: number, w0: number, w1: number): number => {
+  const c0 = Math.max(0, Math.min(1, w0));
+  const c1 = Math.max(0, Math.min(1, 1 - w1));
+  let lo = 0;
+  let hi = 1;
+  let s = u;
+
+  for (let iter = 0; iter < 10; iter++) {
+    const inv = 1 - s;
+    const x = 3 * inv * inv * s * c0 + 3 * inv * s * s * c1 + s * s * s;
+    const err = x - u;
+
+    if (Math.abs(err) < 1e-7) {
+      return s;
+    }
+
+    if (err < 0) {
+      lo = s;
+    } else {
+      hi = s;
+    }
+
+    const dx = 3 * inv * inv * c0 + 6 * inv * s * (c1 - c0) + 3 * s * s * (1 - c1);
+
+    if (dx > 1e-6) {
+      const next = s - err / dx;
+      s = next > lo && next < hi ? next : 0.5 * (lo + hi);
+    } else {
+      s = 0.5 * (lo + hi);
+    }
+  }
+
+  return s;
+};
+
+/**
+ * Invert an FBX 2D texture transform (`M_tex_to_uv = T * Rp * R * Rp^-1 * Sp * S * Sp^-1`)
+ * and conjugate from FBX bottom-left UV to ExoJS top-left UV (`v_exo = 1 - v_fbx`),
+ * decomposing into ExoJS `PbrTextureBinding` `{ offset, rotation, scale }`.
+ */
+export const computeFbxUvTransform = (
+  translation: Vec3,
+  rotationDeg: Vec3,
+  scaling: Vec3,
+  rotationPivot: Vec3,
+  scalingPivot: Vec3,
+): {
+  readonly offset: readonly [number, number];
+  readonly rotation: number;
+  readonly scale: readonly [number, number];
+  readonly sheared: boolean;
+} => {
+  const sx = Math.abs(scaling[0]) > 1e-9 ? scaling[0] : 1;
+  const sy = Math.abs(scaling[1]) > 1e-9 ? scaling[1] : 1;
+  const rad = rotationDeg[2] * DEG_TO_RAD;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+
+  // Forward M_tex_to_uv: p1 = sp + S*(p - sp); p2 = rp + R*(p1 - rp); out = p2 + t
+  // Linear part L = R * S = [[cos*sx, -sin*sy], [sin*sx, cos*sy]]
+  const l00 = cos * sx;
+  const l01 = -sin * sy;
+  const l10 = sin * sx;
+  const l11 = cos * sy;
+  // Constant shift c = t + rp + R*(sp - S*sp - rp)
+  const dx = scalingPivot[0] * (1 - sx) - rotationPivot[0];
+  const dy = scalingPivot[1] * (1 - sy) - rotationPivot[1];
+  const cx = translation[0] + rotationPivot[0] + cos * dx - sin * dy;
+  const cy = translation[1] + rotationPivot[1] + sin * dx + cos * dy;
+
+  // Invert M_tex_to_uv -> M_uv_to_tex: A = L^-1, b = -A * c
+  const det = l00 * l11 - l01 * l10;
+  const invDet = Math.abs(det) > 1e-12 ? 1 / det : 1;
+  const a00 = l11 * invDet;
+  const a01 = -l01 * invDet;
+  const a10 = -l10 * invDet;
+  const a11 = l00 * invDet;
+  const bx = -(a00 * cx + a01 * cy);
+  const by = -(a10 * cx + a11 * cy);
+
+  // Conjugate by F(u, v) = (u, 1 - v):
+  // s_exo =  a00 * u_exo - a01 * v_exo + (a01 + bx)
+  // t_exo = -a10 * u_exo + a11 * v_exo + (1 - a11 - by)
+  const m00 = a00;
+  const m01 = -a01;
+  const m10 = -a10;
+  const m11 = a11;
+  const offX = a01 + bx;
+  const offY = 1 - a11 - by;
+
+  // Decompose M_exo against pbrMapUv: [[cos(r)*ux, -sin(r)*uy], [sin(r)*ux, cos(r)*uy]]
+  const ux = Math.hypot(m00, m10);
+  const mDet = m00 * m11 - m01 * m10;
+  const uy = Math.hypot(m01, m11) * (mDet < 0 ? -1 : 1);
+  const rot = Math.atan2(m10, m00);
+  const rCos = Math.cos(rot);
+  const rSin = Math.sin(rot);
+  const shearErr = Math.hypot(-rSin * uy - m01, rCos * uy - m11);
+
+  return {
+    offset: [offX, offY],
+    rotation: rot,
+    scale: [ux, uy],
+    sheared: shearErr > 1e-4,
+  };
 };
 
 const computeAutoSlope = (times: Float64Array, values: Float64Array, index: number): number => {
@@ -464,9 +646,45 @@ const computeAutoSlope = (times: Float64Array, values: Float64Array, index: numb
   return dtSpan > 0 ? (at(values, index + 1) - at(values, index - 1)) / dtSpan : 0;
 };
 
-/** Evaluate an FBX animation curve at `time` (seconds), supporting Constant, Linear, and Cubic Hermite/Auto curves. */
+const evaluateCubicSegment = (curve: FbxCurveData, low: number, u: number, dt: number, v0: number, v1: number, flag: number): number => {
+  const { times, values, data, dataBits } = curve;
+  const hasExplicitTangents = (flag & (TANGENT_USER | TANGENT_BREAK)) !== 0;
+  let slope0: number;
+  let slope1: number;
+
+  if (hasExplicitTangents && data.length >= (low + 1) * 4) {
+    slope0 = at(data, low * 4);
+    slope1 = at(data, low * 4 + 1);
+  } else {
+    slope0 = computeAutoSlope(times, values, low);
+    slope1 = computeAutoSlope(times, values, low + 1);
+  }
+
+  const isWeighted = (flag & (WEIGHTED_RIGHT | WEIGHTED_NEXT_LEFT)) !== 0 && dataBits.length >= (low + 1) * 4;
+
+  if (isWeighted) {
+    const packed = dataBits[low * 4 + 2] ?? 0;
+    const w0 = (flag & WEIGHTED_RIGHT) !== 0 ? (packed & 0xffff) * 0.0001 : 1 / 3;
+    const w1 = (flag & WEIGHTED_NEXT_LEFT) !== 0 ? (packed >>> 16) * 0.0001 : 1 / 3;
+    const s = solveWeightedBezierParam(u, w0, w1);
+    const inv = 1 - s;
+    const y1 = v0 + slope0 * dt * w0;
+    const y2 = v1 - slope1 * dt * w1;
+
+    return inv * inv * inv * v0 + 3 * inv * inv * s * y1 + 3 * inv * s * s * y2 + s * s * s * v1;
+  }
+
+  const m0 = slope0 * dt;
+  const m1 = slope1 * dt;
+  const u2 = u * u;
+  const u3 = u2 * u;
+
+  return (2 * u3 - 3 * u2 + 1) * v0 + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * v1 + (u3 - u2) * m1;
+};
+
+/** Evaluate an FBX animation curve at `time` (seconds), supporting Constant, Linear, and Cubic Hermite/Weighted Bezier curves. */
 export const evaluateFbxCurve = (curve: FbxCurveData, time: number): number => {
-  const { times, values, flags, data } = curve;
+  const { times, values, flags } = curve;
   const n = times.length;
 
   if (n === 0) {
@@ -516,21 +734,5 @@ export const evaluateFbxCurve = (curve: FbxCurveData, time: number): number => {
     return v0 + (v1 - v0) * u;
   }
 
-  const hasExplicitTangents = (flag & (TANGENT_USER | TANGENT_BREAK)) !== 0;
-  let m0: number;
-  let m1: number;
-
-  if (hasExplicitTangents && data.length >= (low + 1) * 4) {
-    const slopeScale = (flag & TANGENT_TIME_INDEPENDENT) !== 0 ? dt : dt * 30;
-    m0 = at(data, low * 4) * slopeScale;
-    m1 = at(data, low * 4 + 1) * slopeScale;
-  } else {
-    m0 = computeAutoSlope(times, values, low) * dt;
-    m1 = computeAutoSlope(times, values, low + 1) * dt;
-  }
-
-  const u2 = u * u;
-  const u3 = u2 * u;
-
-  return (2 * u3 - 3 * u2 + 1) * v0 + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * v1 + (u3 - u2) * m1;
+  return evaluateCubicSegment(curve, low, u, dt, v0, v1, flag);
 };

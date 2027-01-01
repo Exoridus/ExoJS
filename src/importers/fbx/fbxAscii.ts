@@ -10,6 +10,37 @@ import {
 import { checkAbort, failFbx, FBX_LIMITS, FbxDecodeBudget } from './fbxLimits';
 
 const textDecoder = new TextDecoder('utf-8', { fatal: true });
+const ASCII_NODE_OVERHEAD_BYTES = 64;
+const ASCII_SCALAR_OVERHEAD_BYTES = 48;
+
+const decodeBase64ToBytes = (base64: string, path: string, budget: FbxDecodeBudget): Uint8Array => {
+  const cleaned = base64.replaceAll(/[\s\r\n]/gu, '');
+
+  if (cleaned.length === 0) {
+    return new Uint8Array(0);
+  }
+
+  const estimatedBytes = Math.floor((cleaned.length * 3) / 4);
+
+  if (estimatedBytes > FBX_LIMITS.maxImageBytes) {
+    return failFbx(path, `ASCII embedded media exceeds maximum image byte limit (${FBX_LIMITS.maxImageBytes}).`, 'limit');
+  }
+
+  budget.add(estimatedBytes, path);
+
+  try {
+    const binary = globalThis.atob(cleaned);
+    const out = new Uint8Array(binary.length);
+
+    for (let i = 0; i < binary.length; i++) {
+      out[i] = binary.charCodeAt(i);
+    }
+
+    return out;
+  } catch (error) {
+    return failFbx(path, 'invalid base64 data in ASCII FBX embedded Content block.', 'invalid', error);
+  }
+};
 
 const INT32_ARRAY_NODES = new Set([
   'PolygonVertexIndex',
@@ -356,6 +387,34 @@ const peekStartsNextNode = (p: AsciiParser): boolean => {
   return isNext;
 };
 
+const parseEmbeddedMediaProperty = (p: AsciiParser, name: string): FbxPropertyValue => {
+  // FBX ASCII writers emit embedded media as `Content: ,\n\t"base64..."\n\t"base64..."`.
+  p.pos++; // skip leading ','
+  skipWhitespaceAndComments(p);
+  const chunks: string[] = [];
+  let totalChars = 0;
+  const maxBase64Chars = Math.ceil((FBX_LIMITS.maxImageBytes * 4) / 3) + 64;
+
+  while (p.pos < p.length && p.text.charCodeAt(p.pos) === 34) {
+    const chunk = readString(p);
+    totalChars += chunk.length;
+
+    if (totalChars > maxBase64Chars) {
+      return failFbx(`$ascii:line ${p.line}`, `ASCII embedded media on "${name}" exceeds image byte limit.`, 'limit');
+    }
+
+    chunks.push(chunk);
+    skipWhitespaceAndComments(p);
+
+    if (p.pos < p.length && p.text.charCodeAt(p.pos) === 44) {
+      p.pos++;
+      skipWhitespaceAndComments(p);
+    }
+  }
+
+  return { kind: 'raw', value: decodeBase64ToBytes(chunks.join(''), `$ascii:${name}`, p.budget) };
+};
+
 const parsePropertyList = (p: AsciiParser, name: string): FbxPropertyValue[] => {
   const properties: FbxPropertyValue[] = [];
 
@@ -369,11 +428,18 @@ const parsePropertyList = (p: AsciiParser, name: string): FbxPropertyValue[] => 
     return properties;
   }
 
+  if (ch === 44) {
+    properties.push(parseEmbeddedMediaProperty(p, name));
+
+    return properties;
+  }
+
   for (;;) {
     if (properties.length >= FBX_LIMITS.maxPropertiesPerNode) {
       return failFbx(`$ascii:line ${p.line}`, `property count on "${name}" exceeds limit.`, 'limit');
     }
 
+    p.budget.add(ASCII_SCALAR_OVERHEAD_BYTES, `$ascii:${name}`);
     properties.push(parseScalarProperty(p));
     skipWhitespaceAndComments(p);
 
@@ -398,6 +464,8 @@ const parseNode = (p: AsciiParser, depth: number): FbxNode => {
   if (++p.nodeCount > FBX_LIMITS.maxNodes) {
     return failFbx(`$ascii:line ${p.line}`, `ASCII FBX node count exceeds limit (${FBX_LIMITS.maxNodes}).`, 'limit');
   }
+
+  p.budget.add(ASCII_NODE_OVERHEAD_BYTES, `$ascii:line ${p.line}`);
 
   const name = readIdentifier(p);
 

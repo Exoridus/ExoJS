@@ -23,11 +23,15 @@ const textDecoder = new TextDecoder('utf-8', { fatal: false });
 
 const ARRAY_ELEMENT_SIZE: Readonly<Record<FbxArrayType, number>> = {
   b: 1,
+  c: 1,
   i: 4,
   f: 4,
   l: 8,
   d: 8,
 };
+
+const NODE_OVERHEAD_BYTES = 64;
+const SCALAR_PROPERTY_OVERHEAD_BYTES = 48;
 
 export const hasFbxBinaryMagic = (bytes: Uint8Array): boolean => {
   if (bytes.byteLength < FBX_BINARY_MAGIC.byteLength) {
@@ -105,7 +109,7 @@ const decodeLittleEndianArray = (type: FbxArrayType, bytes: Uint8Array, length: 
     return failFbx(path, `decoded FBX array byte length (${bytes.byteLength}) does not match declared length (${expectedBytes}).`);
   }
 
-  if (type === 'b') {
+  if (type === 'b' || type === 'c') {
     return new Uint8Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + expectedBytes));
   }
 
@@ -168,10 +172,22 @@ const readFixedScalar = (
   path: string,
 ): { readonly property: FbxPropertyValue; readonly nextOffset: number } | undefined => {
   switch (code) {
+    case 0x5a: {
+      if (cursor + 1 > propertyEnd) {
+        return failFbx(path, 'truncated int8 property.');
+      }
+
+      state.budget.add(SCALAR_PROPERTY_OVERHEAD_BYTES, path);
+
+      return { property: { kind: 'int8', value: state.view.getInt8(cursor) }, nextOffset: cursor + 1 };
+    }
+
     case 0x59: {
       if (cursor + 2 > propertyEnd) {
         return failFbx(path, 'truncated int16 property.');
       }
+
+      state.budget.add(SCALAR_PROPERTY_OVERHEAD_BYTES, path);
 
       return { property: { kind: 'int16', value: state.view.getInt16(cursor, true) }, nextOffset: cursor + 2 };
     }
@@ -181,6 +197,8 @@ const readFixedScalar = (
         return failFbx(path, 'truncated boolean property.');
       }
 
+      state.budget.add(SCALAR_PROPERTY_OVERHEAD_BYTES, path);
+
       return { property: { kind: 'bool', value: (state.view.getUint8(cursor) & 1) !== 0 }, nextOffset: cursor + 1 };
     }
 
@@ -188,6 +206,8 @@ const readFixedScalar = (
       if (cursor + 4 > propertyEnd) {
         return failFbx(path, 'truncated int32 property.');
       }
+
+      state.budget.add(SCALAR_PROPERTY_OVERHEAD_BYTES, path);
 
       return { property: { kind: 'int32', value: state.view.getInt32(cursor, true) }, nextOffset: cursor + 4 };
     }
@@ -197,6 +217,8 @@ const readFixedScalar = (
         return failFbx(path, 'truncated float32 property.');
       }
 
+      state.budget.add(SCALAR_PROPERTY_OVERHEAD_BYTES, path);
+
       return { property: { kind: 'float32', value: state.view.getFloat32(cursor, true) }, nextOffset: cursor + 4 };
     }
 
@@ -205,6 +227,8 @@ const readFixedScalar = (
         return failFbx(path, 'truncated float64 property.');
       }
 
+      state.budget.add(SCALAR_PROPERTY_OVERHEAD_BYTES, path);
+
       return { property: { kind: 'float64', value: state.view.getFloat64(cursor, true) }, nextOffset: cursor + 8 };
     }
 
@@ -212,6 +236,8 @@ const readFixedScalar = (
       if (cursor + 8 > propertyEnd) {
         return failFbx(path, 'truncated int64 property.');
       }
+
+      state.budget.add(SCALAR_PROPERTY_OVERHEAD_BYTES, path);
 
       return { property: { kind: 'int64', value: state.view.getBigInt64(cursor, true) }, nextOffset: cursor + 8 };
     }
@@ -334,7 +360,7 @@ const readProperty = (
     return readBlobProperty(state, code === 0x53, cursor, propertyEnd, path);
   }
 
-  if (code === 0x66 || code === 0x64 || code === 0x6c || code === 0x69 || code === 0x62) {
+  if (code === 0x66 || code === 0x64 || code === 0x6c || code === 0x69 || code === 0x62 || code === 0x63) {
     return readArrayProperty(state, String.fromCharCode(code) as FbxArrayType, cursor, propertyEnd, path);
   }
 
@@ -364,10 +390,14 @@ const readNode = (
     return failFbx(parentPath, `FBX node count exceeds limit (${FBX_LIMITS.maxNodes}).`, 'limit');
   }
 
+  state.budget.add(NODE_OVERHEAD_BYTES, parentPath || '$node');
+
   const nameStart = header.headerEnd;
   const nameEnd = nameStart + header.nameLen;
+  const propertyEnd = nameEnd + header.propertyListLen;
+  const effectiveEnd = header.endOffset === 0 && header.nameLen > 0 && propertyEnd <= parentEnd ? propertyEnd : header.endOffset;
 
-  if (header.endOffset < nameEnd || header.endOffset > parentEnd) {
+  if (effectiveEnd < nameEnd || effectiveEnd > parentEnd) {
     return failFbx(parentPath, `invalid FBX node endOffset (${header.endOffset}, parentEnd=${parentEnd}).`);
   }
 
@@ -378,9 +408,7 @@ const readNode = (
     return failFbx(nodePath, `property count (${header.numProperties}) exceeds limit.`, 'limit');
   }
 
-  const propertyEnd = nameEnd + header.propertyListLen;
-
-  if (propertyEnd > header.endOffset) {
+  if (propertyEnd > effectiveEnd) {
     return failFbx(nodePath, 'FBX property list extends past node endOffset.');
   }
 
@@ -399,12 +427,12 @@ const readNode = (
 
   const children: FbxNode[] = [];
 
-  if (propertyEnd < header.endOffset) {
+  if (propertyEnd < effectiveEnd) {
     let childCursor = propertyEnd;
     let terminated = false;
 
-    while (childCursor < header.endOffset) {
-      const child = readNode(state, childCursor, header.endOffset, depth + 1, nodePath);
+    while (childCursor < effectiveEnd) {
+      const child = readNode(state, childCursor, effectiveEnd, depth + 1, nodePath);
       childCursor = child.nextOffset;
 
       if (child.node === null) {
@@ -415,14 +443,14 @@ const readNode = (
       children.push(child.node);
     }
 
-    if (!terminated || childCursor !== header.endOffset) {
+    if (!terminated || childCursor !== effectiveEnd) {
       return failFbx(nodePath, 'nested FBX child list did not terminate cleanly with a null sentinel at endOffset.');
     }
   }
 
   return {
     node: { name, properties, children },
-    nextOffset: header.endOffset,
+    nextOffset: effectiveEnd,
   };
 };
 
@@ -433,7 +461,7 @@ const readNode = (
  */
 export const parseFbxBinaryStructure = (
   bytes: Uint8Array,
-  options: FbxParseOptions & { readonly decodeUncompressedArrays?: boolean } = {},
+  options: FbxParseOptions & { readonly decodeUncompressedArrays?: boolean; readonly budget?: FbxDecodeBudget } = {},
 ): FbxDocument => {
   checkAbort(options.signal);
   const maxSource = options.maxSourceBytes ?? FBX_LIMITS.sourceBytes;
@@ -467,7 +495,7 @@ export const parseFbxBinaryStructure = (
   }
 
   const profile = headerProfileForVersion(version);
-  const budget = new FbxDecodeBudget(options.maxDecodedBytes ?? FBX_LIMITS.decodedBytes);
+  const budget = options.budget ?? new FbxDecodeBudget(options.maxDecodedBytes ?? FBX_LIMITS.decodedBytes);
   const state: BinaryParseState = {
     bytes,
     view,
@@ -562,8 +590,8 @@ const inflateNode = async (node: FbxNode, budget: FbxDecodeBudget, signal: Abort
 
 /** Parse an FBX 7.4 binary document and inflate all compressed numeric arrays with bounded allocation checks. */
 export const parseFbxBinary = async (bytes: Uint8Array, options: FbxParseOptions = {}): Promise<FbxDocument> => {
-  const structure = parseFbxBinaryStructure(bytes, { ...options, decodeUncompressedArrays: true });
   const budget = new FbxDecodeBudget(options.maxDecodedBytes ?? FBX_LIMITS.decodedBytes);
+  const structure = parseFbxBinaryStructure(bytes, { ...options, decodeUncompressedArrays: true, budget });
   const nodes: FbxNode[] = [];
 
   for (const node of structure.nodes) {

@@ -14,8 +14,8 @@ export interface FbxHeaderProfile {
   readonly sentinelBytes: number;
 }
 
-export type FbxScalarType = 'Y' | 'C' | 'I' | 'F' | 'D' | 'L' | 'S' | 'R';
-export type FbxArrayType = 'f' | 'd' | 'l' | 'i' | 'b';
+export type FbxScalarType = 'Y' | 'C' | 'Z' | 'I' | 'F' | 'D' | 'L' | 'S' | 'R';
+export type FbxArrayType = 'f' | 'd' | 'l' | 'i' | 'b' | 'c';
 
 export type FbxTypedArray = Float32Array | Float64Array | BigInt64Array | Int32Array | Uint8Array;
 
@@ -30,6 +30,7 @@ export interface FbxCompressedArrayRef {
 }
 
 export type FbxPropertyValue =
+  | { readonly kind: 'int8'; readonly value: number }
   | { readonly kind: 'int16'; readonly value: number }
   | { readonly kind: 'bool'; readonly value: boolean }
   | { readonly kind: 'int32'; readonly value: number }
@@ -98,6 +99,7 @@ export const propertyAsNumber = (property: FbxPropertyValue | undefined): number
   }
 
   switch (property.kind) {
+    case 'int8':
     case 'int16':
     case 'int32':
     case 'float32':
@@ -120,6 +122,7 @@ export const propertyAsBigInt = (property: FbxPropertyValue | undefined): bigint
   switch (property.kind) {
     case 'int64':
       return property.value;
+    case 'int8':
     case 'int16':
     case 'int32':
       return BigInt(property.value);
@@ -371,6 +374,55 @@ export const readNodeBigInt64Array = (node: FbxNode | undefined, path: string): 
   }
 
   return undefined;
+};
+
+/**
+ * Read `KeyAttrDataFloat` preserving both float values and raw uint32 bit patterns.
+ * In FBX 7.x ASCII files, `KeyAttrDataFloat` stores IEEE 754 float32 bit patterns as integers;
+ * in binary files it stores a `Float32Array` whose 3rd element packs two uint16 tangent weights.
+ */
+export const readNodeKeyAttrDataFloat = (
+  node: FbxNode | undefined,
+  isAscii: boolean,
+  path: string,
+): { readonly values: Float64Array; readonly bits: Uint32Array } | undefined => {
+  if (node === undefined) {
+    return undefined;
+  }
+
+  const raw = readNodeNumberArray(node, path);
+
+  if (raw === undefined) {
+    return undefined;
+  }
+
+  const count = raw.length;
+  const f32 = new Float32Array(count);
+  const u32 = new Uint32Array(f32.buffer, f32.byteOffset, count);
+  const values = new Float64Array(count);
+
+  if (isAscii) {
+    for (let i = 0; i < count; i++) {
+      const v = raw[i] ?? 0;
+
+      if (Number.isInteger(v) && v >= -2_147_483_648 && v <= 4_294_967_295) {
+        u32[i] = v >>> 0;
+        const decoded = f32[i] ?? 0;
+        values[i] = Number.isFinite(decoded) ? decoded : 0;
+      } else {
+        f32[i] = v;
+        values[i] = Number.isFinite(v) ? v : 0;
+      }
+    }
+  } else {
+    for (let i = 0; i < count; i++) {
+      const v = raw[i] ?? 0;
+      f32[i] = v;
+      values[i] = Number.isFinite(v) ? v : 0;
+    }
+  }
+
+  return { values, bits: u32 };
 };
 
 /** Parse an FBX Properties70 block into a keyed map. */

@@ -7,14 +7,14 @@ import { resolveSpatialAssetSource } from '#rendering/3d/assets/spatialAssetData
 import type { Texture } from '#rendering/texture/Texture';
 
 import { convertFbxDocument } from './fbxConverter';
-import { decodeCookedFbx } from './fbxCooked';
+import { decodeCookedSpatialModel } from './fbxCooked';
 import { fbxFormat } from './fbxFormat';
-import { checkAbort, failFbx, FBX_LIMITS } from './fbxLimits';
+import { checkAbort, failFbx, FBX_LIMITS, type FbxDiagnostic } from './fbxLimits';
 import { FbxModel } from './FbxModel';
 import type { FbxConvertOptions, FbxNormalizedModel } from './fbxNormalized';
-import { isCookedFbx, parseFbxDocument, toUint8Array } from './fbxParser';
+import { isCookedSpatialModel, parseFbxDocument, toUint8Array } from './fbxParser';
 
-/** Network, ExoPack, and direct memory inputs are raw FBX 7.4 bytes or cooked `exofbx` bytes. */
+/** Network, ExoPack, and direct memory inputs are raw FBX 7.4 bytes or ExoPack-cooked spatial model bytes. */
 export type FbxSource = ArrayBuffer | Uint8Array;
 
 const arrayBufferDescriptor = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, 'byteLength');
@@ -71,7 +71,11 @@ const detectMimeFromBytes = (bytes: Uint8Array, hint: string | undefined): strin
   return hint;
 };
 
-const loadFbxTextures = async (normalized: FbxNormalizedModel, context: AssetFactoryContext): Promise<ReadonlyMap<string, Texture>> => {
+const loadFbxTextures = async (
+  normalized: FbxNormalizedModel,
+  context: AssetFactoryContext,
+  extraDiagnostics: FbxDiagnostic[],
+): Promise<ReadonlyMap<string, Texture>> => {
   // Collect distinct (textureIndex, srgb/linear) requests actually referenced by materials.
   const requests = new Map<string, { readonly index: number; readonly color: boolean }>();
 
@@ -134,11 +138,14 @@ const loadFbxTextures = async (normalized: FbxNormalizedModel, context: AssetFac
     }
 
     if (mimeType === undefined || !['image/png', 'image/jpeg', 'image/webp'].includes(mimeType)) {
-      return failFbx(
-        `textures[${index}]`,
-        `unsupported image format "${mimeType ?? 'unknown'}" for FBX texture "${tex.name}".`,
-        'unsupported',
+      extraDiagnostics.push(
+        Object.freeze({
+          code: 'unsupported-image-format',
+          path: `textures[${index}]`,
+          message: `Unsupported image format "${mimeType ?? 'unknown'}" for FBX texture "${tex.name}"; texture skipped.`,
+        }),
       );
+      continue;
     }
 
     payloadByIndex.set(index, { bytes: buffer, mimeType });
@@ -184,7 +191,7 @@ export interface FbxAssetTypeOptions {
 
 /**
  * Opt-in native FBX 7.4 AssetType. Accepts both raw FBX 7.4 binary/ASCII files
- * and offline-cooked `exofbx` payloads produced by ExoPack (`FbxAssetProcessor`),
+ * and internal ExoPack-cooked spatial model payloads produced by `FbxAssetProcessor`,
  * sharing one parser and normalized conversion contract with zero third-party
  * runtime dependencies.
  */
@@ -193,9 +200,10 @@ export class FbxAssetType extends AssetType<FbxSource, FbxModel, undefined, Arra
   public override readonly extensions = fbxFormat.extensions;
   public override readonly _token = FbxModel;
   public override readonly codec: AssetSourceCodec<FbxSource, ArrayBuffer> = {
-    fromResponse: (response, context) => binarySourceCodec.fromResponse(response, { ...context, maxBytes: FBX_LIMITS.sourceBytes }),
-    fromBytes: (bytes, context) => binarySourceCodec.decode(bytes, { ...context, maxBytes: FBX_LIMITS.sourceBytes }),
-    decode: (stored, context) => binarySourceCodec.decode(stored, { ...context, maxBytes: FBX_LIMITS.sourceBytes }),
+    // Allow cooked spatial payloads up to decodedBytes (256 MiB); raw FBX inputs still enforce sourceBytes (128 MiB) in parseFbxDocument.
+    fromResponse: (response, context) => binarySourceCodec.fromResponse(response, { ...context, maxBytes: FBX_LIMITS.decodedBytes }),
+    fromBytes: (bytes, context) => binarySourceCodec.decode(bytes, { ...context, maxBytes: FBX_LIMITS.decodedBytes }),
+    decode: (stored, context) => binarySourceCodec.decode(stored, { ...context, maxBytes: FBX_LIMITS.decodedBytes }),
   };
 
   public constructor(private readonly _options: FbxAssetTypeOptions = {}) {
@@ -211,8 +219,8 @@ export class FbxAssetType extends AssetType<FbxSource, FbxModel, undefined, Arra
 
         const signalOpt = context.signal === undefined ? {} : { signal: context.signal };
 
-        if (isCookedFbx(bytes)) {
-          normalized = decodeCookedFbx(bytes, signalOpt);
+        if (isCookedSpatialModel(bytes)) {
+          normalized = decodeCookedSpatialModel(bytes, signalOpt);
         } else {
           const document = await parseFbxDocument(bytes, signalOpt);
           const convertOptions: FbxConvertOptions = {
@@ -222,11 +230,15 @@ export class FbxAssetType extends AssetType<FbxSource, FbxModel, undefined, Arra
           normalized = convertFbxDocument(document, convertOptions);
         }
 
-        const textures = await loadFbxTextures(normalized, context);
+        const extraDiagnostics: FbxDiagnostic[] = [];
+        const textures = await loadFbxTextures(normalized, context, extraDiagnostics);
         checkAbort(context.signal);
 
+        const finalNormalized =
+          extraDiagnostics.length === 0 ? normalized : { ...normalized, diagnostics: [...normalized.diagnostics, ...extraDiagnostics] };
+
         return new FbxModel({
-          normalized,
+          normalized: finalNormalized,
           textures,
           retain: context.retain,
         });

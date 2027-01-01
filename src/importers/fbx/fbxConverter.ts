@@ -10,11 +10,11 @@ import {
   propertyAsString,
   readProperties70,
   readPropNumber,
-  readPropString,
   readPropVec3,
   splitFbxObjectName,
 } from './fbxAst';
 import { checkAbort, failFbx, FBX_LIMITS, FbxDecodeBudget, type FbxDiagnostic, requireFbxValue } from './fbxLimits';
+import { convertFbxMaterials, convertFbxTextures, sanitizeFbxRelativePath } from './fbxMaterialConvert';
 import {
   axisLabel,
   composeTrsMatrix4,
@@ -31,16 +31,15 @@ import {
 import { convertFbxGeometry, type FbxConvertedGeometry } from './fbxMeshConvert';
 import type {
   FbxConvertOptions,
-  FbxNormalizedMaterial,
   FbxNormalizedMesh,
   FbxNormalizedModel,
   FbxNormalizedNode,
   FbxNormalizedPrimitive,
   FbxNormalizedSkin,
-  FbxNormalizedTexture,
-  FbxNormalizedTextureBinding,
 } from './fbxNormalized';
 import { buildFbxSkin, type FbxGraphConnection, type FbxGraphObject } from './fbxSkinConvert';
+
+export { sanitizeFbxRelativePath } from './fbxMaterialConvert';
 
 const TIME_MODE_FPS = new Map<number, number>([
   [0, 30],
@@ -61,81 +60,6 @@ const TIME_MODE_FPS = new Map<number, number>([
   [16, 72],
   [17, 60 / 1.001],
 ]);
-
-const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
-
-const isPngBytes = (b: Uint8Array): boolean => b.byteLength >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
-const isJpegBytes = (b: Uint8Array): boolean => b.byteLength >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
-const isWebpBytes = (b: Uint8Array): boolean =>
-  b.byteLength >= 12 &&
-  b[0] === 0x52 &&
-  b[1] === 0x49 &&
-  b[2] === 0x46 &&
-  b[3] === 0x46 &&
-  b[8] === 0x57 &&
-  b[9] === 0x45 &&
-  b[10] === 0x42 &&
-  b[11] === 0x50;
-
-const detectImageMime = (bytes: Uint8Array, pathHint: string): string | undefined => {
-  if (isPngBytes(bytes)) {
-    return 'image/png';
-  }
-
-  if (isJpegBytes(bytes)) {
-    return 'image/jpeg';
-  }
-
-  if (isWebpBytes(bytes)) {
-    return 'image/webp';
-  }
-
-  const lower = pathHint.toLowerCase();
-
-  if (lower.endsWith('.png')) {
-    return 'image/png';
-  }
-
-  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) {
-    return 'image/jpeg';
-  }
-
-  return lower.endsWith('.webp') ? 'image/webp' : undefined;
-};
-
-/** Normalize an external FBX relative texture path, rejecting absolute host paths or parent escapes. */
-export const sanitizeFbxRelativePath = (raw: string): string | undefined => {
-  const trimmed = raw.trim();
-
-  if (trimmed === '' || /^(?:[A-Za-z]:|[\\/]{2}|\/|[a-z][a-z0-9+.-]*:)/i.test(trimmed)) {
-    return undefined;
-  }
-
-  const parts: string[] = [];
-
-  for (const segment of trimmed.replaceAll('\\', '/').split('/')) {
-    if (segment === '' || segment === '.') {
-      continue;
-    }
-
-    if (segment === '..') {
-      if (parts.length === 0) {
-        return undefined;
-      }
-
-      parts.pop();
-      continue;
-    }
-
-    if (/[\p{Cc}?#]/u.test(segment)) {
-      return undefined;
-    }
-
-    parts.push(segment);
-  }
-
-  return parts.length === 0 ? undefined : parts.join('/');
-};
 
 const parseObjects = (document: FbxDocument): { readonly byId: Map<bigint, FbxGraphObject>; readonly list: FbxGraphObject[] } => {
   const byId = new Map<bigint, FbxGraphObject>();
@@ -262,6 +186,9 @@ const readModelTransformParams = (
   node: FbxNode,
 ): { readonly trs: FbxTransformParams; readonly geom: FbxGeometricParams; readonly inheritType: number } => {
   const props = readProperties70(node);
+  const rotationActive = readPropNumber(props, 'RotationActive', 1) !== 0;
+  const rotationLimitOnly = readPropNumber(props, 'RotationSpaceForLimitOnly', 0) !== 0;
+  const useRotationSpace = rotationActive && !rotationLimitOnly;
 
   return {
     trs: {
@@ -271,8 +198,8 @@ const readModelTransformParams = (
       rotationOrder: Math.trunc(readPropNumber(props, 'RotationOrder', 0)),
       rotationOffset: readPropVec3(props, 'RotationOffset', ZERO_VEC3),
       rotationPivot: readPropVec3(props, 'RotationPivot', ZERO_VEC3),
-      preRotation: readPropVec3(props, 'PreRotation', ZERO_VEC3),
-      postRotation: readPropVec3(props, 'PostRotation', ZERO_VEC3),
+      preRotation: useRotationSpace ? readPropVec3(props, 'PreRotation', ZERO_VEC3) : ZERO_VEC3,
+      postRotation: useRotationSpace ? readPropVec3(props, 'PostRotation', ZERO_VEC3) : ZERO_VEC3,
       scalingOffset: readPropVec3(props, 'ScalingOffset', ZERO_VEC3),
       scalingPivot: readPropVec3(props, 'ScalingPivot', ZERO_VEC3),
     },
@@ -332,298 +259,6 @@ export const inspectFbxExternalTextures = (document: FbxDocument): readonly stri
   return [...paths].sort();
 };
 
-const findTextureVideo = (
-  texId: bigint,
-  byId: ReadonlyMap<bigint, FbxGraphObject>,
-  childrenOf: ReadonlyMap<bigint, readonly FbxGraphConnection[]>,
-): FbxGraphObject | undefined => {
-  for (const conn of childrenOf.get(texId) ?? []) {
-    if (conn.kind !== 'OO') {
-      continue;
-    }
-
-    const child = byId.get(conn.childId);
-
-    if (child?.kind === 'Video') {
-      return child;
-    }
-  }
-
-  return undefined;
-};
-
-const readTexturePathPair = (
-  texObj: FbxGraphObject,
-  videoObj: FbxGraphObject | undefined,
-): { readonly relRaw: string; readonly fileRaw: string } => {
-  const texRel = propertyAsString(findChild(texObj.node, 'RelativeFilename')?.properties[0]);
-  const vidRel = videoObj === undefined ? undefined : propertyAsString(findChild(videoObj.node, 'RelativeFilename')?.properties[0]);
-  const texFile = propertyAsString(findChild(texObj.node, 'FileName')?.properties[0]);
-  const vidFile = videoObj === undefined ? undefined : propertyAsString(findChild(videoObj.node, 'Filename')?.properties[0]);
-
-  return {
-    relRaw: texRel ?? vidRel ?? '',
-    fileRaw: texFile ?? vidFile ?? '',
-  };
-};
-
-const extractEmbeddedTexture = (
-  videoObj: FbxGraphObject | undefined,
-  texIndex: number,
-  fallbackPath: string,
-  budget: FbxDecodeBudget,
-): { readonly embeddedBytes?: Uint8Array | undefined; readonly mimeType?: string | undefined } => {
-  const contentProp = videoObj === undefined ? undefined : findChild(videoObj.node, 'Content')?.properties[0];
-
-  if (contentProp?.kind !== 'raw' || contentProp.value.byteLength === 0) {
-    return {};
-  }
-
-  if (contentProp.value.byteLength > FBX_LIMITS.maxImageBytes) {
-    return failFbx(`Textures[${texIndex}]`, 'embedded texture exceeds maximum image byte limit.', 'limit');
-  }
-
-  budget.add(contentProp.value.byteLength, `Textures[${texIndex}]`);
-
-  return {
-    embeddedBytes: contentProp.value,
-    mimeType: detectImageMime(contentProp.value, fallbackPath),
-  };
-};
-
-const convertOneTexture = (
-  texObj: FbxGraphObject,
-  texIndex: number,
-  byId: ReadonlyMap<bigint, FbxGraphObject>,
-  childrenOf: ReadonlyMap<bigint, readonly FbxGraphConnection[]>,
-  budget: FbxDecodeBudget,
-  diagnostics: FbxDiagnostic[],
-): FbxNormalizedTexture => {
-  const videoObj = findTextureVideo(texObj.id, byId, childrenOf);
-  const { relRaw, fileRaw } = readTexturePathPair(texObj, videoObj);
-  const fallbackPath = relRaw !== '' ? relRaw : fileRaw;
-  const { embeddedBytes, mimeType } = extractEmbeddedTexture(videoObj, texIndex, fallbackPath, budget);
-  const relativePath = embeddedBytes === undefined ? sanitizeFbxRelativePath(relRaw) : undefined;
-
-  if (embeddedBytes === undefined && relativePath === undefined && fallbackPath !== '') {
-    diagnostics.push(
-      Object.freeze({
-        code: 'external-texture-skipped',
-        path: `Textures[${texIndex}]`,
-        message: `Texture "${texObj.name}" references non-relative or unsafe path "${fallbackPath}"; skipped.`,
-      }),
-    );
-  }
-
-  const props = readProperties70(texObj.node);
-
-  return {
-    name: texObj.name,
-    relativePath,
-    embeddedBytes,
-    mimeType,
-    wrapU: readPropNumber(props, 'WrapModeU', 0) === 1 ? 'clamp' : 'repeat',
-    wrapV: readPropNumber(props, 'WrapModeV', 0) === 1 ? 'clamp' : 'repeat',
-  };
-};
-
-const convertTextures = (
-  list: readonly FbxGraphObject[],
-  byId: ReadonlyMap<bigint, FbxGraphObject>,
-  childrenOf: ReadonlyMap<bigint, readonly FbxGraphConnection[]>,
-  budget: FbxDecodeBudget,
-  diagnostics: FbxDiagnostic[],
-): { readonly textures: FbxNormalizedTexture[]; readonly textureIndexById: Map<bigint, number> } => {
-  const textureObjects = list.filter(obj => obj.kind === 'Texture');
-
-  if (textureObjects.length > FBX_LIMITS.maxTextures) {
-    return failFbx('Objects.Texture', `texture count (${textureObjects.length}) exceeds limit.`, 'limit');
-  }
-
-  const textureIndexById = new Map<bigint, number>();
-  const textures: FbxNormalizedTexture[] = [];
-
-  for (const texObj of textureObjects) {
-    const texIndex = textures.length;
-    textureIndexById.set(texObj.id, texIndex);
-    textures.push(convertOneTexture(texObj, texIndex, byId, childrenOf, budget, diagnostics));
-  }
-
-  return { textures, textureIndexById };
-};
-
-const buildTextureBinding = (texObj: FbxGraphObject, texIndex: number): FbxNormalizedTextureBinding => {
-  const props = readProperties70(texObj.node);
-  const translation = readPropVec3(props, 'Translation', ZERO_VEC3);
-  const scaling = readPropVec3(props, 'Scaling', ONE_VEC3);
-  const rotation = readPropVec3(props, 'Rotation', ZERO_VEC3);
-  const uvSet = readPropString(props, 'UVSet', '');
-
-  return {
-    textureIndex: texIndex,
-    texCoord: uvSet.includes('1') ? 1 : 0,
-    offset: [translation[0], -translation[1]],
-    rotation: (-rotation[2] * Math.PI) / 180,
-    scale: [scaling[0], scaling[1]],
-  };
-};
-
-const convertMaterialMetallic = (
-  props: ReadonlyMap<string, ReturnType<typeof readProperties70> extends Map<string, infer V> ? V : never>,
-): number => {
-  if (props.has('Metallic')) {
-    return clamp01(readPropNumber(props, 'Metallic', 0));
-  }
-
-  if (props.has('Metalness')) {
-    return clamp01(readPropNumber(props, 'Metalness', 0));
-  }
-
-  return clamp01(readPropNumber(props, 'ReflectionFactor', 0));
-};
-
-const convertMaterials = (
-  list: readonly FbxGraphObject[],
-  byId: ReadonlyMap<bigint, FbxGraphObject>,
-  childrenOf: ReadonlyMap<bigint, readonly FbxGraphConnection[]>,
-  textureIndexById: ReadonlyMap<bigint, number>,
-  isBlender: boolean,
-  diagnostics: FbxDiagnostic[],
-): { readonly materials: FbxNormalizedMaterial[]; readonly materialIndexById: Map<bigint, number> } => {
-  const materialObjects = list.filter(obj => obj.kind === 'Material');
-
-  if (materialObjects.length > FBX_LIMITS.maxMaterials) {
-    return failFbx('Objects.Material', `material count (${materialObjects.length}) exceeds limit.`, 'limit');
-  }
-
-  const materialIndexById = new Map<bigint, number>();
-  const materials: FbxNormalizedMaterial[] = [];
-
-  for (const matObj of materialObjects) {
-    const matIndex = materials.length;
-    materialIndexById.set(matObj.id, matIndex);
-    const props = readProperties70(matObj.node);
-    const diffuseColor = readPropVec3(props, 'DiffuseColor', readPropVec3(props, 'Diffuse', [0.8, 0.8, 0.8]));
-    const diffuseFactor = readPropNumber(props, 'DiffuseFactor', 1);
-
-    let alpha = 1;
-
-    if (props.has('Opacity')) {
-      alpha = clamp01(readPropNumber(props, 'Opacity', 1));
-    } else if (props.has('TransparencyFactor') || props.has('TransparentColor')) {
-      const tc = readPropVec3(props, 'TransparentColor', ONE_VEC3);
-      const tf = clamp01(readPropNumber(props, 'TransparencyFactor', 0));
-      alpha = 1 - clamp01(((tc[0] + tc[1] + tc[2]) / 3) * tf);
-    }
-
-    const hasEmissive = props.has('EmissiveColor') || props.has('Emissive');
-    const emissiveColor = readPropVec3(props, 'EmissiveColor', readPropVec3(props, 'Emissive', ZERO_VEC3));
-    const emissiveScale = hasEmissive ? readPropNumber(props, 'EmissiveFactor', 1) : 0;
-
-    let roughnessFactor = 0.5;
-
-    if (props.has('Roughness')) {
-      roughnessFactor = clamp01(readPropNumber(props, 'Roughness', 0.5));
-    } else if (props.has('ShininessExponent') || props.has('Shininess')) {
-      const shininess = Math.max(0, readPropNumber(props, 'ShininessExponent', readPropNumber(props, 'Shininess', 25)));
-      roughnessFactor =
-        isBlender || shininess <= 100 ? clamp01(1 - Math.sqrt(Math.min(100, shininess) / 100)) : clamp01(Math.sqrt(2 / (shininess + 2)));
-    }
-
-    const bumpFactor = readPropNumber(props, 'BumpFactor', 1);
-    const normalScale = Number.isFinite(bumpFactor) && bumpFactor !== 0 ? bumpFactor : 1;
-    const slots = resolveMaterialTextureSlots(matObj, matIndex, byId, childrenOf, textureIndexById, diagnostics);
-
-    materials.push({
-      name: matObj.name,
-      baseColorFactor: [
-        clamp01(diffuseColor[0] * diffuseFactor),
-        clamp01(diffuseColor[1] * diffuseFactor),
-        clamp01(diffuseColor[2] * diffuseFactor),
-        alpha,
-      ],
-      metallicFactor: convertMaterialMetallic(props),
-      roughnessFactor,
-      emissiveFactor: [
-        Math.max(0, emissiveColor[0] * emissiveScale),
-        Math.max(0, emissiveColor[1] * emissiveScale),
-        Math.max(0, emissiveColor[2] * emissiveScale),
-      ],
-      normalScale,
-      alphaMode: alpha < 0.999 ? 'BLEND' : 'OPAQUE',
-      alphaCutoff: 0.5,
-      doubleSided: false,
-      baseColorTexture: slots.baseColorTexture,
-      metallicRoughnessTexture: undefined,
-      normalTexture: slots.normalTexture,
-      emissiveTexture: slots.emissiveTexture,
-    });
-  }
-
-  return { materials, materialIndexById };
-};
-
-const resolveMaterialTextureSlots = (
-  matObj: FbxGraphObject,
-  matIndex: number,
-  byId: ReadonlyMap<bigint, FbxGraphObject>,
-  childrenOf: ReadonlyMap<bigint, readonly FbxGraphConnection[]>,
-  textureIndexById: ReadonlyMap<bigint, number>,
-  diagnostics: FbxDiagnostic[],
-): {
-  readonly baseColorTexture: FbxNormalizedTextureBinding | undefined;
-  readonly normalTexture: FbxNormalizedTextureBinding | undefined;
-  readonly emissiveTexture: FbxNormalizedTextureBinding | undefined;
-} => {
-  let baseColorTexture: FbxNormalizedTextureBinding | undefined;
-  let normalTexture: FbxNormalizedTextureBinding | undefined;
-  let emissiveTexture: FbxNormalizedTextureBinding | undefined;
-
-  for (const conn of childrenOf.get(matObj.id) ?? []) {
-    if (conn.kind !== 'OP') {
-      continue;
-    }
-
-    const texObj = byId.get(conn.childId);
-    const texIndex = textureIndexById.get(conn.childId);
-
-    if (texObj?.kind !== 'Texture' || texIndex === undefined) {
-      continue;
-    }
-
-    const binding = buildTextureBinding(texObj, texIndex);
-
-    if (conn.property === 'DiffuseColor' || conn.property === 'Diffuse' || conn.property === 'BaseColor') {
-      baseColorTexture ??= binding;
-    } else if (conn.property === 'NormalMap') {
-      normalTexture ??= binding;
-    } else if (conn.property === 'Bump') {
-      if (normalTexture === undefined) {
-        normalTexture = binding;
-        diagnostics.push(
-          Object.freeze({
-            code: 'unsupported-material-channel',
-            path: `Materials[${matIndex}].Bump`,
-            message: `Material "${matObj.name}" binds Bump texture "${texObj.name}"; mapped to normalTexture (verify tangent-space normal map).`,
-          }),
-        );
-      }
-    } else if (conn.property === 'EmissiveColor' || conn.property === 'Emissive') {
-      emissiveTexture ??= binding;
-    } else {
-      diagnostics.push(
-        Object.freeze({
-          code: 'unsupported-material-channel',
-          path: `Materials[${matIndex}].${conn.property}`,
-          message: `Material "${matObj.name}" texture channel "${conn.property}" ("${texObj.name}") is not directly mapped to native packed PBR slots.`,
-        }),
-      );
-    }
-  }
-
-  return { baseColorTexture, normalTexture, emissiveTexture };
-};
-
 interface MutableNode {
   readonly name: string;
   parentIndex: number;
@@ -641,6 +276,7 @@ interface BuiltModelHierarchy {
   readonly rootNodes: number[];
   readonly modelParentId: Map<bigint, bigint>;
   readonly nodeIndexByModelId: Map<bigint, number>;
+  readonly inheritTypeByModelId: Map<bigint, number>;
   readonly transformParamsByModelId: Map<bigint, FbxTransformParams>;
   readonly geomTrsByModelId: Map<bigint, ReturnType<typeof evaluateFbxGeometricTrs>>;
 }
@@ -675,34 +311,35 @@ const buildModelHierarchy = (
   }
 
   const visitState = new Map<bigint, 1 | 2>();
+  const depthMemo = new Map<bigint, number>();
 
-  const checkDepth = (id: bigint, depth: number): void => {
-    if (depth > FBX_LIMITS.maxHierarchyDepth) {
-      failFbx('Objects.Model', `node hierarchy depth exceeds limit (${FBX_LIMITS.maxHierarchyDepth}).`, 'limit');
-    }
-
+  const computeDepth = (id: bigint): number => {
     const state = visitState.get(id);
 
     if (state === 1) {
-      failFbx('Objects.Model', 'FBX Model hierarchy contains a cycle.');
+      return failFbx('Objects.Model', 'FBX Model hierarchy contains a cycle.');
     }
 
     if (state === 2) {
-      return;
+      return depthMemo.get(id) ?? 0;
     }
 
     visitState.set(id, 1);
     const parent = modelParentId.get(id);
+    const depth = parent !== undefined && parent !== 0n && byId.has(parent) ? computeDepth(parent) + 1 : 0;
 
-    if (parent !== undefined && parent !== 0n && byId.has(parent)) {
-      checkDepth(parent, depth + 1);
+    if (depth > FBX_LIMITS.maxHierarchyDepth) {
+      return failFbx('Objects.Model', `node hierarchy depth exceeds limit (${FBX_LIMITS.maxHierarchyDepth}).`, 'limit');
     }
 
     visitState.set(id, 2);
+    depthMemo.set(id, depth);
+
+    return depth;
   };
 
   for (const modelObj of modelObjects) {
-    checkDepth(modelObj.id, 0);
+    computeDepth(modelObj.id);
   }
 
   const mutableNodes: MutableNode[] = [];
@@ -726,6 +363,7 @@ const buildModelHierarchy = (
   }
 
   const nodeIndexByModelId = new Map<bigint, number>();
+  const inheritTypeByModelId = new Map<bigint, number>();
   const transformParamsByModelId = new Map<bigint, FbxTransformParams>();
   const geomTrsByModelId = new Map<bigint, ReturnType<typeof evaluateFbxGeometricTrs>>();
 
@@ -749,10 +387,19 @@ const buildModelHierarchy = (
     }
 
     const { trs, geom, inheritType } = readModelTransformParams(modelObj.node);
+    inheritTypeByModelId.set(modelObj.id, inheritType);
     transformParamsByModelId.set(modelObj.id, trs);
     const evaluated = evaluateFbxLocalTrs(trs, `Models.${modelObj.name}`);
     geomTrsByModelId.set(modelObj.id, evaluateFbxGeometricTrs(geom));
-    warnInheritFallback(modelObj, inheritType, modelParentId, byId, diagnostics);
+    const finalScale = resolveStaticInheritScale(
+      modelObj,
+      inheritType,
+      evaluated.rotation,
+      evaluated.scale,
+      modelParentId,
+      byId,
+      diagnostics,
+    );
 
     const index = mutableNodes.length;
     nodeIndexByModelId.set(modelObj.id, index);
@@ -762,7 +409,7 @@ const buildModelHierarchy = (
       children: [],
       translation: evaluated.translation,
       rotation: evaluated.rotation,
-      scale: evaluated.scale,
+      scale: finalScale,
       meshIndex: undefined,
       skinIndex: undefined,
       synthetic: false,
@@ -786,36 +433,58 @@ const buildModelHierarchy = (
     }
   }
 
-  return { mutableNodes, rootNodes, modelParentId, nodeIndexByModelId, transformParamsByModelId, geomTrsByModelId };
+  return { mutableNodes, rootNodes, modelParentId, nodeIndexByModelId, inheritTypeByModelId, transformParamsByModelId, geomTrsByModelId };
 };
 
-const warnInheritFallback = (
+const isUnitScale = (s: Vec3): boolean => Math.abs(s[0] - 1) < 1e-6 && Math.abs(s[1] - 1) < 1e-6 && Math.abs(s[2] - 1) < 1e-6;
+const isUniformScale = (s: Vec3): boolean => Math.abs(s[0] - s[1]) < 1e-5 && Math.abs(s[0] - s[2]) < 1e-5;
+const isNonZeroScale = (s: Vec3): boolean => Math.abs(s[0]) > 1e-9 && Math.abs(s[1]) > 1e-9 && Math.abs(s[2]) > 1e-9;
+const isIdentityQuat = (q: Quat4): boolean => Math.abs(q[0]) < 1e-5 && Math.abs(q[1]) < 1e-5 && Math.abs(q[2]) < 1e-5;
+
+const resolveStaticInheritScale = (
   modelObj: FbxGraphObject,
   inheritType: number,
+  childRotation: Quat4,
+  childScale: Vec3,
   modelParentId: ReadonlyMap<bigint, bigint>,
   byId: ReadonlyMap<bigint, FbxGraphObject>,
   diagnostics: FbxDiagnostic[],
-): void => {
+): Vec3 => {
   if (inheritType === 1) {
-    return;
+    return childScale;
   }
 
   const parentId = modelParentId.get(modelObj.id);
   const parentObj = parentId !== undefined && parentId !== 0n ? byId.get(parentId) : undefined;
   const parentScale = parentObj === undefined ? ONE_VEC3 : readModelTransformParams(parentObj.node).trs.lclScaling;
-  const uniformUnit = Math.abs(parentScale[0] - 1) < 1e-6 && Math.abs(parentScale[1] - 1) < 1e-6 && Math.abs(parentScale[2] - 1) < 1e-6;
-  const uniformPositive =
-    parentScale[0] > 0 && Math.abs(parentScale[0] - parentScale[1]) < 1e-6 && Math.abs(parentScale[0] - parentScale[2]) < 1e-6;
 
-  if ((inheritType === 0 && !uniformPositive) || (inheritType === 2 && !uniformUnit)) {
+  if (inheritType === 2 && !isUnitScale(parentScale)) {
+    if (isNonZeroScale(parentScale) && (isUniformScale(parentScale) || isIdentityQuat(childRotation))) {
+      return [childScale[0] / parentScale[0], childScale[1] / parentScale[1], childScale[2] / parentScale[2]];
+    }
+
     diagnostics.push(
       Object.freeze({
         code: 'transform-fallback',
         path: `Models.${modelObj.name}.InheritType`,
-        message: `Node "${modelObj.name}" uses InheritType=${inheritType} under non-uniform parent scale; native Node3D uses RSrs inheritance.`,
+        message: `Node "${modelObj.name}" uses InheritType=2 under non-uniform parent scale with rotation; native Node3D uses RSrs inheritance.`,
+      }),
+    );
+
+    return childScale;
+  }
+
+  if (inheritType === 0 && !(parentScale[0] > 0 && isUniformScale(parentScale))) {
+    diagnostics.push(
+      Object.freeze({
+        code: 'transform-fallback',
+        path: `Models.${modelObj.name}.InheritType`,
+        message: `Node "${modelObj.name}" uses InheritType=0 under non-uniform parent scale; native Node3D uses RSrs inheritance.`,
       }),
     );
   }
+
+  return childScale;
 };
 
 const findSkinDeformer = (
@@ -892,16 +561,11 @@ export const convertFbxDocument = (document: FbxDocument, options: FbxConvertOpt
   const connections = parseConnections(document);
   const { childrenOf, parentsOf } = buildAdjacency(connections);
 
-  const { textures, textureIndexById } = convertTextures(list, byId, childrenOf, budget, diagnostics);
-  const { materials, materialIndexById } = convertMaterials(list, byId, childrenOf, textureIndexById, isBlender, diagnostics);
+  const { textures, textureIndexById } = convertFbxTextures(list, byId, childrenOf, budget, diagnostics);
+  const { materials, materialIndexById } = convertFbxMaterials(list, byId, childrenOf, textureIndexById, isBlender, diagnostics);
   const modelObjects = list.filter(obj => obj.kind === 'Model');
-  const { mutableNodes, rootNodes, modelParentId, nodeIndexByModelId, transformParamsByModelId, geomTrsByModelId } = buildModelHierarchy(
-    modelObjects,
-    byId,
-    connections,
-    rootConv,
-    diagnostics,
-  );
+  const { mutableNodes, rootNodes, modelParentId, nodeIndexByModelId, inheritTypeByModelId, transformParamsByModelId, geomTrsByModelId } =
+    buildModelHierarchy(modelObjects, byId, connections, rootConv, diagnostics);
 
   const fbxWorldCache = new Map<bigint, Matrix4>();
 
@@ -945,7 +609,10 @@ export const convertFbxDocument = (document: FbxDocument, options: FbxConvertOpt
     childrenOf,
     parentsOf,
     nodeIndexByModelId,
+    modelParentId,
+    inheritTypeByModelId,
     transformParamsByModelId,
+    document.format === 'ascii',
     options.animationSampleRate ?? gs.frameRate,
     budget,
     diagnostics,
