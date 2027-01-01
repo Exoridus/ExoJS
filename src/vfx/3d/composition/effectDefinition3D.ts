@@ -83,6 +83,7 @@ export interface LightEffectLayer3D {
   readonly radius?: number;
 }
 
+/** Combines particles, light or a custom layer in a spatial effect definition. */
 export type EffectLayerDefinition3D = ParticleEffectLayer3D | LightEffectLayer3D | CustomEffectLayer;
 
 /** Explicit spatial offsets; no optional Z coordinate is added to the 2D timeline. */

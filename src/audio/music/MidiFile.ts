@@ -12,6 +12,7 @@ import { type MidiDiagnostic, type MidiReadOptions, type MidiTextEvent, type Mid
 import { TempoMap } from './TempoMap';
 import { TimeSignatureMap } from './TimeSignatureMap';
 
+/** Configures MIDI file decoding using the same read settings as the underlying parser. */
 export type MidiFileOptions = MidiReadOptions;
 
 /** Resolve a file's channel/program identity without assuming General MIDI sample coverage. */

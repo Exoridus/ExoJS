@@ -22,6 +22,7 @@ import {
 } from './gltfData';
 import type { GltfHierarchy, GltfMeshDefinition, GltfNodeDefinition, GltfTables } from './gltfDocument';
 
+/** Identifies the joints, optional skeleton root and inverse bind matrices used to skin a mesh. */
 export interface GltfSkinDefinition {
   readonly name: string;
   readonly joints: readonly number[];

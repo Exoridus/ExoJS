@@ -18,12 +18,14 @@ import {
   weightedTail,
 } from '#physics/fracture/partition';
 
+/** Pairs a planar fragment's shape with the center used to position it. */
 export interface Fragment2D {
   /** A centered hull and its centroid in the intact polygon's local frame. */
   readonly shape: PolygonShape;
   readonly center: Readonly<PointLike>;
 }
 
+/** Limits how many fragments a planar fracture produces and excludes pieces below a minimum area. */
 export interface FractureOptions2D {
   maxFragments?: number;
   /** Reject the entire cut below this area in square pixels. */

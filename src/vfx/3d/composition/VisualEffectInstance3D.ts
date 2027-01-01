@@ -22,6 +22,7 @@ import type { VisualEffect3D } from './VisualEffect3D';
 
 export type { EffectAttachmentOptions3D, EffectAttachmentSource3D, EffectAttachmentTarget3D } from './SpatialEffectAttachment';
 
+/** Positions a spatial effect or attaches it to a target, with resources supplied for that playback. */
 export interface VisualEffectPlayOptions3D<
   D extends EffectParameterDeclarations = EffectParameterDeclarations,
 > extends EffectPlaybackOptions<D> {

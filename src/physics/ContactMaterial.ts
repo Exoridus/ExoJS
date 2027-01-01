@@ -1,6 +1,7 @@
 /** When two explicit rules differ, the later rule in this list wins. */
 export type MaterialCombine = 'geometricMean' | 'average' | 'min' | 'max';
 
+/** Sets friction, restitution and rolling resistance for a contact. The default sliding friction in 2D is 0.2. */
 export interface MaterialOptions {
   /** Sliding coefficient. Defaults to 0.2 in 2D and 0.5 in 3D. */
   friction?: number;

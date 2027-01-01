@@ -3,6 +3,7 @@ import { geometryAttributes, geometryVertexCount, VERTEX3D_STRIDE } from '#rende
 import type { SpatialMaterialOptions } from '#rendering/3d/Material3D';
 import type { BillboardMode } from '#rendering/3d/spatialTypes';
 
+/** Stores versioned vertex and index data with the layout needed to interpret each vertex. */
 export interface SpatialGeometryData {
   readonly format: 'exojs-geometry3d';
   readonly version: 1;
@@ -13,6 +14,7 @@ export interface SpatialGeometryData {
   readonly attributes?: readonly SpatialVertexAttribute[];
 }
 
+/** Records a spatial material's texture reference and UV transform in a versioned asset. */
 export interface SpatialMaterialData extends Omit<SpatialMaterialOptions, 'texture' | 'shader'> {
   readonly format: 'exojs-material3d';
   readonly version: 1;
@@ -21,6 +23,7 @@ export interface SpatialMaterialData extends Omit<SpatialMaterialOptions, 'textu
   readonly uvTransform?: readonly [number, number, number, number];
 }
 
+/** Describes a single prefab node by id and parent, with its local transform and references to shared resources. */
 export interface SpatialPrefabNodeData {
   readonly id: string;
   readonly kind: 'node' | 'mesh' | 'sprite';
@@ -37,6 +40,7 @@ export interface SpatialPrefabNodeData {
   readonly billboard?: BillboardMode;
 }
 
+/** Stores a reusable hierarchy alongside the geometry and material tables referenced by its nodes. */
 export interface SpatialPrefabData {
   readonly format: 'exojs-spatial-prefab';
   readonly version: 1;

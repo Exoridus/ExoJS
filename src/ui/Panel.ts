@@ -5,6 +5,7 @@ import { applyUIFillPatch, backgroundOptionsFrom, createUIBackground } from './t
 import { Widget } from './Widget';
 import { type UIBackgroundNode, WidgetBackground } from './WidgetBackground';
 
+/** Controls the panel's size, background and border. Supply slices to resize an image while preserving its edges. */
 export interface PanelOptions {
   width?: number;
   height?: number;

@@ -8,6 +8,7 @@ import { type Surface, surfaceData, type SurfaceShape3D } from './surface3D';
 
 /** Positive sphere radius or box half extents. A capsule extends its radius past both ends of a local Y segment. */
 export type Shape3D = SurfaceShape3D | SolidShape3D;
+/** Describes a solid collision volume, such as a convex hull or a box with half extents. */
 export type SolidShape3D =
   | ConvexHull3D
   | { readonly type: 'box'; readonly halfExtents: Vector3Like }
@@ -26,6 +27,7 @@ export const overlaps = (a: Aabb3D, b: Aabb3D): boolean =>
   a.max.x >= b.min.x && a.min.x <= b.max.x && a.max.y >= b.min.y && a.min.y <= b.max.y && a.max.z >= b.min.z && a.min.z <= b.max.z;
 const size = (x: number): number => scalar(x, 1e-6, 1e9);
 
+/** Defines an immutable collision box by its half extents. A box two units wide has an x half extent of one. */
 export class BoxShape3D {
   public readonly type = 'box';
   public readonly halfExtents;
@@ -36,6 +38,7 @@ export class BoxShape3D {
   }
 }
 
+/** Defines an immutable sphere collider by its radius in world units. */
 export class SphereShape3D {
   public readonly type = 'sphere';
 
@@ -45,6 +48,7 @@ export class SphereShape3D {
   }
 }
 
+/** Defines a capsule by its radius and the half length of the central segment. A zero half height removes the straight section. */
 export class CapsuleShape3D {
   public readonly type = 'capsule';
 

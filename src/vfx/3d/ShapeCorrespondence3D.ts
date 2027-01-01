@@ -3,7 +3,9 @@ import { Vector3 } from '#math/Vector3';
 import { ParticleShape3D } from './ParticleShape3D';
 import { createSpatialRandom, readSpatialNumber, spatialMortonBits, validateSpatialSampleCount } from './spatialSampling';
 
+/** Matches shape samples by spatial proximity, by index or by a shuffled ordering. */
 export type ShapeCorrespondenceStrategy3D = 'spatial' | 'index' | 'shuffle';
+/** Sets the number of particle pairs and how points on the source shape correspond to points on the destination. */
 export interface ShapeCorrespondenceOptions3D {
   /** Defaults to the larger shape. Unequal sizes use balanced repetition. */
   readonly count?: number;

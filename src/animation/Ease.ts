@@ -1,3 +1,4 @@
+/** Maps animation progress to eased progress. A linear function returns its input unchanged. */
 export type EasingFunction = (t: number) => number;
 
 const bounceOutFn = (t: number): number => {

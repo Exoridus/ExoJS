@@ -15,10 +15,12 @@ import { createSurfaceCaptureShader } from './createSurfaceCaptureShader';
 import { LightingComposite } from './LightingComposite';
 import { createScreenSpaceLightingShader, type screenSpaceLightingUniforms } from './screenSpaceLightingShaders';
 
+/** Selects a low, balanced or high sampling budget for lighting calculated from the rendered view. */
 export type ScreenSpaceLightingQuality = 'low' | 'balanced' | 'high';
 /** Visibility bitmask is experimental: cheaper per pixel than ray-march but not quality-equivalent to it. */
 export type ScreenSpaceLightingTechnique = 'ray-march' | 'visibility-bitmask';
 
+/** Controls screen-space lighting cost and appearance through resolution scale, sampling technique, radius and intensity. */
 export interface ScreenSpaceLightingOptions {
   readonly enabled?: boolean;
   readonly quality?: ScreenSpaceLightingQuality;
@@ -39,6 +41,7 @@ export interface ScreenSpaceLightingOptions {
   readonly ambientOcclusion?: number;
 }
 
+/** Reports output and lighting resolutions and the ray and step budgets used for screen-space lighting. */
 export interface ScreenSpaceLightingMetrics {
   outputWidth: number;
   outputHeight: number;

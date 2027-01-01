@@ -15,6 +15,7 @@ export interface NavigationRequirements {
   readonly area?: string;
 }
 
+/** Explains why an agent cannot take a route, such as insufficient clearance or a missing traversal handler. */
 export type NavigationDenial = 'capability' | 'domain' | 'climb' | 'area' | 'missing-handler' | 'unavailable';
 
 export const positive = (cost: number): number => {

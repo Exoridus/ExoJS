@@ -3,6 +3,7 @@ import { MeshoptBatchError } from '#importers/gltf/gltfMeshopt';
 
 import { type GltfMeshoptBuffer, type GltfMeshoptDecoder, validateMeshoptBuffer } from './meshoptCodec';
 
+/** Limits concurrent decoder workers and the combined compressed and decoded bytes in flight. Defaults to two workers and 128 MiB. */
 export interface MeshoptWorkerPoolOptions {
   /** Concurrent module workers, from one to four. Defaults to two. */
   readonly workers?: number;

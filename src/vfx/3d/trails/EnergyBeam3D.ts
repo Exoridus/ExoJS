@@ -6,6 +6,7 @@ import { Node3D } from '#rendering/3d/Node3D';
 
 import { Ribbon3D, type RibbonOptions3D } from './Ribbon3D';
 
+/** Shapes a beam with segments and branches. The seed lets the same displacement pattern be reproduced. */
 export interface EnergyBeamOptions3D extends Omit<RibbonOptions3D, 'capacity'> {
   /** Segments per arc, from 2 through 256. Default 48. */
   readonly segments?: number;

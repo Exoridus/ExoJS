@@ -31,6 +31,7 @@ export class TextAssetType extends AssetType<string, string> {
   }
 }
 
+/** Limits the number of bytes accepted when loading a binary asset. */
 export interface BinaryAssetOptions {
   /** Hard encoded-byte admission limit, including streaming, cached, container and direct inputs. Omit for the existing unrestricted behavior. */
   readonly maxBytes?: number;

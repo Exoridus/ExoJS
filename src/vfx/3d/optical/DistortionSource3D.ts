@@ -8,10 +8,12 @@ import { readSpatialNumber } from '#vfx/3d/spatialSampling';
 import { distortionBoundsRadius3D, validateDistortionNumber3D, wrapDistortionPhase3D } from './distortionMath3D';
 import { DistortionRenderer3D } from './DistortionRenderer3D';
 
+/** Chooses the displacement pattern for a heat source, expanding shockwave or lens. */
 export type DistortionMode3D = 'heat' | 'shockwave' | 'lens';
 
 const distortionModes = new Set(['heat', 'shockwave', 'lens']);
 
+/** Sets the reach, strength and falloff of a distortion source. Adjust phase to animate the chosen pattern. */
 export interface DistortionSourceOptions3D {
   /** Local footprint radius. Parent transforms affect its projected extent. */
   radius?: number;

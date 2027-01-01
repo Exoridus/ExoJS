@@ -6,6 +6,7 @@ import { reportAssetObserverFailure } from './assetDiagnostics';
 // Progress
 // ---------------------------------------------------------------------------
 
+/** Counts loaded, pending and failed items against the total tracked by the loader. */
 export interface LoadingProgress {
   readonly total: number;
   readonly loaded: number;

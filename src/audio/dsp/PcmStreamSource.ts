@@ -6,6 +6,7 @@ import type { Seconds } from '#core/units';
 
 import pcmStreamWorkletSource from './worklets/pcmStream.worklet.ts?worklet';
 
+/** Selects the output bus and channel count for a PCM stream and sets its buffer capacity in frames. */
 export interface PcmStreamSourceOptions {
   /** Fixed channel count. PCM is not remixed or resampled by this source. */
   channels: 1 | 2;
@@ -15,6 +16,7 @@ export interface PcmStreamSourceOptions {
   bus?: AudioBus | null;
 }
 
+/** Reports played and released frames alongside underrun counts. Use underrun frames to measure the extent of missing input. */
 export type PcmStreamState = 'loading' | 'ready' | 'running' | 'closing' | 'closed' | 'failed' | 'destroyed';
 
 interface PcmStatus {

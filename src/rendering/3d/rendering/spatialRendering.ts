@@ -23,6 +23,7 @@ export const instanceBytes = instanceFloats * 4;
 export const instancesPerRow = 64;
 export const instanceTextureWidth = instancesPerRow * 6;
 
+/** Reports draw calls, intermediate scene passes and geometry uploads for a rendered spatial frame. */
 export interface SpatialFrameMetrics {
   drawCalls: number;
   clearDrawCalls: number;

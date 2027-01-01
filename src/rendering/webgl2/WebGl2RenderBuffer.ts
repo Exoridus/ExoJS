@@ -5,6 +5,7 @@ import type { BufferTypes, BufferUsage } from '#rendering/types';
 
 type DataContainer = ArrayBuffer | SharedArrayBuffer | ArrayBufferView | TypedArray;
 
+/** Supplies the WebGL2 operations a render buffer uses to bind and upload its data. */
 export interface WebGl2RenderBufferRuntime {
   bind(buffer: WebGl2RenderBuffer): void;
   upload(buffer: WebGl2RenderBuffer, offset: number): void;

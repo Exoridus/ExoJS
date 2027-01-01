@@ -95,6 +95,7 @@ export interface ReadImageDataOptions {
   background?: Color;
 }
 
+/** Overrides the view for a single render call. Omit it to use the rendering context's active camera. */
 export interface RenderOptions {
   /** Override the view used for this render call. Defaults to the context's active camera. */
   view?: View;

@@ -19,6 +19,7 @@ import {
   type BeatMapTempoSegment,
 } from './BeatMap';
 
+/** Supplies sample channels and their sample rate for offline analysis. Use a source id to associate the result with the recording. */
 export interface BeatAnalysisInput {
   /** Caller-owned planar PCM. Keep the samples immutable until analysis finishes. */
   readonly channels: readonly Float32Array[];
@@ -27,6 +28,7 @@ export interface BeatAnalysisInput {
   readonly sourceId: string;
 }
 
+/** Sets the spectral resolution, tempo search range and analysis windows used to extract beats from recorded audio. */
 export interface OfflineBeatAnalyserOptions {
   readonly fftSize?: number;
   readonly hopSize?: number;
@@ -47,17 +49,20 @@ export interface OfflineBeatAnalyserOptions {
   readonly meterCycles?: readonly number[];
 }
 
+/** Reports completed work and the total for the current stage. Reset a stage progress indicator when the stage changes. */
 export interface BeatAnalysisProgress {
   readonly stage: 'features' | 'tempo' | 'beats' | 'meter';
   readonly completed: number;
   readonly total: number;
 }
 
+/** Provides cancellation and progress callbacks for one analysis run. */
 export interface BeatAnalysisRequest {
   readonly signal?: AbortSignal;
   readonly onProgress?: (progress: BeatAnalysisProgress) => void;
 }
 
+/** Breaks offline analysis time into milliseconds spent extracting features, estimating tempo, tracking beats and estimating meter. */
 export interface BeatAnalysisMetrics {
   readonly featureMilliseconds: number;
   readonly tempoMilliseconds: number;

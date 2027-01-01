@@ -42,6 +42,7 @@ export interface GpuTrailSettings {
   readonly detach: boolean;
 }
 
+/** Supplies the rendering layout for a particle system and any device-owned geometry needed to draw trails. */
 export abstract class ParticleRenderMode {
   /** Device-owned trail geometry, or null for an ordinary render layout. @internal */
   public readonly gpuTrail: GpuTrailSettings | null = null;

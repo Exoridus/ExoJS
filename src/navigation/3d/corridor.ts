@@ -4,6 +4,7 @@ import type { NavigationLink3D } from './bake';
 import { cross, distance, epsilon, lift, mix } from './geometry';
 import type { NavigationMesh3D, NavigationPortal3D } from './NavigationMesh3D';
 
+/** Marks a position on a route and any special link the agent must traverse there. */
 export interface NavigationWaypoint3D {
   readonly position: Vector3Like;
   /** When set, the application owns motion from the previous point to this one. */

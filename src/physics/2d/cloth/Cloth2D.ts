@@ -6,6 +6,7 @@ import { SheetArea } from '#physics/cloth/SheetArea';
 import { stepCloth } from '#physics/cloth/stepCloth';
 import type { Mesh } from '#rendering/mesh/Mesh';
 
+/** Places a cloth simulation in the plane and supplies its acceleration and collision obstacles. */
 export interface ClothOptions2D extends ClothOptions {
   origin?: Readonly<PointLike>;
   acceleration?: Readonly<PointLike>;

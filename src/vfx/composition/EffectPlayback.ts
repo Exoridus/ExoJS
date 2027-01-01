@@ -25,6 +25,7 @@ export interface EffectPlaybackOptions<D extends EffectParameterDeclarations = E
   readonly maxSeekSteps?: number;
 }
 
+/** Distinguishes active and paused playback from draining remaining particles, completion, cancellation or failure. */
 export type VisualEffectState = 'playing' | 'paused' | 'draining' | 'completed' | 'cancelled' | 'failed';
 
 /** Dimension-free timeline information consumed by playback. */

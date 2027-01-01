@@ -26,6 +26,7 @@ import { builtinLeaf, builtinTypeForPath, builtinTypeForToken } from './coreAsse
  */
 type InferLeaf<I extends CatalogEntry> = InferCatalogLeaf<I>;
 
+/** Maps each asset catalog key to the inferred value of its corresponding entry. */
 export type InferAssetsEntries<M extends Record<string, CatalogEntry>> = {
   [K in keyof M]: InferLeaf<M[K]>;
 };

@@ -23,6 +23,7 @@ import { type SpatialPickOptions, type SpatialPickResult, SpatialRaycaster } fro
 import { type SpatialFrameMetrics, SpatialRenderer } from './SpatialRenderer';
 import type { SpatialRenderView } from './spatialTypes';
 
+/** Sets the spatial view's render target, viewport and presentation policy. Use `present: false` to composite its display in a separate pass. */
 export interface SpatialViewOptions extends RenderPassOptions {
   /** Optional main-view occlusion from submitted opaque faces. */
   readonly occlusion?: SpatialOcclusion | null;

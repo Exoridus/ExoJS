@@ -1,3 +1,4 @@
+/** Explains an interrupted recording. A source ending, a gap in the stream, a context interruption and a timeout have separate outcomes. */
 export type AudioRecordingFailure = 'source-ended' | 'discontinuity' | 'context-interrupted' | 'timeout';
 
 /** A recording that cannot produce the complete, contiguous PCM window requested by its caller. */

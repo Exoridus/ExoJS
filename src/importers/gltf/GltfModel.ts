@@ -30,6 +30,7 @@ import { createGltfGeometry } from './gltfMeshes';
 import type { GltfAccessorMetadata, GltfPrimitiveMetadata, GltfSkinMetadata } from './gltfMetadata';
 import type { GltfSchema } from './gltfSchema';
 
+/** Connects drawable geometry and material to the source primitive, including any morph targets or skin weights. */
 export interface GltfPrimitive {
   readonly geometry: Geometry3D;
   readonly material: PbrMaterial3D;
@@ -40,6 +41,7 @@ export interface GltfPrimitive {
   readonly skinWeights: ReadonlyMap<number, SkinWeights3D>;
 }
 
+/** Groups the imported primitives of one mesh with its default morph weights and target names. */
 export interface GltfMesh {
   readonly name: string;
   readonly primitives: readonly GltfPrimitive[];

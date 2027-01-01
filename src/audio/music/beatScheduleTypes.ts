@@ -12,6 +12,7 @@ export interface UpcomingBeat {
   meterKnown?: boolean;
 }
 
+/** Bounds a forecast on the audio clock. Check its revision and expiry before scheduling effects from predicted beats. */
 export interface BeatSchedule {
   readonly epoch: number;
   readonly revision: number;

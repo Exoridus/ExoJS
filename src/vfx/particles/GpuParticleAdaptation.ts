@@ -26,6 +26,7 @@ export interface GpuParticleHiddenPolicy {
   readonly emission?: number;
 }
 
+/** Controls culling and quality policy for GPU particles, including how to treat hidden effects. */
 export interface GpuParticleAdaptationOptions {
   /**
    * Caller-declared box containing every particle, glyph and ribbon of the system for as long as the

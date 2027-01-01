@@ -21,6 +21,7 @@ import { dot, Rot, validate, Vec, zero } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 import type { PhysicsWorld3D } from './PhysicsWorld3D';
 
+/** Bounds the number of solid fragments and sets the minimum volume for a piece. */
 export interface FractureOptions3D {
   maxFragments?: number;
   /** Reject the entire cut below this volume in cubic meters. */

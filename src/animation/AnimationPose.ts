@@ -27,6 +27,7 @@ export interface DiscreteAnimationChannel {
   write(value: unknown): void;
 }
 
+/** Binds one animated property to either interpolated numbers or discrete values. */
 export type AnimationChannel = NumericAnimationChannel | DiscreteAnimationChannel;
 
 /**

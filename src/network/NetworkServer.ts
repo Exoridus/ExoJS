@@ -11,6 +11,7 @@ interface Peer<Input> {
   idle: number;
 }
 
+/** Sets the simulation tick rate, peer limit and timeout in milliseconds, along with command buffering and replication policy. */
 export interface NetworkServerOptions {
   /** Optional ordered gameplay objects, shared by every admitted player. */
   replication?: NetworkAuthority<unknown, unknown>;

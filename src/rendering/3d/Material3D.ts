@@ -11,6 +11,7 @@ import { observeSpatialTexture, type SpatialTextureObservation } from './spatial
 import { InstanceFlag, type SpatialCullMode, type SpatialTextureBindingSet, type TransparencyMode } from './spatialTypes';
 import { refreshSpatialRegion } from './textureRegions';
 
+/** Configures surface color and texture, face culling, transparency and whether the material casts or receives shadows. */
 export interface SpatialMaterialOptions {
   readonly color?: number;
   readonly opacity?: number;

@@ -25,6 +25,7 @@ export interface ParticleSubEmission3D {
   readonly interval?: number;
 }
 
+/** Supplies initial motion, size, lifetime and appearance for particles emitted into a spatial system. */
 export interface ParticleEmission3D {
   readonly position?: Vector3Like;
   readonly velocity?: Vector3Like;
@@ -43,6 +44,7 @@ export interface ParticleEmission3D {
   readonly spread?: number;
 }
 
+/** Sets the spatial particle budget, simulation space, execution mode and initial motion and appearance. */
 export interface ParticleSystemOptions3D {
   readonly capacity: number;
   readonly execution?: 'auto' | 'cpu' | 'gpu';
@@ -81,6 +83,7 @@ export interface ParticleSystemOptions3D {
   readonly bounds?: Box3 | null;
 }
 
+/** Reports particle pool occupancy, births, deaths and dropped allocations. Compare the live count with capacity when diagnosing missing particles. */
 export interface ParticleDiagnostics3D {
   readonly execution: 'cpu' | 'gpu';
   readonly capacity: number;
@@ -100,6 +103,7 @@ export interface ParticleDiagnostics3D {
   readonly lastDispatchCount: number;
 }
 
+/** Reports the state of one particle, including its age, lifetime and slot generation. Use the generation to distinguish reuse of a slot. */
 export interface ParticleSnapshot3D {
   readonly slot: number;
   readonly position: readonly [number, number, number];

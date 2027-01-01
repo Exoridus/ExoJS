@@ -23,6 +23,7 @@ export interface AudioRegionData extends Omit<AudioRegionOptions, 'sound'> {
   readonly sample: string;
 }
 
+/** Stores the sample regions of a versioned instrument. Each region describes which notes can use its sound. */
 export interface AudioInstrumentData extends Omit<AudioInstrumentOptions, 'regions' | 'effects'> {
   readonly format: 'exojs.instrument';
   readonly version: 1;

@@ -15,6 +15,7 @@ export interface PbrEnvironmentSource {
   readonly channels?: 3 | 4;
 }
 
+/** Configures the resolution and sample count for environment lighting and adjusts its intensity and rotation. */
 export interface PbrEnvironmentOptions {
   /** Height of the diffuse irradiance map, a power of two. Defaults to 16. */
   readonly irradianceSize?: number;

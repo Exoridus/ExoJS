@@ -20,6 +20,7 @@ export interface StreamingResidency {
   release(): void;
 }
 
+/** Tracks admission and cancellation of a streaming refinement. Inspect deferredBy to distinguish a memory limit from a busy resource. */
 export interface RefinementTicket {
   readonly kind: Refinement['kind'];
   readonly signal: AbortSignal;

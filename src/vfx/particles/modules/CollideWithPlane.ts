@@ -4,6 +4,7 @@ import type { GlslContribution } from './GlslContribution';
 import { ParticleUpdateModule } from './ParticleUpdateModule';
 import type { WgslContribution } from './WgslContribution';
 
+/** Sets the particle contact radius and how much motion rebounds or slows along a surface. */
 export interface ParticleCollisionOptions {
   /** Fraction of inward normal speed reflected. Defaults to 0.5. */
   readonly restitution?: number;

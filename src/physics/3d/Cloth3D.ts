@@ -7,6 +7,7 @@ import type { Geometry3D } from '#rendering/3d/Geometry3D';
 
 import { syncSheet } from './syncSheet';
 
+/** Positions a cloth simulation in space and sets the acceleration and obstacles that affect its particles. */
 export interface ClothOptions3D extends ClothOptions {
   origin?: Readonly<Vector3Like>;
   acceleration?: Readonly<Vector3Like>;

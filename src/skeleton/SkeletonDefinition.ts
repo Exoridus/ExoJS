@@ -127,6 +127,7 @@ export interface ClipAttachmentDefinition {
   readonly end?: string;
 }
 
+/** Describes a region, weighted mesh, box or clipping attachment before the skeleton creates its runtime slots. */
 export type AttachmentDefinition =
   | RegionAttachmentDefinition
   | MeshAttachmentDefinition
@@ -165,6 +166,7 @@ export interface ChainConstraintDefinition {
   readonly mix?: number;
 }
 
+/** Describes a skeleton constraint that solves inverse kinematics or acts along a chain. */
 export type ConstraintDefinition = IkConstraintDefinition | ChainConstraintDefinition;
 
 /**

@@ -5,6 +5,7 @@ import { WorkletEffect } from '#audio/WorkletEffect';
 import { validateVocoderBands } from '../processors/validateVocoderBands';
 import vocoderWorkletSource from '../worklets/vocoder.worklet.ts?worklet';
 
+/** Shapes the carrier with a modulator. Choose the frequency range and number of analysis bands, then adjust the wet mix. */
 export interface VocoderEffectOptions {
   /** Modulator AudioBus - its output drives the spectral envelope.
    *  Typically routed from a microphone or voice sample. */

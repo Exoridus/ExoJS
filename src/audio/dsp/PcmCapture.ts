@@ -10,8 +10,10 @@ import captureSource from './worklets/pcmCapture.worklet.ts?worklet';
 /** Borrowed source in the shared audio graph. Null disconnects the capture tap. */
 export type PcmCaptureSource = AudioTapSource;
 
+/** Tracks capture initialization, readiness and active recording separately from failure and destruction. */
 export type PcmCaptureState = 'loading' | 'idle' | 'capturing' | 'failed' | 'destroyed';
 
+/** Selects the capture source and channel count. Block size is measured in sample frames and pool size bounds the available blocks. */
 export interface PcmCaptureOptions {
   source?: PcmCaptureSource;
   /** Discrete channel planes. Missing channels are zero-filled, excess channels are ignored. Defaults to mono. */

@@ -18,6 +18,7 @@ import { bindGltfLights, createGltfLights, type GltfLightInstance } from './gltf
 import type { GltfModel, GltfPrimitive } from './GltfModel';
 import type { GltfSchema } from './gltfSchema';
 
+/** Selects the scene to instantiate and configures its animation clock, looping and environment. */
 export interface GltfInstantiateOptions<Schema extends GltfSchema = GltfSchema> {
   /** Source scene index or unique name. Defaults to glTF.scene, then the first scene. A scene-less asset creates an empty root. */
   readonly scene?: number | Schema['scenes'];

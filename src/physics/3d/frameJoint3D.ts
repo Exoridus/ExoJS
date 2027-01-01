@@ -11,7 +11,9 @@ export interface JointFrames3D extends JointAnchors3D {
   frameB?: QuaternionLike;
 }
 
+/** Selects a joint translation axis (x, y, z) or rotation axis (rx, ry, rz). */
 export type JointAxis3D = 'x' | 'y' | 'z' | 'rx' | 'ry' | 'rz';
+/** Controls one translation or rotation axis. For example, lock translation while allowing a driven rotation between two limits. */
 export type AxisConstraint3D = 'free' | 'locked' | { min?: number; max?: number; drive?: JointDrive3D };
 
 export interface GenericJointOptions3D extends JointFrames3D {

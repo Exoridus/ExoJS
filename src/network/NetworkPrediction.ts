@@ -4,6 +4,7 @@ import { positive } from './connection';
 import type { NetworkClient } from './NetworkClient';
 import type { NetworkSnapshot } from './protocol';
 
+/** Selects local state from a server snapshot and replays inputs with a pure step function. Sampling pauses at the pending command limit, which defaults to 64. */
 export interface NetworkPredictionOptions<Input, World, Local> {
   /** Select immutable local simulation state from a complete authoritative world. */
   select(world: World, id: number): Local;

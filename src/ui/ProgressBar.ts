@@ -17,6 +17,7 @@ import { type UIBackgroundNode, WidgetBackground } from './WidgetBackground';
  */
 export type ProgressBarFillMode = 'scale' | 'clip';
 
+/** Sets the initial progress value and the appearance of the filled portion and its track. */
 export interface ProgressBarOptions {
   width?: number;
   height?: number;

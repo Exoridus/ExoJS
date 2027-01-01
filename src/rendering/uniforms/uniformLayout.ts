@@ -53,6 +53,7 @@ export interface UniformArrayLayout {
   readonly element: UniformNodeLayout;
 }
 
+/** Describes how to lay out a uniform value, structure or array within a shader buffer. */
 export type UniformNodeLayout = UniformLeafLayout | UniformStructLayout | UniformArrayLayout;
 
 /** One uniform block: its shader-visible names, its size, and its fields. */

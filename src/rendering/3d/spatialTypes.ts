@@ -10,8 +10,11 @@ import type { Camera3D } from './Camera3D';
 import type { SpatialIllumination } from './SpatialIllumination';
 import type { TextureArray3D } from './TextureArray3D';
 
+/** Chooses how a surface handles transparency, from opaque or cutout pixels to sorted blending or weighted order-independent blending. */
 export type TransparencyMode = 'opaque' | 'cutout' | 'sorted' | 'wboit';
+/** Chooses a fixed orientation or turns a sprite toward the camera on all axes or around one axis. */
 export type BillboardMode = 'fixed' | 'spherical' | 'cylindrical';
+/** Selects which triangle faces the renderer discards. Use none when both sides of a surface must be visible. */
 export type SpatialCullMode = 'none' | 'back' | 'front';
 
 /** Flags carried in the native instance record. */
@@ -35,6 +38,7 @@ export interface SpatialRenderView {
   readonly clear: Color | null;
 }
 
+/** Groups the textures and samplers bound for a draw, including optional deformation textures and a texture array. */
 export interface SpatialTextureBindingSet {
   /** At most twelve textures per table; scene preparation splits larger material sets into tables. */
   readonly textures: ReadonlyArray<Texture | RenderTexture>;
@@ -53,6 +57,7 @@ export interface SpatialSamplerOptions {
   readonly wrapT: WrapModes;
 }
 
+/** Initializes a single instance's transform, color, texture selection and shading values. */
 export interface SpatialInstanceInit {
   readonly position: Vector3Like;
   readonly rotation?: QuaternionLike;
@@ -69,6 +74,7 @@ export interface SpatialInstanceInit {
   readonly userId?: number;
 }
 
+/** Sets initial and maximum instance counts, shared textures and the visibility policy for an instanced draw. */
 export interface SpatialInstancingOptions {
   readonly initialCapacity?: number;
   readonly maxCapacity?: number;

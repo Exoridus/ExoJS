@@ -1,3 +1,4 @@
+/** Identifies a recording by id and sample layout. Use an id that changes when the recording is replaced at the same path. */
 export interface BeatMapSource {
   /** Immutable recording identity, preferably a content hash. A path alone does not detect replacement. */
   readonly id: string;
@@ -6,6 +7,7 @@ export interface BeatMapSource {
   readonly channels: number;
 }
 
+/** Locates an event in seconds from recording zero. Its score measures evidence strength from 0 to 1, not probability. */
 export interface BeatMapEvent {
   /** Seconds from recording zero, independent of any AudioContext. */
   readonly time: number;
@@ -13,18 +15,21 @@ export interface BeatMapEvent {
   readonly score: number;
 }
 
+/** Marks a detected, interpolated or authored beat. A downbeat flag identifies a supported or authored bar anchor. */
 export interface BeatMapBeat extends BeatMapEvent {
   readonly origin: 'detected' | 'interpolated' | 'authored';
   /** Only true for a supported or explicitly authored bar anchor. */
   readonly downbeat?: boolean;
 }
 
+/** Records tempo in pulses per minute and scored alternatives. The detected pulse can differ from a quarter note. */
 export interface BeatMapTempoSegment extends BeatMapEvent {
   /** Pulses per minute; a detected pulse is not necessarily a quarter note. */
   readonly bpm: number;
   readonly alternatives: ReadonlyArray<{ readonly bpm: number; readonly score: number }>;
 }
 
+/** Records the pulse cycle and phase for an interval. A null cycle explicitly marks unknown meter. */
 export interface BeatMapMeterSegment extends BeatMapEvent {
   /** Null represents an explicitly unknown interval. */
   readonly cyclePulses: number | null;
@@ -34,6 +39,7 @@ export interface BeatMapMeterSegment extends BeatMapEvent {
   readonly denominator: number | null;
 }
 
+/** Records the algorithm version and settings used to produce a beat map so analyses can be compared. */
 export interface BeatMapAnalysis {
   readonly algorithm: string;
   readonly version: string;

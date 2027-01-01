@@ -12,8 +12,11 @@ import {
   tuple,
 } from './gltfData';
 
+/** Holds decoded accessor components in a typed array whose element type matches the component representation. */
 export type GltfComponentArray = Int8Array | Uint8Array | Int16Array | Uint16Array | Uint32Array | Float32Array;
+/** Numeric glTF component code for an accessor. For example, 5126 denotes floating-point components. */
 export type GltfComponentType = 5120 | 5121 | 5122 | 5123 | 5125 | 5126;
+/** Describes how components form a scalar, vector or matrix in a glTF accessor. */
 export type GltfAccessorType = 'SCALAR' | 'VEC2' | 'VEC3' | 'VEC4' | 'MAT2' | 'MAT3' | 'MAT4';
 
 /** Source layout is retained even when the native vertex format requires repacking. */

@@ -10,7 +10,9 @@ import { AudioRecordingError } from './AudioRecordingError';
 import { PcmCapture, type PcmCaptureBlock } from './PcmCapture';
 import { ReadyGate } from './ReadyGate';
 
+/** Select a voice to record one playback or a bus to capture its mix. */
 export type AudioRecordingSource = Voice | AudioBus;
+/** Tracks a recording from loading through capture. Distinguish cancellation from failure before using a completed recording. */
 export type AudioRecordingState = 'loading' | 'recording' | 'completed' | 'cancelled' | 'failed';
 
 /** Fixed-window graph recording. The input, its effects and its routing remain caller-owned. */

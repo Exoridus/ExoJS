@@ -3,6 +3,7 @@ import { clamp } from '#math/utils';
 
 import type { Voice } from './Playable';
 
+/** Specifies the target volume for a fade and whether playback stops when the fade ends. */
 export interface CrossFadeOptions {
   /** Volume to fade the `to` voice up to. Range [0, 1]. Default 1. */
   toVolume?: number;

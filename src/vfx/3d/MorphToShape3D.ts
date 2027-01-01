@@ -3,6 +3,7 @@ import { Vector3 } from '#math/Vector3';
 import type { ShapeCorrespondence3D } from './ShapeCorrespondence3D';
 import { interpolateSpatialPackedColor, readSpatialNumber, spatialMorphUnitHash, validateSpatialSampleCount } from './spatialSampling';
 
+/** Controls how particles arrive at a target shape, including travel duration, dispersion and delays between particles. */
 export interface MorphToShapeOptions3D {
   /** Seconds per particle in age-driven mode. Default 2. */
   readonly duration?: number;
@@ -16,6 +17,7 @@ export interface MorphToShapeOptions3D {
   /** Interpolate the authored packed source and target colors. Default true. */
   readonly blendColors?: boolean;
 }
+/** Selects the range and stride of the destination buffer and the time or progress to sample for a shape morph. */
 export interface MorphWriteOptions3D {
   readonly count?: number;
   /** Scalar offset and stride in the destination Float32Array; defaults 0 and 3. */

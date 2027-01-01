@@ -20,6 +20,7 @@ export interface NetworkObject<State> {
   readonly state: Readonly<State>;
 }
 
+/** Reports whether an action was accepted, denied, stale, rate limited or submitted after closure. */
 export type NetworkActionResult = 'accepted' | 'denied' | 'stale' | 'limited' | 'closed';
 
 export const validId = (id: unknown): id is number => counter(id) && id > 0;
