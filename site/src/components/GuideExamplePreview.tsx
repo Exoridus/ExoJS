@@ -166,7 +166,7 @@ export const GuideExamplePreview = ({
   }, [passive, requested]);
 
   useEffect(() => {
-    if (!active || source || stage === 'error') {
+    if (!active || source) {
       return;
     }
 
@@ -199,7 +199,7 @@ export const GuideExamplePreview = ({
       });
 
     return () => controller.abort();
-  }, [active, baseUrl, example.path, source, stage]);
+  }, [active, baseUrl, example.path, source]);
 
   useEffect(() => {
     if (!active || stage === 'running') {

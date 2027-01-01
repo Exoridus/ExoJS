@@ -56,14 +56,23 @@ export const replayMove = (blocked: boolean) => {
 
       return position;
     });
-  const read = (phase: string) => ({
-    phase,
-    server: position,
-    local: prediction.current,
-    pending: prediction.pending,
-    replayed: prediction.replayed,
-    correction: prediction.correction,
-  });
+
+  const read = (phase: string) => {
+    const current = prediction.current;
+
+    if (current === undefined) {
+      throw new Error('Expected the initial server snapshot before reading the predicted position.');
+    }
+
+    return {
+      phase,
+      server: position,
+      local: current,
+      pending: prediction.pending,
+      replayed: prediction.replayed,
+      correction: prediction.correction,
+    };
+  };
 
   try {
     if (!server.accept(remote)) {
