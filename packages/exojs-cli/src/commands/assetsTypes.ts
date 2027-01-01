@@ -87,6 +87,8 @@ const BUILT_IN_FORMATS: ReadonlyArray<readonly [module: string, exports: readonl
   ['@codexo/exojs/tiled/formats', ['tileMapImport', 'tileMapXmlImport']],
   ['@codexo/exojs/aseprite/formats', ['asepriteSheetImport', 'asepriteBinaryImport']],
   ['@codexo/exojs/ldtk/formats', ['ldtkMapImport', 'ldtkProjectImport']],
+  ['@codexo/exojs/gltf/formats', ['gltfImport']],
+  ['@codexo/exojs/fbx/formats', ['fbxImport']],
 ];
 
 const isFormat = (value: unknown): value is AssetImportFormat =>
