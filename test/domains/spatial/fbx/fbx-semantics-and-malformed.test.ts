@@ -4,10 +4,10 @@ import { deflateSync } from 'node:zlib';
 import { Loader } from '#assets/Loader';
 import { FbxAssetType } from '#importers/fbx/FbxAssetType';
 import { convertFbxDocument } from '#importers/fbx/fbxConverter';
-import { cookFbx, decodeCookedFbx } from '#importers/fbx/fbxCooked';
+import { cookSpatialFbx, decodeCookedSpatialModel } from '#importers/fbx/fbxCooked';
 import { FbxError } from '#importers/fbx/FbxError';
-import { evaluateFbxLocalTrs } from '#importers/fbx/fbxMath';
-import { COOKED_FBX_MAGIC, parseFbxDocument } from '#importers/fbx/fbxParser';
+import { buildFbxCurveData, evaluateFbxCurve, evaluateFbxLocalTrs } from '#importers/fbx/fbxMath';
+import { COOKED_SPATIAL_MODEL_MAGIC, parseFbxDocument } from '#importers/fbx/fbxParser';
 import { Matrix4 } from '#math/Matrix4';
 import { Vector3 } from '#math/Vector3';
 
@@ -248,7 +248,7 @@ describe('FBX 7.4 transforms, geometry layers, skinning, animation and lifecycle
       },
     ]);
 
-    const cooked = await cookFbx(fbx);
+    const cooked = await cookSpatialFbx(fbx);
     const mesh = cooked.normalized.meshes[0]!;
     expect(mesh.primitives).toHaveLength(2);
     expect(mesh.primitives[0]!.materialIndex).toBe(0);
@@ -262,6 +262,42 @@ describe('FBX 7.4 transforms, geometry layers, skinning, animation and lifecycle
   });
 
   test('evaluates Constant, Linear, and Cubic Hermite animation curves with pivot-coupled translation', async () => {
+    // Directly verify Constant (0x2), Linear (0x4), and Cubic Hermite (0x408) curve evaluation.
+    const constantCurve = buildFbxCurveData(
+      BigInt64Array.from([ktime(0), ktime(1)]),
+      Float64Array.from([2, 10]),
+      Int32Array.from([0x2]),
+      Float64Array.from([0, 0, 0, 0]),
+      Int32Array.from([2]),
+      0,
+      'const',
+    );
+    expect(evaluateFbxCurve(constantCurve, 0.5)).toBe(2);
+    expect(evaluateFbxCurve(constantCurve, 1)).toBe(10);
+
+    const linearCurve = buildFbxCurveData(
+      BigInt64Array.from([ktime(0), ktime(1)]),
+      Float64Array.from([2, 10]),
+      Int32Array.from([0x4]),
+      Float64Array.from([0, 0, 0, 0]),
+      Int32Array.from([2]),
+      0,
+      'lin',
+    );
+    expect(evaluateFbxCurve(linearCurve, 0.5)).toBeCloseTo(6, 6);
+
+    const cubicCurve = buildFbxCurveData(
+      BigInt64Array.from([ktime(0), ktime(1)]),
+      Float64Array.from([0, 1]),
+      Int32Array.from([0x408]),
+      Float64Array.from([0, 0, 0, 0]),
+      Int32Array.from([2]),
+      0,
+      'cubic',
+    );
+    expect(evaluateFbxCurve(cubicCurve, 0.25)).toBeCloseTo(0.15625, 6);
+    expect(evaluateFbxCurve(cubicCurve, 0.5)).toBeCloseTo(0.5, 6);
+
     const fbx = buildFbxBinary([
       ...fbxHeaderNodes({ timeMode: 6 }),
       {
@@ -505,7 +541,7 @@ describe('FBX 7.4 transforms, geometry layers, skinning, animation and lifecycle
       { name: 'Connections', children: [connOO(1n, 0n), connOO(10n, 0n), connOO(2n, 1n), connOO(3n, 2n), connOO(4n, 3n), connOO(10n, 4n)] },
     ]);
 
-    await expectFbxError(() => cookFbx(additiveFbx), 'unsupported', /Additive/);
+    await expectFbxError(() => cookSpatialFbx(additiveFbx), 'unsupported', /Additive/);
   });
 
   test('skips unsafe external texture paths with diagnostic while retaining valid embedded PNGs', async () => {
@@ -545,7 +581,7 @@ describe('FBX 7.4 transforms, geometry layers, skinning, animation and lifecycle
       { name: 'Connections', children: [connOO(3n, 2n)] },
     ]);
 
-    const cooked = await cookFbx(fbx);
+    const cooked = await cookSpatialFbx(fbx);
     expect(cooked.normalized.textures[0]!.relativePath).toBeUndefined();
     expect(cooked.normalized.diagnostics.some(d => d.code === 'external-texture-skipped')).toBe(true);
     expect(cooked.normalized.textures[1]!.embeddedBytes).toEqual(TINY_PNG_BYTES);
@@ -674,10 +710,10 @@ describe('FBX 7.4 malformed-file, version, and resource-limit rejection', () => 
     const cycleDoc = await parseFbxDocument(cycleFbx);
     expect(() => convertFbxDocument(cycleDoc)).toThrow(/cycle/i);
 
-    // Corrupt cooked EXOFBX header/version/span
+    // Corrupt cooked spatial-model header/version/span
     const badCooked = new Uint8Array(24);
-    badCooked.set(COOKED_FBX_MAGIC, 0);
+    badCooked.set(COOKED_SPATIAL_MODEL_MAGIC, 0);
     new DataView(badCooked.buffer).setUint32(8, 99, true); // unsupported version 99
-    expect(() => decodeCookedFbx(badCooked)).toThrow(FbxError);
+    expect(() => decodeCookedSpatialModel(badCooked)).toThrow(FbxError);
   });
 });

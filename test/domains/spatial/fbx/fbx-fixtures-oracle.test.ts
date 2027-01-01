@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 
 import { Loader } from '#assets/Loader';
 import { FbxAssetType } from '#importers/fbx/FbxAssetType';
-import { cookFbx, decodeCookedFbx } from '#importers/fbx/fbxCooked';
+import { cookSpatialFbx, decodeCookedSpatialModel } from '#importers/fbx/fbxCooked';
 import { FbxModel } from '#importers/fbx/FbxModel';
 import { Vector3 } from '#math/Vector3';
 import { Texture } from '#rendering/texture/Texture';
@@ -14,10 +14,12 @@ import { Texture } from '#rendering/texture/Texture';
 const fixtureDir = resolve(process.cwd(), 'test/domains/spatial/fbx/fixtures');
 
 interface FixtureManifest {
-  readonly sourceRepository: string;
-  readonly commit: string;
-  readonly license: string;
-  readonly files: Readonly<Record<string, { readonly sha256: string; readonly bytes: number }>>;
+  readonly sources: Readonly<
+    Record<string, { readonly repository: string; readonly commit: string; readonly license: string; readonly licenseFile: string }>
+  >;
+  readonly files: Readonly<
+    Record<string, { readonly source: string; readonly nativeVersion: number; readonly sha256: string; readonly bytes: number }>
+  >;
 }
 
 interface OracleEntry {
@@ -75,11 +77,13 @@ const stubTextureDecode = (): (() => void) => {
 
 describe('FBX 7.4 real DCC fixtures vs independent ufbx oracle', () => {
   test('fixture files match their pinned SHA-256 provenance manifest', () => {
-    expect(fixtureNames.length).toBeGreaterThanOrEqual(10);
+    expect(fixtureNames.length).toBeGreaterThanOrEqual(15);
 
     for (const file of fixtureNames) {
       const bytes = readFileSync(resolve(fixtureDir, file));
       const expected = manifest.files[file]!;
+      expect(expected.nativeVersion).toBe(7400);
+      expect(manifest.sources[expected.source]).toBeDefined();
       expect(bytes.byteLength).toBe(expected.bytes);
       expect(createHash('sha256').update(bytes).digest('hex')).toBe(expected.sha256);
     }
@@ -98,15 +102,15 @@ describe('FBX 7.4 real DCC fixtures vs independent ufbx oracle', () => {
       expect(directModel.metadata.version).toBe(7400);
       expect(directModel.metadata.sourceFormat).toBe(oracle.ascii ? 'ascii' : 'binary');
 
-      // 2. Offline cook -> decode -> runtime load from cooked EXOFBX bytes
-      const cooked = await cookFbx(raw);
-      expect(cooked.format).toBe('exofbx');
+      // 2. Offline cook -> decode -> runtime load from internal cooked spatial-model bytes
+      const cooked = await cookSpatialFbx(raw);
+      expect(cooked.format).toBe('spatial-model');
       expect(cooked.type).toBe('spatial-fbx');
       // Deterministic cooking: two cooks produce identical bytes.
-      const cookedAgain = await cookFbx(raw);
+      const cookedAgain = await cookSpatialFbx(raw);
       expect(cookedAgain.bytes).toEqual(cooked.bytes);
 
-      const decodedNormalized = decodeCookedFbx(cooked.bytes);
+      const decodedNormalized = decodeCookedSpatialModel(cooked.bytes);
       expect(decodedNormalized.metadata.triangleCount).toBe(directModel.metadata.triangleCount);
 
       const cookedModel = await loader.load({ type: FbxAssetType, source: cooked.bytes.slice().buffer });
@@ -267,8 +271,8 @@ describe('FBX 7.4 real DCC fixtures vs independent ufbx oracle', () => {
   });
 
   test('binary and ASCII Maya 7.4 cube twins produce equivalent normalized geometry and transforms', async () => {
-    const binCooked = await cookFbx(readFileSync(resolve(fixtureDir, 'maya_cube_7400_binary.fbx')));
-    const asciiCooked = await cookFbx(readFileSync(resolve(fixtureDir, 'maya_cube_7400_ascii.fbx')));
+    const binCooked = await cookSpatialFbx(readFileSync(resolve(fixtureDir, 'maya_cube_7400_binary.fbx')));
+    const asciiCooked = await cookSpatialFbx(readFileSync(resolve(fixtureDir, 'maya_cube_7400_ascii.fbx')));
 
     expect(binCooked.normalized.metadata.triangleCount).toBe(asciiCooked.normalized.metadata.triangleCount);
     expect(binCooked.normalized.metadata.vertexCount).toBe(asciiCooked.normalized.metadata.vertexCount);
@@ -278,18 +282,22 @@ describe('FBX 7.4 real DCC fixtures vs independent ufbx oracle', () => {
     expect(binCooked.normalized.meshes[0]!.primitives[0]!.vertices).toEqual(asciiCooked.normalized.meshes[0]!.primitives[0]!.vertices);
   });
 
-  test('live local ufbx oracle agrees with pinned snapshot when compiled oracle binary is present', () => {
-    const oracleBin = resolve(process.cwd(), '.workspace/ufbx-oracle/oracle');
+  const oracleBin = resolve(process.cwd(), '.workspace/ufbx-oracle/oracle');
+  const requireOracle = process.env['EXO_REQUIRE_UFBX_ORACLE'] === '1';
 
-    if (!existsSync(oracleBin)) {
-      return;
-    }
+  test.skipIf(!requireOracle && !existsSync(oracleBin))(
+    'live local ufbx oracle agrees with pinned snapshot (set EXO_REQUIRE_UFBX_ORACLE=1 to require)',
+    () => {
+      if (!existsSync(oracleBin)) {
+        throw new Error(`EXO_REQUIRE_UFBX_ORACLE=1 is set, but compiled oracle binary was not found at ${oracleBin}.`);
+      }
 
-    const live = JSON.parse(
-      execFileSync(oracleBin, [resolve(fixtureDir, 'blender_340_z_up_7400_binary.fbx'), '--convert-axes']).toString(),
-    ) as OracleEntry;
-    const pinned = oracleReference['blender_340_z_up_7400_binary.fbx']!;
-    expect(live.version).toBe(pinned.version);
-    expect(live.meshes[0]!.num_triangles).toBe(pinned.meshes[0]!.num_triangles);
-  });
+      const live = JSON.parse(
+        execFileSync(oracleBin, [resolve(fixtureDir, 'blender_340_z_up_7400_binary.fbx'), '--convert-axes']).toString(),
+      ) as OracleEntry;
+      const pinned = oracleReference['blender_340_z_up_7400_binary.fbx']!;
+      expect(live.version).toBe(pinned.version);
+      expect(live.meshes[0]!.num_triangles).toBe(pinned.meshes[0]!.num_triangles);
+    },
+  );
 });

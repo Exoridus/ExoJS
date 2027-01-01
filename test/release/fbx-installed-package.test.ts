@@ -18,9 +18,6 @@ import {
   parseFbxDocument,
   parseFbxStructure,
   convertFbxDocument,
-  cookFbx,
-  encodeCookedFbx,
-  decodeCookedFbx,
   createFbxAssetProcessor,
 } from '@codexo/exojs/fbx/formats';
 
@@ -48,9 +45,6 @@ void [
   parseFbxDocument,
   parseFbxStructure,
   convertFbxDocument,
-  cookFbx,
-  encodeCookedFbx,
-  decodeCookedFbx,
   createFbxAssetProcessor,
 ];
 `;
@@ -92,15 +86,19 @@ import { readFileSync } from 'node:fs';
 import { Loader } from '@codexo/exojs/assets';
 import { Node3D } from '@codexo/exojs/rendering/3d';
 import { FbxAssetType, FbxModel } from '@codexo/exojs/fbx';
-import { cookFbx, createFbxAssetProcessor, fbxImport } from '@codexo/exojs/fbx/formats';
+import { createFbxAssetProcessor, fbxImport } from '@codexo/exojs/fbx/formats';
 
 assert.equal(fbxImport.id, 'spatial-fbx');
 const processor = createFbxAssetProcessor();
 assert.equal(processor.id, 'fbx');
 
 const raw = readFileSync(${JSON.stringify(fixturePath)});
-const cooked = await cookFbx(raw);
-assert.equal(cooked.format, 'exofbx');
+const cooked = await processor.process({
+  key: 'models/sausage.fbx',
+  options: {},
+  read: async () => new Uint8Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)),
+});
+assert.equal(cooked.format, 'spatial-model');
 assert.equal(cooked.analysis.cooked.triangles, 576);
 
 const loader = new Loader();

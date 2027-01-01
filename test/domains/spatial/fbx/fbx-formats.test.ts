@@ -71,7 +71,7 @@ describe('native FBX 7.4 typed import analyzer and cooking foundation', () => {
         { name: 'nodes', type: { literals: ['pCube1'] } },
         { name: 'meshes', type: { literals: [] } },
         { name: 'materials', type: { literals: ['lambert1'] } },
-        { name: 'animations', type: { literals: ['Take 001'] } },
+        { name: 'animations', type: { literals: [] } },
       ],
     });
   });
@@ -120,8 +120,8 @@ describe('native FBX 7.4 typed import analyzer and cooking foundation', () => {
   test('standalone createFbxAssetProcessor validates options and produces deterministic identity', () => {
     const processor = createFbxAssetProcessor();
     expect(processor.id).toBe('fbx');
-    expect(processor.identity()).toBe('exojs-fbx@7400;cooked@1;rate=auto');
-    expect(processor.identity({ animationSampleRate: 60 })).toBe('exojs-fbx@7400;cooked@1;rate=60');
+    expect(processor.identity()).toBe('exojs-fbx@7400;spatial-model@2;rate=auto');
+    expect(processor.identity({ animationSampleRate: 60 })).toBe('exojs-fbx@7400;spatial-model@2;rate=60');
     expect(() => processor.identity({ animationSampleRate: 0 })).toThrow(TypeError);
     expect(() => processor.identity({ unknown: true })).toThrow(TypeError);
   });

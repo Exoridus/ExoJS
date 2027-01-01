@@ -14,7 +14,7 @@ import { FbxAssetProcessor } from '../../packages/exojs-build/src/FbxAssetProces
 
 const fixtureDir = resolve(process.cwd(), 'test/domains/spatial/fbx/fixtures');
 
-test('cooks Blender 7.4 rigged FBX and Maya ASCII 7.4 into ExoPack and loads mounted exofbx with zero loose fetches', async () => {
+test('cooks Blender 7.4 rigged FBX and Maya ASCII 7.4 into ExoPack and loads mounted spatial-model with zero loose fetches', async () => {
   const projectRoot = mkdtempSync(join(tmpdir(), 'fbx-pack-'));
   const pipeline = new AssetPipeline(
     {
@@ -57,8 +57,8 @@ test('cooks Blender 7.4 rigged FBX and Maya ASCII 7.4 into ExoPack and loads mou
     pack = new AssetPack(readFileSync(first.packs[0]!.path));
     await loader.mount(pack);
 
-    expect(pack.entry('models/sausage.fbx')).toMatchObject({ format: 'exofbx', type: 'spatial-fbx' });
-    expect(pack.entry('models/cube.fbx')).toMatchObject({ format: 'exofbx', type: 'spatial-fbx' });
+    expect(pack.entry('models/sausage.fbx')).toMatchObject({ format: 'spatial-model', type: 'spatial-fbx' });
+    expect(pack.entry('models/cube.fbx')).toMatchObject({ format: 'spatial-model', type: 'spatial-fbx' });
 
     // Load cooked model from mounted ExoPack and compare pose/animation against direct raw FBX load!
     const cookedModel = await loader.load({ type: FbxAssetType, source: 'models/sausage.fbx' });

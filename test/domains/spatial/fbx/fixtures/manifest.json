@@ -1,47 +1,110 @@
 {
-  "sourceRepository": "https://github.com/ufbx/ufbx",
-  "commit": "29903ab594e6c569e41ec1bf683aff23a5356116",
-  "license": "MIT OR Unlicense",
+  "sources": {
+    "ufbx": {
+      "repository": "https://github.com/ufbx/ufbx",
+      "commit": "29903ab594e6c569e41ec1bf683aff23a5356116",
+      "license": "MIT OR Unlicense",
+      "licenseFile": "LICENSE-ufbx.txt",
+      "note": "Repository-level dual license (MIT OR Unlicense); data/ carries no separate per-file license file."
+    },
+    "assimp": {
+      "repository": "https://github.com/assimp/assimp",
+      "commit": "e25729f2a0d3ba1678c01493c32ec0a22de460f1",
+      "license": "BSD-3-Clause",
+      "licenseFile": "LICENSE-assimp.txt",
+      "note": "Explicitly BSD-licensed directory test/models/FBX (separate from test/models-nonbsd/FBX)."
+    }
+  },
   "files": {
+    "assimp_animation_with_skeleton_7400_binary.fbx": {
+      "source": "assimp",
+      "nativeVersion": 7400,
+      "sha256": "eb4d07ccc536aff6c7f8c1ecae82c171719b32115d4d4c30ed0be32eb7ab89e3",
+      "bytes": 195420
+    },
+    "assimp_max_box_7400_binary.fbx": {
+      "source": "assimp",
+      "nativeVersion": 7400,
+      "sha256": "ad2d79fe89d4d646bc7930dc952eb28e69976a321b387bf7851ecd3f37e667f8",
+      "bytes": 17200
+    },
+    "assimp_maya_phong_cube_7400_binary.fbx": {
+      "source": "assimp",
+      "nativeVersion": 7400,
+      "sha256": "49bb59603b077c726ced3c3250b8ea88caf447442ec4c371288987ab3dc4a0ca",
+      "bytes": 17084
+    },
+    "blender340_tangent_sign_7400_binary.fbx": {
+      "source": "ufbx",
+      "nativeVersion": 7400,
+      "sha256": "a2d5a27baf44f2f449146f9fbad6cb6c644600cd7006261279a4985209dc6283",
+      "bytes": 21020
+    },
     "blender_279_sausage_7400_binary.fbx": {
+      "source": "ufbx",
+      "nativeVersion": 7400,
       "sha256": "d30acc615d59a2dc6c68ba6794849cd9d968b1beb883799c66c88a90525a9287",
       "bytes": 101980
     },
     "blender_282_suzanne_and_transform_7400_binary.fbx": {
+      "source": "ufbx",
+      "nativeVersion": 7400,
       "sha256": "5ffcc857b2c4ca3a2e183eac5937838cb76c2c9e2b52255f12a92bf994a88521",
       "bytes": 55020
     },
     "blender_293_embedded_textures_7400_binary.fbx": {
+      "source": "ufbx",
+      "nativeVersion": 7400,
       "sha256": "0747b141c0ea4467574719bbebe855ef2a0f25c9bf51792439a6bf1d2f380944",
       "bytes": 33212
     },
     "blender_293_half_skinned_7400_binary.fbx": {
+      "source": "ufbx",
+      "nativeVersion": 7400,
       "sha256": "537700c737063bc9e96d3bb34dc7c7400f6327d7036fb24193e0028364337140",
       "bytes": 15740
     },
     "blender_293_material_mapping_7400_binary.fbx": {
+      "source": "ufbx",
+      "nativeVersion": 7400,
       "sha256": "abc8f2e7cb2febbb3b7ef254d0ffe70cfddba273a0ca869ece5a6afab84a95ed",
       "bytes": 15036
     },
     "blender_300_ngon_e_7400_binary.fbx": {
+      "source": "ufbx",
+      "nativeVersion": 7400,
       "sha256": "e29ebc05bf014ebf3e30e07ffa90f48909d7f8949e2e056134e4d690c24d4533",
       "bytes": 11452
     },
     "blender_340_mirrored_normals_7400_binary.fbx": {
+      "source": "ufbx",
+      "nativeVersion": 7400,
       "sha256": "21215a9fc93ed966d5d10dc2c1b5af01cc9630930e5be872651ce3f070fca03d",
       "bytes": 37468
     },
     "blender_340_z_up_7400_binary.fbx": {
+      "source": "ufbx",
+      "nativeVersion": 7400,
       "sha256": "6573c345bcf70dad2f5d7b4a2cc3b64123da93e5dea938c2223607f661ddaf34",
       "bytes": 28860
     },
     "maya_cube_7400_ascii.fbx": {
+      "source": "ufbx",
+      "nativeVersion": 7400,
       "sha256": "718cb857b85c9e97a57e2eba72d519e230a05cdc29bfa1efe6764d4643720243",
       "bytes": 13640
     },
     "maya_cube_7400_binary.fbx": {
+      "source": "ufbx",
+      "nativeVersion": 7400,
       "sha256": "4c827bcdfd01807dbe55e14ab074dad9d8b23e41a3f400904c60ef70d32b9f23",
       "bytes": 20144
+    },
+    "maya_human_ik_7400_binary.fbx": {
+      "source": "ufbx",
+      "nativeVersion": 7400,
+      "sha256": "994867fa26b36ca135fe2c52fe550caae831456e73e08129ecb663f5d7a896fa",
+      "bytes": 406960
     }
   }
 }
