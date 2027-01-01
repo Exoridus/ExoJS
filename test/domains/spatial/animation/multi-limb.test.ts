@@ -242,4 +242,31 @@ describe('shared pelvis IK', () => {
     expect(other.end.rotation.clone()).toEqual(new Quaternion());
     expect(other.middle.rotation.clone()).toEqual(new Quaternion());
   });
+
+  it('accepts a binding supplied through class accessors', () => {
+    const pelvis = new Node3D();
+    const g = leg(pelvis, 0);
+
+    class Goal implements LimbGoal3D {
+      public get root() {
+        return g.root;
+      }
+
+      public get middle() {
+        return g.middle;
+      }
+
+      public get end() {
+        return g.end;
+      }
+
+      public get target() {
+        return g.target;
+      }
+    }
+
+    const solver = new MultiLimbIk3D(pelvis, [new Goal()], { maxShift: 0.4 });
+    solver.apply(0);
+    expect(solver.residual).toBeLessThan(1e-8);
+  });
 });

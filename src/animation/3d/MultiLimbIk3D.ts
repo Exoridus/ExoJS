@@ -18,7 +18,7 @@ export interface LimbGoal3D extends Omit<LimbContact3D, 'endRotation' | 'weight'
 }
 
 export interface MultiLimbIkOptions3D {
-  /** Maximum visual pelvis displacement from the sampled pose in world units. Zero fixes the pelvis. */
+  /** Maximum solver displacement in world units before stack inertia. Zero fixes the pelvis. */
   readonly maxShift: number;
   /** Maximum simultaneous projections per sample, from 1 to 64. Defaults to 12. */
   readonly iterations?: number;
@@ -46,14 +46,18 @@ class Limb {
   public high = 0;
 
   public constructor(goal: LimbGoal3D) {
-    const { root, middle, end, target, pole, minBend = 0, maxBend = Math.PI } = goal;
+    const { root, middle, end, target, pole, worldRotation, minBend = 0, maxBend = Math.PI } = goal;
 
     if (!(minBend >= 0 && minBend <= maxBend && maxBend <= Math.PI)) {
       throw new RangeError('Invalid IK bend range.');
     }
 
     this.goal = {
-      ...goal,
+      root,
+      middle,
+      end,
+      target,
+      ...(worldRotation && { worldRotation }),
       get weight() {
         return goal.weight ?? 1;
       },
@@ -120,7 +124,9 @@ export class MultiLimbIk3D implements PoseModifier3D {
     this.tolerance = tolerance;
     this.limbs = goals.map(goal => new Limb(goal));
 
-    for (const { root, middle, end } of goals) {
+    for (const {
+      goal: { root, middle, end },
+    } of this.limbs) {
       this.owned.add(root).add(middle).add(end);
     }
 
@@ -130,7 +136,7 @@ export class MultiLimbIk3D implements PoseModifier3D {
 
     this.joints = Object.freeze([pelvis, ...this.owned]);
 
-    for (const goal of goals) {
+    for (const { goal } of this.limbs) {
       this.checkBranch(goal);
     }
   }
