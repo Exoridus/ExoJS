@@ -1,6 +1,6 @@
 import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 
-import { parseApiNavigation } from '../lib/api-navigation';
+import { findApiTarget, parseApiNavigation } from '../lib/api-navigation';
 import { searchExamples } from '../lib/example-search';
 import { hasVisibleModal, isGlobalSearchShortcut } from '../lib/search-shortcuts';
 import { versionRouteBase, type VersionSearchScope } from '../lib/version-content';
@@ -109,10 +109,9 @@ const exactApiHit = async (base: string, query: string): Promise<SearchHit | nul
     return null;
   }
 
-  const normalized = query.toLowerCase();
-  const match = items.find(item => item.title === query) ?? items.find(item => item.title.toLowerCase() === normalized);
+  const match = findApiTarget(items, query);
 
-  return match ? { href: `${base}api/${match.id}/`, title: match.title, excerpt: '', group: 'API' } : null;
+  return match ? { href: `${base}api/${match.path}`, title: match.title, excerpt: '', group: 'API' } : null;
 };
 
 type SearchStatus = 'idle' | 'searching' | 'done' | 'partial' | 'unavailable';

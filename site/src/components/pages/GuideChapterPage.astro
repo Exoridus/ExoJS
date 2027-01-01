@@ -100,7 +100,7 @@ const relatedApi = chapterMeta.apiLinks.map(slug => {
 <DocsLayout title={`${chapterTitle} | ExoJS Guide`} description={entry.data.description} variant="guide">
   <GuideSidebar slot="sidebar" titleOf={titleByPath} />
   <aside slot="rail" class="toc" aria-label="On this page">
-    <h6>On this page</h6>
+    <h2>On this page</h2>
     {tocItems.length > 0 && (
       <ul data-guide-toc>
         {tocItems.map((item: TocHeading) => (
@@ -113,7 +113,7 @@ const relatedApi = chapterMeta.apiLinks.map(slug => {
       </ul>
     )}
     <div class="toc__resources">
-      <h6>Open in</h6>
+      <h2>Open in</h2>
       <ul>
         {primaryExample && (
           <li>

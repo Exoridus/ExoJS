@@ -35,7 +35,7 @@ const titleOf = (path: string): string => {
 <DocsLayout title={`${project.title} | ExoJS Guide`} description={project.intro} variant="guide">
   <GuideSidebar slot="sidebar" titleOf={titleOf} />
   <aside class="toc" slot="rail" aria-label="On this page">
-    <h6>Project tasks</h6>
+    <h2>Project tasks</h2>
     <ul data-guide-toc>
       {project.tasks.map(task => (
         <li>

@@ -20,10 +20,10 @@ const base = import.meta.env.BASE_URL;
 ---
 
 <Layout title={`${title} - ExoJS`} description={description} fillViewport>
-  <section class="tool" aria-label={title}>
+  <section class="tool" data-tool={tool} aria-label={title}>
     <nav aria-label="Playground tools">
       <a href={`${base}playground/`}>Playground</a>
-      <strong>{title}</strong>
+      <h1>{title}</h1>
       {backendPicker && (
         <label class="tool-backend">
           <span class="tool-backend__label">Backend</span>
@@ -155,8 +155,11 @@ const base = import.meta.env.BASE_URL;
     font-size: var(--text-sm);
   }
 
-  nav strong {
-    margin-right: auto;
+  nav h1 {
+    margin: 0 auto 0 0;
+    font: inherit;
+    font-weight: 700;
+    letter-spacing: normal;
   }
 
   .tool-backend {
@@ -197,9 +200,50 @@ const base = import.meta.env.BASE_URL;
   iframe {
     display: block;
     width: 100%;
-    min-width: 960px;
     height: 100%;
     border: 0;
+  }
+
+  .tool[data-tool='widget-lab'] iframe {
+    min-width: 960px;
+  }
+
+  /* Keep the site controls and the canvas in view on short landscape screens. */
+  @media (height <= 550px) and (width >= 761px) {
+    .tool[data-tool='asset-browser'] nav {
+      padding-block: 0;
+    }
+
+    :global(.app-shell:has(.tool[data-tool='asset-browser']) [data-app-header] > header) {
+      height: 44px;
+    }
+
+    :global(.app-shell:has(.tool[data-tool='asset-browser']) .version-notice[data-next]) {
+      position: relative;
+      align-self: flex-start;
+      height: 35px;
+      margin-bottom: -35px;
+      padding: 0 var(--s-3);
+      font-size: var(--text-xs);
+    }
+
+    :global(.app-shell:has(.tool[data-tool='asset-browser']) .version-notice[data-next] span) {
+      display: none;
+    }
+
+    :global(.app-shell:has(.version-notice[data-next])) .tool[data-tool='asset-browser'] nav {
+      padding-inline-start: 280px;
+      font-size: var(--text-xs);
+      gap: var(--s-2);
+    }
+  }
+
+  @media (width <= 420px) {
+    .tool[data-tool='asset-browser'] nav {
+      gap: var(--s-1);
+      padding-inline: var(--s-2);
+      font-size: var(--text-xs);
+    }
   }
 
   @media (width <= 760px) {

@@ -331,7 +331,7 @@ h4 :where(code) {
 // Page components in src/components/pages/ keep only their page-specific
 // overrides (widths, spacing, extra states).
 
-.toc h6 {
+.toc h2 {
   margin: 0;
   font-family: var(--f-mono);
   font-size: 11px;
