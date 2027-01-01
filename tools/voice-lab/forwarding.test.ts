@@ -15,6 +15,9 @@ class Socket extends EventEmitter {
   close() {
     this.readyState = 2;
   }
+  terminate() {
+    this.finish();
+  }
   finish() {
     this.readyState = 3;
     this.emit('close');
@@ -58,4 +61,21 @@ test('late close after readmission cannot orphan replacement transports', async 
   assert.equal(closed.length, 4);
   assert.equal(voice.peers.size, 0);
   replacement.finish();
+});
+
+test('pending signaling counts against admission and oversized frames release that slot', () => {
+  const voice = new Forwarding({} as rtc.Router, new World(), undefined, { maxSockets: 1 });
+  const first = new Socket(),
+    second = new Socket(),
+    third = new Socket();
+  voice.attach(first as unknown as WebSocket);
+  voice.attach(second as unknown as WebSocket);
+  assert.equal(second.readyState, 3);
+  first.emit('message', Buffer.alloc(16385), false);
+  assert.equal(first.readyState, 3);
+  voice.attach(third as unknown as WebSocket);
+  assert.equal(third.readyState, 1);
+  voice.close();
+  assert.equal(third.readyState, 3);
+  assert.equal(voice.peers.size, 0);
 });

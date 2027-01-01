@@ -22,6 +22,10 @@ test('a closing socket retains its listener slot until the peer completes the cl
   }
 
   const connect = () => new WebSocket(`ws://127.0.0.1:${address.port}/session`, { origin });
+  // The client's close event can precede the listener releasing its slot.
+  const released = new Promise<void>(resolve => {
+    http.once('upgrade', (_request, socket) => socket.once('close', () => resolve()));
+  });
   const first = connect();
 
   try {
@@ -32,6 +36,8 @@ test('a closing socket retains its listener slot until the peer completes the cl
     await expect(once(connect(), 'open')).rejects.toThrow('Unexpected server response: 401');
     first.resume();
     await once(first, 'close');
+    await released;
+    await setImmediate();
     const next = connect();
     await once(next, 'open');
     next.terminate();

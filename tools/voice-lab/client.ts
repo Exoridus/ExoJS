@@ -1,5 +1,7 @@
 import { connect, SessionClient } from '@codexo/exojs-server/client';
-import { schema } from './session.ts';
+import type { Resume } from '@codexo/exojs-server';
+import { routes, sail, type Mission } from './mission.ts';
+import { schema, type Fleet, type Target, type Update } from './session.ts';
 import { AudioInput, AudioSystem, getAudioContext } from '@codexo/exojs/audio';
 import { Time } from '@codexo/exojs';
 import { VoiceSession } from './VoiceSession.ts';
@@ -9,11 +11,11 @@ import type { Point } from './relevance.ts';
 
 const button = (id: string) => document.querySelector<HTMLButtonElement>('#' + id)!;
 const device = document.querySelector<HTMLSelectElement>('#device')!;
-const mixer = new AudioSystem();
-const url = 'ws://' + location.host;
+let mixer: AudioSystem | undefined;
+const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
 const token = location.hash.slice(1);
-history.replaceState(null, '', '/');
-let game: SessionClient<null, null, string[]> | undefined;
+history.replaceState(null, '', '/' + location.search);
+let game: SessionClient<null, Update, string[]> | undefined;
 let pilots: Pilot[] = [];
 let me = '';
 let sequence = 0;
@@ -48,7 +50,7 @@ function session(key: string) {
           send('ticket', key, id);
         }),
     },
-    mixer,
+    mixer!,
   );
 }
 
@@ -81,17 +83,133 @@ class Noise extends AudioInput {
   }
 }
 
+const query = new URLSearchParams(location.search);
+const config: { hash?: number[]; voice: boolean; lab: boolean } = await fetch('/config').then(r => r.json());
+const impairment = (key: string, max: number) => Math.max(0, Math.min(max, Number(query.get(key)) || 0));
+const loss = impairment('loss', 90),
+  lag = impairment('lag', 500),
+  jitter = impairment('jitter', 250);
+let mission: Mission | undefined;
+let resume: Resume | undefined;
+let predicted: Point | undefined;
+let target: Target | undefined;
+let lastTick = -1,
+  received = 0,
+  dropped = 0,
+  rtt = 0,
+  attempts = 0,
+  lastFrame = 0,
+  ack = 0;
+let retry: number | undefined;
+const lifetime = new AbortController();
+const details = document.querySelector('details')!;
+details.open = config.lab;
+button('network').onclick = () => {
+  details.open = !details.open;
+};
+const display = (id: string, text: string) => {
+  button(id).textContent = text;
+};
+if (!config.voice) button('join').hidden = true;
+display(
+  'simulation',
+  lag || jitter || loss ? 'Simulated snapshots · ' + lag + ' ms ± ' + jitter + ' · ' + loss + '% loss' : 'Live snapshots',
+);
+function reconcile(update: Fleet, tick: number) {
+  if (tick <= lastTick) return;
+  lastTick = tick;
+  pilots = update.pilots;
+  mission = update.mission;
+  ack = update.ack;
+  const local = pilots.find(p => p.key === me);
+  if (!local) return;
+  // One replaceable destination is the complete pending movement history.
+  const steps = Math.min(12, (lag + rtt / 2) / 50);
+  predicted = target ? sail(local, target, steps) : local;
+  if (target && ack === target.seq && Math.hypot(target.x - local.x, target.y - local.y) < 0.2) target = undefined;
+  const lead = mission.lead === me;
+  const done = mission.stage === routes.length;
+  document.body.dataset.stage = String(mission.stage);
+  document.body.dataset.role = lead ? 'lead' : 'wing';
+  document.body.dataset.position = Math.round(local.x) + ',' + Math.round(local.y);
+  display('identity', local.name + ' / ' + (lead ? 'Lead' : 'Wing') + ' / ' + local.team);
+  display('objective', done ? 'Passage open' : config.lab ? 'Proximity radio' : 'Signal ' + (mission.stage + 1) + ' / 3');
+  display(
+    'task',
+    config.lab
+      ? 'Steer between the buoys'
+      : done
+        ? 'All three relays restored'
+        : (lead ? 'Take the gold ring' : 'Take the blue ring') +
+          ' · ' +
+          (pilots.length < 2
+            ? 'Waiting for crew'
+            : mission.hold
+              ? 'Hold ' + Math.ceil((40 - mission.hold) / 20) + ' s'
+              : 'Hold both for 2 s'),
+  );
+  button('restart').hidden = !done || !lead;
+  button('progress').style.width = mission.hold * 2.5 + '%';
+}
+
 async function joinGame() {
-  const wire = await connect({ webSocket: url + '/world' });
-  game = await SessionClient.join(wire, schema, { session: 'inlet', credential: token });
-  game.onClose = disconnected;
-  me = game.view[0]!;
-  main = session(me);
+  const signal = lifetime.signal;
+  const wire = await connect({
+    webSocket: url + '/world',
+    signal,
+    ...(config.hash && !query.has('ws')
+      ? {
+          webTransport: 'https://' + (query.has('fallback') ? '127.0.0.1:18991' : location.host) + '/world',
+          hashes: [{ algorithm: 'sha-256', value: Uint8Array.from(config.hash) }],
+          timeoutMs: 1800,
+          fallback: () => {
+            document.body.dataset.fallback = 'true';
+          },
+        }
+      : {}),
+  });
+  const client = await SessionClient.join(wire, schema, { session: 'inlet', credential: token, signal, ...(resume ? { resume } : {}) });
+  game = client;
+  lastFrame = performance.now();
+  client.onClose = disconnected;
+  client.onSnapshot = (update, tick) => {
+    if (!('pilots' in update)) return;
+    lastFrame = performance.now();
+    received++;
+    if (Math.random() * 100 < loss) {
+      dropped++;
+      return;
+    }
+    const delay = Math.max(0, lag + jitter * (Math.random() * 2 - 1));
+    if (delay)
+      window.setTimeout(() => {
+        if (client === game) reconcile(update, tick);
+      }, delay);
+    else reconcile(update, tick);
+  };
+  me = client.view[0]!;
+  resume = client.resume;
+
   connected = true;
-  for (const key of game.view.slice(1)) stations.push(session(key));
+  attempts = 0;
+  document.body.dataset.profile = client.profile;
+  document.body.dataset.resumed = String(client.resumed);
+
+  display('network', client.profile === 'h3' ? 'WebTransport' : 'WebSocket');
+  send('echo', performance.now());
 }
 void joinGame().catch(disconnected);
-setInterval(() => game?.ping(), 5000);
+setInterval(() => {
+  if (!game) return;
+  if (performance.now() - lastFrame > 6000) {
+    game.close();
+    return;
+  }
+  game.ping();
+  send('echo', performance.now());
+  display('network', (game.profile === 'h3' ? 'WebTransport' : 'WebSocket') + ' · ' + Math.round(rtt) + ' ms');
+  display('diagnostics', received + ' snapshots · ' + dropped + ' simulated drops · ' + game.connection.bufferedBytes + ' B queued');
+}, 1000);
 function leave() {
   main?.leave();
   for (const s of stations) s.leave();
@@ -100,16 +218,33 @@ function disconnected() {
   game = undefined;
   for (const resolve of requests.values()) resolve(null);
   leave();
+  stations.length = 0;
+  main = undefined;
   connected = false;
+  predicted = target = moving = mission = undefined;
+  lastTick = -1;
+  ack = 0;
   pilots = [];
-  button('hint').textContent = 'Open an unused private pilot link from the local server. Links expire after 30 minutes.';
+  delete document.body.dataset.profile;
+  clearTimeout(retry);
+  if (lifetime.signal.aborted) return;
+  if (resume && attempts < 6) {
+    display('network', 'Reconnecting');
+    retry = window.setTimeout(() => void joinGame().catch(disconnected), Math.min(2500, 250 * 2 ** attempts++) + Math.random() * 150);
+  } else {
+    display('network', 'Offline');
+    display('task', 'Use an unused private pilot link');
+  }
 }
+button('restart').onclick = () => send('restart', null);
+button('reconnect').onclick = () => game?.close();
 window.addEventListener('pagehide', () => {
+  lifetime.abort();
+  clearTimeout(retry);
   leave();
   game?.close();
-  mixer.destroy();
+  mixer?.destroy();
 });
-
 async function listDevices() {
   try {
     const selected = device.value;
@@ -124,11 +259,17 @@ async function listDevices() {
   }
 }
 button('join').onclick = () => {
-  if (!main || !connected) return;
+  if (!game || !connected || !config.voice) return;
+  if (!main) {
+    mixer ??= new AudioSystem();
+    main = session(me);
+    for (const key of game.view.slice(1)) stations.push(session(key));
+  }
   if (main.state !== 'offline' && main.state !== 'denied') {
     leave();
     return;
   }
+  details.open = true;
   void getAudioContext().resume();
   void main.join();
   for (const s of stations) void s.join();
@@ -205,12 +346,14 @@ setInterval(() => {
   while (game?.connection.queued) {
     const msg = JSON.parse(game.connection.receive()!.text);
     if (msg.op === 'ticket') requests.get(msg.request)?.(msg.ticket);
-    if (msg.op === 'frame') pilots = msg.pilots;
+    if (msg.op === 'echo') rtt = performance.now() - msg.data;
+    if (msg.op === 'stage' && msg.stage > 0) button('objective').animate([{ opacity: 0.1 }, { opacity: 1 }], 650);
   }
-  if (moving) {
-    send('move', moving);
-    moving = undefined;
+  if (moving && game) {
+    target = { x: Math.min(940, Math.max(60, moving.x)), y: Math.min(445, Math.max(80, moving.y)), seq: ++sequence };
   }
+  moving = undefined;
+  if (target && ack < target.seq) game?.sample(target);
   for (const [i, s] of stations.entries()) {
     if (s.state === 'online' && s.capture === 'Mic off') {
       void s.testSignal(() => new Noise(i + 1)).then(() => s.configure({ open: true }));
@@ -245,7 +388,7 @@ setInterval(() => {
                   : 'Mic live'
                 : main!.capture;
   button('status').dataset.live = String(!!main?.transmitting);
-  if (p) button('identity').textContent = p.name + ' / ' + p.team + ' crew';
+
   const n = main?.link?.tracks.size ?? 0;
   button('meter').textContent = n && !main?.link?.receiving ? 'ICE pending' : n + (n === 1 ? ' feed' : ' feeds');
   button('meter').dataset.level = String(Math.max(0, ...pilots.map(p => main?.link?.level(p.key) ?? 0)));
@@ -265,14 +408,25 @@ setInterval(() => {
   toggle('mute', !!main?.muted);
   toggle('deaf', !!main?.deaf);
   toggle('signal', main?.source === 'test');
-  if (p) {
+  if (p && mixer) {
     mixer.listener.position.set(p.x, p.y);
     for (const other of pilots) main?.link?.place(other.key, other);
     mixer.preFrame(Time.seconds(0.05));
   }
 }, 50);
+let rendered = performance.now();
 function render() {
-  paint(pilots, me, key => (key === me ? (main?.transmitting ? 1 : 0) : main?.link?.tracks.has(key) ? main.link.level(key) : -1));
+  const now = performance.now();
+  if (predicted && target) predicted = sail(predicted, target, Math.min(2, (now - rendered) / 50));
+  rendered = now;
+  const visible = predicted ? pilots.map(p => (p.key === me ? { ...p, ...predicted } : p)) : pilots;
+  paint(
+    visible,
+    me,
+    key => (key === me ? (main?.transmitting ? 1 : 0) : main?.link?.tracks.has(key) ? main.link.level(key) : -1),
+    config.lab ? undefined : mission,
+    main?.state === 'online',
+  );
   setTimeout(() => requestAnimationFrame(render), 24);
 }
 render();

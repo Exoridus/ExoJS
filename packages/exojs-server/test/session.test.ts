@@ -97,7 +97,7 @@ test('checks transport, version and auth before allocating a seat, caps pending 
   await expect(join(host, 'blocked')).rejects.toThrow();
   await expect(SessionClient.join(pair(host), { ...schema, version: 2 }, { session: 'a', credential: 'x' })).rejects.toThrow();
   const bad = pair(host);
-  bad.send('ordered', ['join', 1, 'a', 3, 'h3', 'x', '']);
+  bad.send('ordered', ['join', 2, 'a', 3, 'h3', 'x', '', '']);
   await setImmediate();
   expect(bad.reason).toBeDefined();
   await join(host, 'p');
@@ -346,7 +346,7 @@ test('a failed welcome write releases a fresh reservation', async () => {
     () => {},
   );
   host.accept(failed);
-  failed.read('O["join",1,"a",3,"websocket","x",""]');
+  failed.read('O["join",2,"a",3,"websocket","x","",""]');
   await setImmediate();
   expect(failed.reason).toBe('write failed');
   expect(room.size).toBe(0);
@@ -358,7 +358,7 @@ test('unconfirmed welcomes time out and cannot reserve a resume slot', async () 
   const { host, room } = start({ capacity: 1 });
   const unconfirmed = pair(host);
   unconfirmed.onFrame = () => {};
-  unconfirmed.send('ordered', ['join', 1, 'a', 3, 'websocket', 'one', '']);
+  unconfirmed.send('ordered', ['join', 2, 'a', 3, 'websocket', 'one', '', '']);
   await setImmediate();
   expect(room.size).toBe(1);
   host.advance(5001);
@@ -378,7 +378,7 @@ test('outstanding authentication retains its concurrency slot until cancellation
   });
   host.register('a', options);
   const wire = pair(host);
-  wire.send('ordered', ['join', 1, 'a', 3, 'websocket', 'one', '']);
+  wire.send('ordered', ['join', 2, 'a', 3, 'websocket', 'one', '', '']);
   wire.close();
   expect(host.available).toBe(false);
   resolve('late');
@@ -445,4 +445,93 @@ test('a late result reanchors the client after bounded catch-up without relaxing
     clock.mockRestore();
     host.stop();
   }
+});
+
+test('rotates equal priority sources even if arrival order changes', async () => {
+  const { host } = start();
+  const [a, b, c] = await Promise.all([join(host, 'a'), join(host, 'b'), join(host, 'c')]);
+  const seen: string[] = [];
+  a.onSample = id => seen.push(id);
+  for (let i = 0; i < 8; i++) {
+    for (const peer of i % 2 ? [b, c] : [c, b]) peer.sample(1);
+    await setImmediate();
+    host.advance(34);
+    await setImmediate();
+    b.ping();
+    c.ping();
+  }
+  expect(seen.filter(id => id === b.id)).toHaveLength(4);
+  expect(seen.filter(id => id === c.id)).toHaveLength(4);
+  host.stop();
+});
+
+test('scopes snapshots to confirmed members, rejects stale snapshots and injected server frames', async () => {
+  const { host, room } = start();
+  const wire = pair(host);
+  const a = await SessionClient.join(wire, schema, { session: 'a', credential: 'pilot' });
+  const b = await join(host, 'viewer');
+  const pending = pair(host);
+  const receive = vi.fn();
+  pending.onFrame = receive;
+  pending.send('ordered', ['join', 2, 'a', 3, 'websocket', 'idle', '', '']);
+  await setImmediate();
+  pending.send('latest', ['sample', 1, 0, 9]);
+  const reads = vi.fn();
+  a.onSnapshot = reads;
+  b.onSnapshot = vi.fn();
+  host.advance(34);
+  room.snapshot(member => (member.id === a.id ? 5 : undefined));
+  await setImmediate();
+  wire.read('D["snapshot",0,91]');
+  wire.read('D["snapshot",1,92]');
+  expect(reads.mock.calls).toEqual([[5, 1]]);
+  expect(b.onSnapshot).not.toHaveBeenCalled();
+  expect(receive).toHaveBeenCalledTimes(1);
+  expect(room.stats.samples).toBe(0);
+  wire.send('latest', ['snapshot', 2, 14]);
+  expect(wire.reason).toBeDefined();
+  expect(room.state).toBe(0);
+  host.stop();
+});
+
+test('fences old epochs, revokes active and reserved seats, and rejects oversized checkpoint history', async () => {
+  const { host, room } = start();
+  const a = await join(host, 'a');
+  const resume = async () => SessionClient.join(pair(host), schema, { session: 'a', credential: 'a', resume: a.resume });
+  a.close();
+  room.revoke('a');
+  await expect(resume()).rejects.toThrow();
+  const b = await join(host, 'b');
+  room.revoke('b');
+  expect(b.connection.state).toBe('closed');
+  const c = await join(host, 'a');
+  const saved = host.retire('a')!;
+  expect(saved.epoch).toBe(c.resume.epoch);
+  const bad = structuredClone(saved);
+  bad.seats[0]!.last = 1000;
+  expect(() => host.register('a', options, bad)).toThrow();
+  const newer = host.register('a', options);
+  expect(newer.epoch).not.toBe(saved.epoch);
+  await expect(SessionClient.join(pair(host), schema, { session: 'a', credential: 'a', resume: c.resume })).rejects.toThrow();
+  host.stop();
+});
+
+test('cancelled authentication never attaches to the replacement room', async () => {
+  const cancel = new AbortController();
+  const host = new DedicatedServer({
+    authenticate: async () => {
+      await setImmediate();
+      return 'q';
+    },
+  });
+  host.register('a', options);
+  const wait = SessionClient.join(pair(host), schema, { session: 'a', credential: 'x', signal: cancel.signal });
+  cancel.abort();
+  host.retire('a');
+  const current = host.register('a', options);
+  await expect(wait).rejects.toThrow();
+  await setImmediate();
+  expect(host.connections).toBe(0);
+  expect(current.size).toBe(0);
+  host.stop();
 });

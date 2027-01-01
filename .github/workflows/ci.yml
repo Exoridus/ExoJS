@@ -559,6 +559,8 @@ jobs:
         run: |
           pnpm --filter @codexo/exojs-server handover
           pnpm --filter @codexo/exojs-server browser
+          pnpm --filter exojs-voice-lab coop
+          pnpm network:pack --verify
       - name: Exercise the inspector and unpacked extension
         run: |
           node --conditions=@codexo/exojs-source --import tsx --test scripts/devtools/checks.ts

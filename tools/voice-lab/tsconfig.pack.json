@@ -1,0 +1,10 @@
+{
+  "extends": ["../../packages/exojs-config/typescript/base.json", "../../packages/exojs-config/typescript/distribution-paths.json"],
+  "compilerOptions": {
+    "rootDir": ".",
+    "declaration": true,
+    "rewriteRelativeImportExtensions": true,
+    "types": ["node"]
+  },
+  "include": ["node.ts", "VoiceSession.ts"]
+}

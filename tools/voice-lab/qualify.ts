@@ -128,8 +128,8 @@ async function media() {
     for (const link of lab.links) pages.push(await open(link, pages.length > 0));
     const [a, b] = [pages[0]!, pages[1]!];
     const pilot = (name: string) => peers().find(p => world.read(p.key)?.name === name)!;
-    const kite = pilot('Kite'),
-      wren = pilot('Wren');
+    const kite = pilot('Kite');
+    let wren = pilot('Wren');
     assert.equal(voice.peers.size, 4);
     assert.equal(edges(), 0);
     const startTime = performance.now();
@@ -196,12 +196,14 @@ async function media() {
     world.set(wren.key, { room: 'away' });
     await until('room cutoff', () => edges() === 6 && !wren.edges.size);
     receipt.roomCutoffMs = performance.now() - cut;
-    const isolated = await wren.down!.getStats();
-    await delay(450);
-    const rtp = async () => (await wren.down!.getStats()).find(s => s.type === 'transport')!.rtpBytesSent;
-    assert.equal(await rtp(), isolated.find(s => s.type === 'transport')!.rtpBytesSent);
+    assert.ok(wren.down!.closed && wren.up!.closed);
+    await until('revoked room', async () => (await b.innerText('#status')) === 'denied');
     assert.equal(await meter(b), 0);
     world.set(wren.key, { room: 'inlet' });
+    await b.click('#join');
+    await until('listen again', () => edges() === 9);
+    wren = pilot('Wren');
+    await b.click('#signal');
     await until('room readmission', () => edges() === 12);
     const oldUp = kite.up!,
       oldDown = kite.down!;
@@ -235,7 +237,7 @@ async function media() {
       drops: voice.removed,
     };
     assert.equal(voice.added, voice.removed);
-    receipt.isolation = { invalidTicket: denied, teamEdges: 8, deafEdges: 9, roomEdges: 6, isolatedRtpDelta: 0, hiddenEdges: 6 };
+    receipt.isolation = { invalidTicket: denied, teamEdges: 8, deafEdges: 9, roomEdges: 6, roomTransportsClosed: true, hiddenEdges: 6 };
   } finally {
     lab.close();
   }

@@ -1,5 +1,5 @@
 import { AudioInput, type AudioSystem, getAudioContext, type InputVoice } from '@codexo/exojs/audio';
-import { Device, type types as rtc } from 'mediasoup-client';
+import type { types as rtc } from 'mediasoup-client';
 import { type Point, range } from './relevance.ts';
 
 interface Remote {
@@ -25,7 +25,10 @@ export class VoiceLink {
 
   constructor(url: string, mixer: AudioSystem, lost: (code: number) => void) {
     this.mixer = mixer;
-    this.socket = new WebSocket(url);
+    const endpoint = new URL(url);
+    if (endpoint.protocol !== 'wss:' && !(endpoint.protocol === 'ws:' && ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname)))
+      throw new Error('Expected secure voice signaling');
+    this.socket = new WebSocket(endpoint);
     this.socket.onclose = e => {
       if (!this.closed) {
         this.close();
@@ -45,7 +48,8 @@ export class VoiceLink {
 
   private ask<T>(op: string, data?: unknown): Promise<T> {
     return new Promise((resolve, reject) => {
-      if (this.closed || this.socket.readyState !== 1) return reject(new Error('Offline'));
+      if (this.closed || this.socket.readyState !== 1 || this.pending.size >= 32 || this.socket.bufferedAmount > 65536)
+        return reject(new Error('Offline'));
       const id = ++this.serial;
       const timer = setTimeout(() => {
         this.socket.close();
@@ -73,7 +77,7 @@ export class VoiceLink {
     void this.ask(op, data).catch(() => this.socket.close());
   }
 
-  async connect(ticket: string, servers: RTCIceServer[]) {
+  async connect(ticket: string, servers: RTCIceServer[], iceTransportPolicy: RTCIceTransportPolicy = 'all') {
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('Offline')), 5000);
       this.socket.onopen = () => {
@@ -86,12 +90,14 @@ export class VoiceLink {
       };
     });
     const caps = await this.ask<rtc.RtpCapabilities>('join', ticket);
+    const { Device } = await import('mediasoup-client');
+    if (this.closed) return;
     const device = await Device.factory();
     await device.load({ routerRtpCapabilities: caps });
     const options = await this.ask<Record<'up' | 'down', rtc.TransportOptions>>('setup', device.recvRtpCapabilities);
     if (this.closed) return;
-    this.up = device.createSendTransport({ ...options.up, iceServers: servers });
-    this.down = device.createRecvTransport({ ...options.down, iceServers: servers });
+    this.up = device.createSendTransport({ ...options.up, iceServers: servers, iceTransportPolicy });
+    this.down = device.createRecvTransport({ ...options.down, iceServers: servers, iceTransportPolicy });
     for (const dir of ['up', 'down'] as const) {
       const t = this[dir]!;
       t.on('connect', ({ dtlsParameters }, ok, fail) => void this.ask<void>(dir, dtlsParameters).then(ok, fail));

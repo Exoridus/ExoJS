@@ -4,6 +4,7 @@ import { type Lane, type Profile, type Wire } from './Wire.ts';
 
 const validCredential = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 4096;
 interface Hosted {
+  readonly epoch: string;
   readonly name: string;
   readonly version: number;
   advance(ms: number): void;
@@ -192,7 +193,7 @@ export class DedicatedServer {
   }
 
   private async _hello(client: Client, wire: Wire, lane: Lane, frame: unknown[]): Promise<void> {
-    const [kind, version, name, schema, profile, credential, token] = frame;
+    const [kind, version, name, schema, profile, credential, token, epoch] = frame;
     const room = typeof name === 'string' ? this._rooms.get(name) : undefined;
 
     if (
@@ -200,8 +201,9 @@ export class DedicatedServer {
       !room ||
       lane !== 'ordered' ||
       kind !== 'join' ||
-      version !== 1 ||
-      frame.length !== 7 ||
+      version !== 2 ||
+      frame.length !== 8 ||
+      epoch !== (token ? room.epoch : '') ||
       room.version !== schema ||
       profile !== wire.profile ||
       !validCredential(credential) ||
@@ -213,7 +215,7 @@ export class DedicatedServer {
 
     const subject = await this._authenticate(client, credential, room.name);
 
-    if (client.signal.signal.aborted || this._draining) {
+    if (client.signal.signal.aborted || this._draining || this._rooms.get(room.name) !== room) {
       throw new Error('Cancelled');
     }
 

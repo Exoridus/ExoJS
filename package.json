@@ -283,6 +283,8 @@
   "scripts": {
     "network:lab": "node --conditions=@codexo/exojs-source --import tsx scripts/network-lab/server.ts",
     "network:server": "pnpm --filter @codexo/exojs-server lab",
+    "network:play": "pnpm --filter exojs-voice-lab start",
+    "network:pack": "node --import tsx scripts/network-lab/pack.ts",
     "bootstrap": "pnpm install --frozen-lockfile --ignore-scripts && pnpm build:tooling",
     "bootstrap:dev": "pnpm bootstrap && pnpm exec husky && pnpm build:all && pnpm exec playwright install chromium && pnpm doctor",
     "doctor": "tsx ./scripts/doctor.ts",

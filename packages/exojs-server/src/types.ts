@@ -42,6 +42,7 @@ export interface SessionOptions<State, Intent, Sample, View> {
 export type Outcome = 'accepted' | 'denied' | 'late' | 'conflict' | 'expired';
 
 export interface Resume {
+  epoch: string;
   version: number;
   session: string;
   schema: number;

@@ -3,43 +3,55 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Icebound · ExoJS proximity radio</title>
+    <title>Icebound · Relay rescue</title>
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/client.js"></script>
   </head>
   <body>
     <header>
       <div>
-        <h1>Icebound</h1>
-        <p id="identity">Proximity radio</p>
+        <h1>
+          <svg width="35" height="32" viewBox="0 0 35 32" aria-hidden="true">
+            <path fill="#8feadf" d="M1 22 12 6l4 7L22 1l12 21H22l-5-7-5 7zM1 25h33l-7 4H8z" /></svg
+          >Icebound
+        </h1>
+        <p id="identity">Joining crew</p>
       </div>
-      <button id="join">Join audio</button>
+      <div><button id="network" aria-controls="tools">Connecting</button> <button id="join" disabled>Join audio</button></div>
     </header>
     <main>
       <canvas aria-label="Steer by clicking the sea or using arrow keys" tabindex="0"></canvas>
-      <div id="legend">Steer with a tap or arrow keys</div>
-      <div id="radius">200 m range</div>
+      <div id="mission">
+        <b id="objective">Relay rescue</b><span id="task">Waiting for signal</span>
+        <div id="progress"></div>
+      </div>
+      <div id="legend">Tap water or use arrows to steer</div>
+      <button id="restart" hidden>Run again</button>
     </main>
-    <section aria-label="Radio controls">
-      <div class="strip">
-        <strong id="status" role="status">Connecting</strong>
-        <span id="meter">0 feeds</span>
-        <span id="rate">— kb/s</span>
-        <span id="rtt">— ms</span>
-      </div>
-      <div class="tools">
-        <button id="signal">Test noise</button>
-        <button id="mic">Enable mic</button>
-        <select aria-label="Microphone" id="device">
-          <option value="">Default</option>
-        </select>
-        <button id="mode">Push to talk</button>
-        <button id="hold">Hold V</button>
-        <button id="mute">Mute</button>
-        <button id="deaf">Deafen</button>
-        <button id="team">Team only</button>
-      </div>
-      <p id="hint">Join to listen. Only Enable mic requests capture. Test noise opens a synthetic channel.</p>
-    </section>
+    <details id="tools">
+      <summary>Radio &amp; connection</summary>
+      <section aria-label="Radio controls">
+        <div class="readout"><span id="diagnostics"></span><span id="simulation"></span><button id="reconnect">Reconnect</button></div>
+        <div class="strip">
+          <strong id="status" role="status">Connecting</strong>
+          <span id="meter">0 feeds</span>
+          <span id="rate">— kb/s</span>
+          <span id="rtt">— ms</span>
+        </div>
+        <div class="tools">
+          <button id="signal">Test noise</button>
+          <button id="mic">Enable mic</button>
+          <select aria-label="Microphone" id="device">
+            <option value="">Default</option>
+          </select>
+          <button id="mode">Push to talk</button>
+          <button id="hold">Hold V</button>
+          <button id="mute">Mute</button>
+          <button id="deaf">Deafen</button>
+          <button id="team">Team only</button>
+        </div>
+        <p id="hint">Join to listen. Only Enable mic requests capture. Test noise opens a synthetic channel.</p>
+      </section>
+    </details>
   </body>
 </html>

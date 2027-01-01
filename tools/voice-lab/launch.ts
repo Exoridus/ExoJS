@@ -1,5 +1,4 @@
 import { chromium } from 'playwright';
-import { start } from './server.ts';
 
 export const launch = (headless: boolean, fakeCapture = false) =>
   chromium.launch({
@@ -19,6 +18,7 @@ export const launch = (headless: boolean, fakeCapture = false) =>
 if (import.meta.main) {
   const browser = await launch(false);
   try {
+    const { start } = await import('./server.ts');
     const lab = await start();
     browser.once('disconnected', lab.close);
     const count = Math.max(1, Math.min(4, Number(process.argv[2]) || 1));
