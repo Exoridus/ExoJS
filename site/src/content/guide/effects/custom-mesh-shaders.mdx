@@ -19,6 +19,8 @@ Shaders compile lazily on first draw, and if the active backend has no source fo
 
 <ExamplePreview chapter="geometry-graphics" slug="mesh-typed-uniforms" />
 
+Watch the silhouette and the texture separately. The vertex shader reads `warp.amplitude` to set the wave height. The `uvTransform` matrix rotates the texture coordinates. Set the amplitude to zero in the update loop to isolate the rotation.
+
 ## When to use a mesh material vs. a filter
 
 A custom [`ShaderFilter`](/ExoJS/api/shader-filter/) applies a post-processing effect to a drawable's final rendered output — it works in screen space on the full viewport or on the drawable's rendered texture. A `MeshMaterial` replaces the drawable's vertex and fragment stages entirely. The distinction matters:

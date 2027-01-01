@@ -96,6 +96,7 @@ describe('Sundial token contrast and consistency guards', () => {
       for (const surface of surfaces) {
         expect(contrastRatio(tokens['--color-control']!, surface)).toBeGreaterThanOrEqual(3);
       }
+
       expect(contrastRatio(tokens['--color-control']!, tokens['--color-input']!)).toBeGreaterThanOrEqual(3);
     }
   });

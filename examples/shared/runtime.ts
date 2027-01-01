@@ -1305,6 +1305,7 @@ export const demoPanel = <const C extends Record<string, DemoControlSpec>>(
   const disclosure = document.body.hasAttribute('data-guide')
     ? new Button({ label: 'Controls', width: 96, height: 40, fontSize: 14 })
     : null;
+
   if (disclosure) {
     element.visible = false;
     scene.ui.addChild(disclosure);
@@ -1314,6 +1315,7 @@ export const demoPanel = <const C extends Record<string, DemoControlSpec>>(
       dirty = true;
     });
   }
+
   const title = new Label(options.title ?? '', { fontSize: 16 });
   element.addChild(title);
   const hint = new Label(options.hint ?? '', { fontSize: 13 });
@@ -1501,13 +1503,17 @@ export const demoPanel = <const C extends Record<string, DemoControlSpec>>(
     dirty = false;
     lastRootScale = rootScale;
     Object.assign(viewport, { scale, width, height, compact: width < 720 || height < 420 });
+
     if (disclosure) {
       disclosure.setScale(scale / rootScale).setPosition((Math.max(0, width - 102) * scale) / rootScale, (6 * scale) / rootScale);
+
       if (!element.visible) {
         viewport.contentHeight = height;
+
         return viewport;
       }
     }
+
     const bar = options.layout === 'bar' || viewport.compact;
     const corner = disclosure || bar ? 'bottom-left' : (options.corner ?? 'bottom-left');
     const panelWidth = bar ? width : Math.min(300, Math.max(0, width - 24));

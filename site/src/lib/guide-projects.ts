@@ -73,7 +73,7 @@ export const GUIDE_PROJECTS: readonly GuideProject[] = [
         id: 'assets',
         title: 'Keep an asset across scenes',
         change:
-          'Wait for the ship, focus the canvas and press Space. The application owns this catalog, so the next scene can use it again. Download the project to keep the media with the code.',
+          'Wait for the ship, then tap or press Space. The application owns this catalog, so the next scene can use it again. Download the project to keep the media with the code.',
         check: 'The ship returns after the second loading screen. A warm load can be too fast to see the progress bar.',
         chapters: ['assets/loading-and-resources'],
         example: 'guide-fixtures/application-loading',

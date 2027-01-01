@@ -33,19 +33,25 @@ const heroMovement = hero.addComponent(new KinematicMovementComponent(heroPhysic
 class PlayerControl extends BehaviorComponent {
   public override fixedUpdate(): void {
     const input = moveAction.value;
+
     if (input.x || input.y) {
       target = undefined;
     }
+
     if (target) {
       const x = target.x - heroPhysics.body.x;
       const y = target.y - heroPhysics.body.y;
       const distance = Math.hypot(x, y);
+
       if (distance > 4) {
         heroMovement.move({ x: x / distance, y: y / distance });
+
         return;
       }
+
       target = undefined;
     }
+
     heroMovement.move(input);
   }
 }
@@ -172,6 +178,7 @@ class ChaseScene extends Scene {
         target = { x, y };
       }),
     );
+
     for (const [column, start] of [
       [6, 3],
       [15, 6],
@@ -181,6 +188,7 @@ class ChaseScene extends Scene {
       wall.drawRectangle(-16, -80, 32, 160);
       this.root.addChild(wall);
       world.attach(wall, { type: 'static', position: { x: (column + 0.5) * 32, y: (start + 2.5) * 32 }, shape: new BoxShape(32, 160) });
+
       for (let i = 0; i < 5; i++) {
         navigation.setCost(column, start + i, 0);
       }

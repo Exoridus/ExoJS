@@ -22,20 +22,24 @@ class SpatialScene extends Scene {
     // #region guide:orbit
     let side = false;
     this.camera.setOrbit(0, 0.3, 10, 0, 0, 0);
+
     const orbit = () => {
       side = !side;
       this.camera.setOrbit(side ? 1.1 : 0, 0.3, 10, 0, 0, 0);
     };
+
     this.inputs.onStart(Keyboard.Space, orbit);
     // #endregion guide:orbit
     // #region guide:sun
     let direction = 1;
     const sun = this.view.environment.sun;
     sun.direction.set(1, 0.7, 0.4);
+
     const light = () => {
       direction *= -1;
       sun.direction.set(direction, 0.7, 0.4);
     };
+
     this.inputs.onStart(Keyboard.L, light);
     // #endregion guide:sun
     this.track(this.app.input.onPointerTap.subscribe(({ x }) => (x < this.app.width / 2 ? orbit() : light())));

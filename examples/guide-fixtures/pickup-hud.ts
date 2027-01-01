@@ -36,6 +36,7 @@ class CollectScene extends Scene {
 
   override update(delta: Seconds): void {
     let { x, y } = this.controls.move.value;
+
     if (x || y) {
       this.target = undefined;
     } else if (this.target) {
@@ -45,6 +46,7 @@ class CollectScene extends Scene {
       x = dx / length;
       y = dy / length;
     }
+
     const distance = 260 * delta;
 
     this.player.setPosition(

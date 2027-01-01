@@ -43,9 +43,11 @@ class EnemySensorScene extends Scene {
         this.steer = x < this.app.width / 2 ? -1 : 1;
       }),
     );
+
     const release = () => {
       this.steer = 0;
     };
+
     this.track(this.app.input.onPointerUp.subscribe(release));
     this.track(this.app.input.onPointerLeave.subscribe(release));
     this.track(this.app.input.onPointerCancel.subscribe(release));

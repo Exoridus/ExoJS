@@ -24,9 +24,11 @@ class Separation extends Scene {
       player.setPosition(x, y);
       requested.setPosition(x, y);
       const hit = player.collidesWith(wall);
+
       if (hit) {
         player.setPosition(x - hit.projectionV.x, y - hit.projectionV.y);
       }
+
       resolved.setPosition(player.x, player.y);
       distance.text = `Push-out: ${Math.round(Math.hypot(player.x - x, player.y - y))} px`;
     };

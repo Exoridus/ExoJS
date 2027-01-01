@@ -74,7 +74,7 @@ class BootScene extends Scene {
       this.loading = false;
 
       if (this.failed) {
-        this.message = 'Load failed. Press Space to retry.';
+        this.message = 'Load failed. Tap or press Space to retry.';
       } else {
         this.complete = true;
       }
@@ -87,11 +87,14 @@ class BootScene extends Scene {
 
     // Trigger loads from anywhere - the signals above see all of them. The
     // claim goes on the application loader so the assets outlive this scene.
-    this.inputs.onTrigger(Keyboard.Space, () => {
+    const retry = () => {
       if (this.failed && !this.loading) {
         this.loadAssets();
       }
-    });
+    };
+
+    this.inputs.onTrigger(Keyboard.Space, retry);
+    this.track(app.input.onPointerDown.subscribe(retry));
     this.loadAssets();
   }
   // #endregion guide:boot-signals
@@ -105,7 +108,7 @@ class BootScene extends Scene {
     this.message = 'Loading assets…';
     void this.app.loader.load(GameAssets).catch(error => {
       this.failed = true;
-      this.message = `Load failed: ${String(error)}. Press Space to retry.`;
+      this.message = `Load failed: ${String(error)}. Tap or press Space to retry.`;
     });
   }
 
@@ -175,13 +178,16 @@ class PlayScene extends Scene {
       .setPosition(width / 2, height / 2);
 
     this.label = this.track(
-      new Text('Loaded — press Space to visit the warm cache.', { fillColor: Color.white, fontSize: 22, align: 'center' }),
+      new Text('Loaded. Tap or press Space to visit the warm cache.', { fillColor: Color.white, fontSize: 34, align: 'center' }),
     );
     this.label.setAnchor(0.5, 0).setPosition(width / 2, height * 0.68);
 
-    this.inputs.onTrigger(Keyboard.Space, () => {
+    const revisit = () => {
       void app.scenes.change(BootScene);
-    });
+    };
+
+    this.inputs.onTrigger(Keyboard.Space, revisit);
+    this.track(app.input.onPointerDown.subscribe(revisit));
   }
 
   override draw(context: RenderingContext): void {

@@ -14,6 +14,8 @@ For an empty canvas or failed startup, begin with [Diagnose a broken scene](/Exo
 
 ## Diagnose a broken scene
 
+Try a failure you can undo. Open [the rotating square](/ExoJS/playground/?version=current&example=guide-fixtures/first-scene) and change its horizontal position from `this.app.width / 2` to `this.app.width + 100`. Run the scene. The background still clears and startup succeeds, but even the nearest corner of the square is outside the view. Restore the original expression and run again before changing the camera.
+
 Start with the first error in the console or failed network request, not the last visible symptom. Reproduce the issue in a minimal scene and compare it with the current Playground. Match the Guide and package versions before copying code: `next` can describe work that an older npm release does not contain.
 
 | Symptom | First checks |

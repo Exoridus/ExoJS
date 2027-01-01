@@ -6,6 +6,13 @@ const FONTS = [
 
 /** Copy resources that otherwise depend on the site's import map or directory layout. */
 export const prepareExampleAssets = (path: string, source: string): { source: string; assets: readonly string[] } => {
+  // The standalone sensor lesson loads these two CC0 textures by URL, without a catalog import.
+  if (path === 'guide-fixtures/enemy-sensors.ts') {
+    const assets = ['wood', 'metal'].map(material => `vendor/exojs-assets/media/images/physics-${material}-ball.png`);
+
+    return { source, assets: assets.filter(asset => source.includes(asset)) };
+  }
+
   const manifest = "import.meta.resolve('@codexo/exojs-assets/manifest.json')";
 
   if (path === 'debug-layer/asset-browser.ts' && source.includes(manifest)) {

@@ -124,10 +124,12 @@ const resolveInternal = (path: string, fragment = ''): Resolution => {
 
   if (seg[0] === 'guide') {
     const chapterPath = seg.slice(1).join('/');
-    const project = GUIDE_PROJECTS.find(item => chapterPath === 'projects/' + item.id);
+    const project = GUIDE_PROJECTS.find(item => chapterPath === `projects/${item.id}`);
+
     if (project) {
       return { kind: 'guide', ok: !fragment || project.tasks.some(task => task.id === fragment), target: chapterPath };
     }
+
     const ok = chapterPath === '' || PART_SLUGS.has(chapterPath) || GUIDE_CHAPTER_BY_PATH.has(chapterPath);
 
     return { kind: 'guide', ok, target: chapterPath };

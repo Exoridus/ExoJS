@@ -63,6 +63,7 @@ class PlatformScene extends Scene {
     this.track(
       this.app.input.onPointerDown.subscribe(({ x, y }) => {
         direction = x < this.app.width / 3 ? -1 : x > (this.app.width * 2) / 3 ? 1 : 0;
+
         if (!direction) {
           if (y > this.app.height * 0.8) {
             tapDrop = true;
@@ -72,9 +73,11 @@ class PlatformScene extends Scene {
         }
       }),
     );
+
     const release = () => {
       direction = 0;
     };
+
     this.track(this.app.input.onPointerUp.subscribe(release));
     this.track(this.app.input.onPointerCancel.subscribe(release));
     this.track(this.app.input.onPointerLeave.subscribe(release));
@@ -104,6 +107,7 @@ class PlatformScene extends Scene {
         }
 
         tapJump = false;
+
         if (character.grounded) {
           character.launch({ x: 0, y: -520 });
         } else if (this.airJumps > 0) {
@@ -149,6 +153,7 @@ class PlatformScene extends Scene {
 
         const dropping = drop.pressed || tapDrop;
         tapDrop = false;
+
         if (dropping && platform?.filter.category === ONE_WAY) {
           this.collider.filter.mask &= ~ONE_WAY;
           this.platformBottom = platform.aabb.maxY;

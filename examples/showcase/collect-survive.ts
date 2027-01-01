@@ -133,6 +133,7 @@ class PlayScene extends Scene {
     }
 
     let { x, y } = this.actions.move.value;
+
     if (x || y) {
       this.target = undefined;
     } else if (this.target) {
@@ -142,6 +143,7 @@ class PlayScene extends Scene {
       x = dx / length;
       y = dy / length;
     }
+
     const mag = Math.max(1, Math.hypot(x, y));
 
     if (x !== 0 || y !== 0) {

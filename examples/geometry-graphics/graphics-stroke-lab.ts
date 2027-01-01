@@ -488,6 +488,7 @@ class StrokeLab extends Scene {
     const availableHeight = Math.max(1, (viewport.contentHeight - inset - 6) * k);
 
     const stacked = viewport.compact && viewport.height > viewport.width;
+
     if (this.compact !== stacked) {
       this.compact = stacked;
       this.boardHeight = this.compact ? height * 2 : height;

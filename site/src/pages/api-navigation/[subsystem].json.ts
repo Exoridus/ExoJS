@@ -11,11 +11,11 @@ interface Item {
 export const getStaticPaths: GetStaticPaths = async () => {
   const entries: CollectionEntry<'api'>[] = await getCollection('api');
 
-  return API_SUBSYSTEM_ORDER.map(subsystem => ({
+  return [...API_SUBSYSTEM_ORDER, 'all'].map(subsystem => ({
     params: { subsystem },
     props: {
       items: entries
-        .filter(entry => entry.data.subsystem === subsystem)
+        .filter(entry => subsystem === 'all' || entry.data.subsystem === subsystem)
         .map(entry => ({ id: entry.id, title: entry.data.title }))
         .sort((a, b) => {
           const byTitle = a.title.localeCompare(b.title);

@@ -33,6 +33,7 @@ class CollectScene extends Scene {
 
   override update(delta: Seconds): void {
     let { x, y } = this.controls.move.value;
+
     if (x || y) {
       this.target = undefined;
     } else if (this.target) {
@@ -42,6 +43,7 @@ class CollectScene extends Scene {
       x = dx / length;
       y = dy / length;
     }
+
     const distance = 260 * delta;
 
     this.player.setPosition(
@@ -51,6 +53,7 @@ class CollectScene extends Scene {
 
     // #region guide:orbs
     this.countdown -= delta;
+
     if (this.countdown <= 0) {
       this.countdown += 1.2;
       const orb = new Graphics();
@@ -66,9 +69,11 @@ class CollectScene extends Scene {
       const orb = this.orbs[i]!;
       orb.move(-150 * delta, 0);
       const caught = Math.hypot(this.player.x - orb.x, this.player.y - orb.y) < radius + 14;
+
       if (caught) {
         this.counter.text = `Score: ${++this.score}`;
       }
+
       if (caught || orb.x < -14) {
         this.orbs.splice(i, 1);
         orb.destroy();

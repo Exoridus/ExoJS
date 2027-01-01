@@ -26,7 +26,15 @@ for (const file of globSync('src/content/guide/**/*.mdx', { cwd: root })) {
   }
 }
 
-const browser = await chromium.launch();
+// Hide controls in the captured frame only. Preserve the actual interactive source and bindings.
+const omitControls = new Map([
+  ['guide-fixtures/basic-hud', ['this.ui.addChild(score, health, damage);', 'damage.visible = false;']],
+  ['guide-fixtures/name-form', ['this.ui.addChild(menu);', 'save.visible = false;']],
+  ['ui/player-stats', ['this.ui.addChild(this.hud);', 'commands.visible = false;']],
+  ['spatial/imported-character', ['this.createControls();', 'this.ui.visible = false;']],
+]);
+
+const browser = await chromium.launch({ executablePath: process.env['CHROMIUM'] });
 
 try {
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
@@ -65,7 +73,20 @@ try {
         throw new Error(response.statusText());
       }
 
-      await page.evaluate(source => sessionStorage.setItem('guide-poster', source), await response.text());
+      let program = await response.text();
+      const rule = omitControls.get(ref);
+
+      if (rule) {
+        const [mount, hide] = rule;
+
+        if (!program.includes(mount)) {
+          throw new Error(`Review the control mount for ${ref}`);
+        }
+
+        program = program.replace(mount, `${mount} ${hide}`);
+      }
+
+      await page.evaluate(source => sessionStorage.setItem('guide-poster', source), program);
       await page.goto(`${url.href}?v=current&source-key=guide-poster`);
       await page.locator('canvas').first().waitFor({ timeout: 8000 });
       await page.waitForTimeout(1400);

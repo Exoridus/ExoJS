@@ -54,9 +54,11 @@ class Crossing extends Scene {
         }
       }),
     );
+
     const release = () => {
       this.direction = 0;
     };
+
     this.track(this.app.input.onPointerUp.subscribe(release));
     this.track(this.app.input.onPointerCancel.subscribe(release));
     this.track(this.app.input.onPointerLeave.subscribe(release));

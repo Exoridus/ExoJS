@@ -45,9 +45,11 @@ class PierWalk extends Scene {
         this.direction = x < this.app.width / 2 ? -1 : 1;
       }),
     );
+
     const release = () => {
       this.direction = 0;
     };
+
     this.track(this.app.input.onPointerUp.subscribe(release));
     this.track(this.app.input.onPointerCancel.subscribe(release));
     this.track(this.app.input.onPointerLeave.subscribe(release));
@@ -93,6 +95,7 @@ class PierWalk extends Scene {
     if (this.pilot.position.y < -1.6) {
       this.restart();
     }
+
     this.player.position.copy(this.pilot.position);
   }
 

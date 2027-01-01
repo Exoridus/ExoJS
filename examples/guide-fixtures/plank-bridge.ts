@@ -6,7 +6,7 @@ class BridgeScene extends Scene {
   override init(): void {
     const world = this.systems.add(new PhysicsWorld({ gravity: { x: 0, y: 680 } }), { order: SystemOrder.Physics });
     const deck: PhysicsBody[] = [];
-    const links: (RevoluteJoint | WeldJoint)[] = [];
+    const links: Array<RevoluteJoint | WeldJoint> = [];
     const label = new Text('', { fontSize: 26, fillColor: Color.white });
     label.setPosition(30, 26);
     this.ui.addChild(label);
@@ -28,11 +28,14 @@ class BridgeScene extends Scene {
     }
 
     let welded = false;
+
     const join = () => {
       for (const link of links) {
         world.removeJoint(link);
       }
+
       links.length = 0;
+
       for (let i = 1; i < deck.length; i++) {
         const bodyA = deck[i - 1]!;
         const bodyB = deck[i]!;
@@ -40,26 +43,34 @@ class BridgeScene extends Scene {
         const options = { bodyA, bodyB, anchor, collideConnected: false };
         links.push(world.addJoint(welded ? new WeldJoint(options) : new RevoluteJoint(options)));
       }
-      label.text = (welded ? 'Welds' : 'Hinges') + '   /   Tap here to switch. Drag a plank.';
+
+      label.text = `${welded ? 'Welds' : 'Hinges'}   /   Tap here to switch. Drag a plank.`;
     };
+
     join();
 
     let drag: MouseJoint | undefined;
+
     const release = () => {
       if (drag) {
         world.removeJoint(drag);
         drag = undefined;
       }
     };
+
     this.track(
       this.app.input.onPointerDown.subscribe(({ x, y }) => {
         release();
+
         if (y < 88) {
           welded = !welded;
           join();
+
           return;
         }
+
         const body = deck.slice(1, -1).find(part => Math.hypot(part.x - x, part.y - y) < 44);
+
         if (body) {
           drag = world.addJoint(new MouseJoint({ body, target: { x, y }, hertz: 6, dampingRatio: 0.8, maxForce: 90000 }));
         }

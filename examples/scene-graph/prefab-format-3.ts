@@ -35,9 +35,11 @@ class PrefabScene extends Scene {
     bay.fillColor = new Color(40, 61, 87);
     bay.drawRectangle(60, 120, 1160, 464);
     bay.fillColor = new Color(103, 158, 191);
+
     for (let x = 120; x < 1180; x += 96) {
       bay.drawRectangle(x, 346, 48, 12);
     }
+
     fromCurrent.setPosition(352, 350).setScale(2);
     fromSaved.setPosition(928, 350).setScale(2);
     this.status.setPosition(64, 42);
@@ -62,6 +64,7 @@ class PrefabScene extends Scene {
           this.root.addChild(fromCurrent);
           this.status.text = 'Restored. Tap to park somewhere else.';
         }
+
         phase = (phase + 1) % 4;
       }),
     );
