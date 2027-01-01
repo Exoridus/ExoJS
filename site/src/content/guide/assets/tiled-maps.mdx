@@ -60,20 +60,7 @@ Both adapters handle finite and [infinite maps](/ExoJS/guide/rendering/infinite-
 
 The handler fetches the JSON (cache-routed), validates it, then loads every tileset image it references as a `Texture` through the same loader, returning a fully-resolved `TiledMap`.
 
-## Migrating from extension registration
-
-```diff
-- import { tiledExtension } from '@codexo/exojs/tiled';
-- const app = new Application({ extensions: [tiledExtension] });
-- const map = await loader.load({ type: 'tileMap', source: 'levels/forest.tmj' });
-- const source = await loader.load({ type: 'tiledSource', source: 'levels/forest.tmj' });
-+ import { TiledMap, TiledTileMapAssetType } from '@codexo/exojs/tiled';
-+ const app = new Application();
-+ const map = await loader.load({ type: TiledTileMapAssetType, source: 'levels/forest.tmj' });
-+ const source = await loader.load({ type: TiledMap, source: 'levels/forest.tmj' });
-```
-
-Importing the Tiled entry no longer types bare `.tmj` paths at the TypeScript level. Keep `tiledExtension` only when you load by bare path or by type id. A scene document containing `TileMapNode` that is read before any node was serialized needs `app.serializers.register(TileMapNode)`.
+<a id="migrating-from-extension-registration"></a>
 
 ## Reading the map
 

@@ -17,6 +17,8 @@ The building blocks — `RenderTexture` and `Filter` — are covered in their ow
 
 <a id="post-processing-chain"></a>
 <a id="render-pipeline"></a>
+Tap the canvas or press Space. The blur pass switches off and the composite reads the original scene texture. The overlay stays sharp because the UI pass runs after the composite. Switch the blur back on and compare the edges of the moving objects with the letters.
+
 <ExamplePreview chapter="render-targets" slug="render-pipeline" />
 
 A composable frame built once from a `RenderPipeline`: the world renders off-screen, a manually toggleable blur pass can be bypassed, a custom callback draws procedural geometry, and a nested UI pipeline overlays a HUD in screen space.

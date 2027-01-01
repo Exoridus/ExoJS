@@ -68,6 +68,8 @@ The middle point bends the curve. The shot passes through the two endpoints. Cre
 
 While a controller owns a camera, that camera's legacy follow, shake, and bounds update is suspended. Use the corresponding rig behaviors and the controller's `shake()` method for the controlled shot. Registered controllers freeze with a paused scene, including direct controller `update()` calls. A cut requested during pause stays pending until the scene resumes. Controllers release the camera when retained or detached. A detached controller can be driven standalone and no longer follows its former scene's pause state. Destroy a standalone controller to release its claim. A controller constructed through a View also ends when that View is destroyed. A controller constructed directly from Camera2D follows the camera's lifetime.
 
+Select **Group** to frame two targets. Choose **Sequence**, then interrupt the blend with **Boss**. The cut replaces the pending shot. Use the five buttons along the bottom or keys 1 through 5. Move the player with WASD or the arrow keys.
+
 <ExamplePreview chapter="showcase" slug="camera-rig-director" />
 
 Move with WASD, press 4 for the boss sequence, then tap 2 during the approach. The camera blends into the player/scout group and the cancelled sequence skips the boss impact. Press 5 to see the authored rail drawn and traveled. Press 1 to return to player follow.

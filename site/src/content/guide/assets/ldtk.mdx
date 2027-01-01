@@ -57,18 +57,7 @@ With "Save levels to separate files" enabled, each level lives in a sibling `<id
 Every level — and every external `.ldtkl` file — is fetched and converted up front. That is the right trade for a game whose levels all fit in memory. To load levels individually instead, each with its own asset scope, use the `LdtkProject` type: see [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawning/).
 </Callout>
 
-## Migrating from extension registration
-
-```diff
-- import { ldtkExtension } from '@codexo/exojs/ldtk';
-- const app = new Application({ extensions: [ldtkExtension] });
-- const world = await loader.load({ type: 'ldtkMap', source: 'levels/world.ldtk' });
-+ import { LdtkMap } from '@codexo/exojs/ldtk';
-+ const app = new Application();
-+ const world = await loader.load({ type: LdtkMap, source: 'levels/world.ldtk' });
-```
-
-Importing the package no longer types bare `.ldtk` paths at the TypeScript level. Keep `ldtkExtension` only when you load by bare path or by type id.
+<a id="migrating-from-extension-registration"></a>
 
 ## The LdtkMap result
 

@@ -70,7 +70,7 @@ class PivotAndAnchorScene extends Scene {
       sprite
         .setPosition(x, y)
         .setRotation(this.angle)
-        .setScale(Math.min(2, width / 510));
+        .setScale(Math.min(2, width / 790));
       const bounds = sprite.getBounds();
       this.overlay.lineColor = new Color(110, 215, 245);
       this.overlay.drawRectangle(bounds.x / scale, bounds.y / scale, bounds.width / scale, bounds.height / scale);
@@ -79,7 +79,9 @@ class PivotAndAnchorScene extends Scene {
       this.overlay.lineTo(x + 7, y);
       this.overlay.moveTo(x, y - 7);
       this.overlay.lineTo(x, y + 7);
-      this.labels[index].setPosition(x, 18);
+      const label = VARIANTS[index].label;
+      this.labels[index].text = width < 410 ? label.replace(' (', '\n(') : label;
+      this.labels[index].setPosition(x, 20);
     }
   }
 }

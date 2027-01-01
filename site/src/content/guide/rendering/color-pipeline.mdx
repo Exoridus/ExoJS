@@ -13,9 +13,10 @@ ExoJS separates three questions that are easy to blur together: what a sample **
 The working space is linear light with premultiplied alpha. Colour you author or load is decoded into it, everything is composed there, and a single output transform encodes the result for the display once.
 
 <a id="color-pipeline"></a>
+Start with the same grey bytes sampled twice. The colour texture is decoded from sRGB. The data texture passes the numbers through unchanged. Tap the right half or press Right to step through blending, alpha, normal maps, readback and HDR. On devices with HDR readback, tap the left half of the last panel or press Space to change the tone mapping.
+
 <ExamplePreview chapter="render-targets" slug="color-pipeline" />
 
-Colour against data, linear against encoded blending, alpha edges, normal-map interpretation, raw against display readback, and an optional HDR value mapped to SDR.
 
 ## Colour and data
 
@@ -89,18 +90,11 @@ There are two readbacks with different meanings. `readPixels` and `PixelReader` 
 
 KTX2 files are read to the native profile described in [Compressed textures and device variants](/ExoJS/guide/assets/device-variants/): the data format descriptor supplies the transfer function and alpha association, and a file that contradicts itself or falls outside the profile fails at load instead of being guessed at.
 
-## Migrating
+<a id="migrating"></a>
 
-The linear-light pipeline is the only path. There is no switch to restore the previous behavior. Expect these visible changes.
+## Check a custom renderer
 
-- Blends, gradients as textures, blur halos, lighting and bloom look different, generally brighter and less muddy, because they are computed in linear light. This is a change of contract, not a regression to baseline away.
-- `Additive` and `Multiply` alpha follow the equations above, and `Subtract` is documented as attenuation.
-- `BloomFilter.threshold` is linear luminance, so a threshold tuned against encoded values sits at a different point.
-- `ColorMatrixFilter` and `LutFilter` gained a `colorSpace` option that defaults to `'srgb'`, and `LutFilter` now handles premultiplied input correctly.
-- A normal, displacement or lookup image must declare `colorSpace: 'none'`. A texture that resolves to `'srgb'` is rejected where the engine reads it as data.
-- A `RenderTexture` you create holding scene color should pass `format: TextureFormat.Rgba8Srgb`. The default `Rgba8` still stores values as written.
-- A custom WebGPU or WebGL renderer draws into the bound target and its format, not the canvas, and custom shaders return linear premultiplied color.
-- KTX2 loading is strict. A missing or malformed descriptor, unsupported primaries or transfer, a transfer that contradicts the format, and inconsistent level data now throw an `AssetDecodeError`. Raw RGBA8 payloads keep every supplied mip level and no longer pass through a browser image decode.
+Read the format of the bound target before choosing a pipeline. Return linear premultiplied colour from a custom shader. For normal, displacement and lookup textures, set `colorSpace` to `none` so decoding does not change the numbers.
 
 ## Examples
 

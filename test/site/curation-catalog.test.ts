@@ -55,6 +55,7 @@ describe('curated curriculum preservation', () => {
         'examples/guide-fixtures/ferry-crossing.ts',
         'examples/guide-fixtures/first-movement.ts',
         'examples/guide-fixtures/application-loading.ts',
+        'examples/guide-fixtures/aseprite-tags.ts',
         'examples/guide-fixtures/text-styles.ts',
         'examples/guide-fixtures/bitmap-layout.ts',
         'examples/geometry-graphics/graphics-quality-lab.ts',

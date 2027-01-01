@@ -168,14 +168,14 @@ class LevelOwnershipScene extends Scene {
   private describeResidency(): string {
     const rows = this.app.loader.inspect();
     const atlas = rows.find(row => row.aliases.includes(assets.textures.mapPackTilesheet.source));
-    this.roomLabel.text = `Current: ${this.activeId ? world.getLevel(this.activeId)?.name : 'none'} | Requested: ${this.pending ? world.getLevel(this.pending.id)?.name : 'none'}`;
+    this.roomLabel.text = `${this.activeId ? world.getLevel(this.activeId)?.name : 'none'}${this.pending ? ` → ${world.getLevel(this.pending.id)?.name}` : ''}`;
     this.panel.actions['Cancel pending']!.enabled = this.pending !== null;
     this.panel.actions['Unload room']!.enabled = this.activeId !== null || this.pending !== null;
-    this.ownership.text = `Shared atlas: ${atlas?.claims ?? 0} claim(s)\n${Object.entries(roomPath)
+    this.ownership.text = `Atlas × ${atlas?.claims ?? 0}\n${Object.entries(roomPath)
       .map(([id, path]) => {
         const room = rows.find(row => row.aliases.some(alias => alias.includes(path)));
 
-        return `${world.getLevel(id)?.name} map: ${room?.claims ?? 0} claim(s)`;
+        return `${world.getLevel(id)?.name} × ${room?.claims ?? 0}`;
       })
       .join('\n')}`;
 
@@ -187,11 +187,11 @@ class LevelOwnershipScene extends Scene {
     this.roomLabel.style.fontSize = (compact ? 14 : 18) * k;
     this.roomLabel.setPosition(16 * k, 12 * k);
     this.ownership.style.fontSize = (compact ? 12 : 14) * k;
-    this.ownership.setPosition(width * 0.56 * k, (compact ? 36 : 70) * k);
+    this.ownership.setPosition(width * 0.65 * k, contentHeight * 0.34 * k);
 
     if (this.node) {
-      this.node.setPosition(0, 42 * k);
-      this.node.setScale(Math.min((width * 0.54) / 1280, Math.max(20, contentHeight - 48) / 768) * k);
+      this.node.setPosition(14 * k, 37 * k);
+      this.node.setScale(Math.min((width * 0.57) / 1280, Math.max(20, contentHeight - 42) / 768) * k);
       context.render(this.node);
     }
 

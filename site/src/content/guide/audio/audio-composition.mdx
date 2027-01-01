@@ -69,6 +69,8 @@ The default scene policy is `SceneAvailability.Active`. Scene pause holds pausab
 
 For an intentional sound that outlives a node, start it with `scene.audio.play(sound, { position })` under scene ownership. Choose its scene availability policy explicitly when needed.
 
+Choose **Overlap pair**. Change **Latest voice cutoff** while both sounds play. Only the latest voice changes. Then toggle **Shared room bus** to hear a change that affects both voices.
+
 <ExamplePreview chapter="audio-fx" slug="source-effects-and-emitters" />
 
 In this example, **Overlap pair** plays the same loaded speech through two moving emitters. **Latest voice cutoff** changes one runtime, while the source definition remains unchanged. **Empty list** suppresses inserts but retains the shared room bus. Disabling an emitter ends all of its own plays.
@@ -180,11 +182,10 @@ A custom `AudioEffect` may always be borrowed through `addEffect`. To use it in 
 
 Use `_deferSetup` for node creation and return its complete asynchronous setup promise. If the effect is destroyed while resources load, dispose late results instead of reconnecting them. `destroy()` must call `_teardown()` and release only owned nodes/resources. Constructors must clean up any resources they allocate before throwing. There is no generic copy of arbitrary JavaScript objects or AudioNodes. The base `snapshot()` rejects unsupported reuse immediately; custom subclasses of built-ins must also supply an explicit snapshot rather than silently becoming their base class.
 
-## Migration notes
+<a id="migration-notes"></a>
 
-- Existing source plays, raw `InputVoice.record` calls and direct manually owned inserts remain available. New source/emitter/per-play `effects` are additive configuration surfaces.
-- Sharing one runtime between simultaneous voices or buses now throws. Move a borrowed runtime after removal, use source defaults for independent instances, or use one bus for intentional shared processing.
-- Pending `addEffect` calls are accepted synchronously. Use `effectsReady` to observe installation and `AudioSystem.prepare` when early bypass is unacceptable.
-- Custom structural `Voice` implementations must provide `effects`, `effectsReady`, `onEffectError` and `processedOutput`. The latter must represent their actual post-insert signal. Custom Playable implementations must honor accepted effect snapshots when constructing their voices.
-- Source-created runtime removal destroys that runtime; direct borrowed runtime removal does not. Do not destroy shared configuration objects when one voice ends.
-- The new protected `Component.onSceneChange(previousScene)` hook observes scene membership immediately, including dormant components. It is separate from the existing scheduled enable/disable lifecycle.
+## Check effect ownership
+
+Give simultaneous voices separate effect instances. Share a bus when the sounds should pass through the same processor. Removing a borrowed insert leaves its lifetime with the caller. Removing an insert created from a source definition destroys that instance.
+
+Installation can finish after `addEffect` returns. Await `effectsReady` to check the outcome or use `AudioSystem.prepare` before playback when the first samples must already pass through the effect.

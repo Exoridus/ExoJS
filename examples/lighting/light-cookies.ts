@@ -159,10 +159,10 @@ class LightCookiesScene extends Scene {
     // different feature.
     this.window = this.track(
       this.lighting.add(
-        new PointLight({ radius: 300, intensity: 2.4, softness: 0.05, color: new Color(255, 214, 160), cookie: windowCookie }),
+        new PointLight({ radius: 390, intensity: 4.2, softness: 0.05, color: new Color(255, 214, 160), cookie: windowCookie }),
       ),
     );
-    this.window.setPosition(880, 240);
+    this.window.setPosition(793, 304);
 
     // The same slot on a cone: the pattern turns with the light.
     this.canopy = this.track(
@@ -171,7 +171,7 @@ class LightCookiesScene extends Scene {
           radius: 420,
           angle: 34,
           coneSoftness: 0.4,
-          intensity: 2.2,
+          intensity: 0,
           softness: 0.05,
           color: new Color(186, 255, 198),
           cookie: canopyCookie,
@@ -183,20 +183,23 @@ class LightCookiesScene extends Scene {
     // No cookie, a different shape: falloff is measured from the segment, so
     // the pool is a capsule - which is what a tube of neon actually looks like.
     this.tube = this.track(
-      this.lighting.add(new LineLight({ length: 260, radius: 64, intensity: 2.6, softness: 0.05, color: new Color(120, 190, 255) })),
+      this.lighting.add(new LineLight({ length: 260, radius: 64, intensity: 0, softness: 0.05, color: new Color(120, 190, 255) })),
     );
     this.tube.setPosition(300, 640);
 
     this.panel = demoPanel({
       scene: this,
-      corner: 'top-right',
+      corner: 'top-left',
       controls: {
         time: slider('Time of day', { min: -60, max: 60, value: this.sun.rotation, step: 1, format: value => `${value}` }),
         sun: slider('Sun intensity', { min: 0, max: 1.2, value: this.sun.intensity, step: 0.05, format: value => value.toFixed(2) }),
         cookies: toggle('Cookies', true),
+        extra: toggle('Canopy and tube', false),
         pattern: choice('Pattern', ['Kenney window + foliage', 'Kenney caustics', 'Generated window + foliage']),
       },
       onChange: (_key, _value, values) => {
+        this.canopy.intensity = values.extra ? 2.2 : 0;
+        this.tube.intensity = values.extra ? 2.6 : 0;
         this.sun.rotation = values.time;
         this.sun.intensity = values.sun;
         const generated = values.pattern === 'Generated window + foliage';
@@ -216,7 +219,7 @@ class LightCookiesScene extends Scene {
     // turns.
     this.canopy.rotation = 90 + Math.sin(this.elapsed * 0.35) * 20;
     this.tube.rotation = Math.sin(this.elapsed * 0.25) * 12;
-    this.window.setPosition(880, 240 + Math.sin(this.elapsed * 0.6) * 40);
+    this.window.setPosition(793, 304 + Math.sin(this.elapsed * 0.6) * 40);
   }
 
   override draw(context: RenderingContext): void {

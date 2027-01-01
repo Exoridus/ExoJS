@@ -1,14 +1,24 @@
 // #region guide:basic-emitter
 import { Application, Color, Scene } from '@codexo/exojs';
 import { type RenderingContext } from '@codexo/exojs/rendering';
-import { ApplyForce, ConeDirection, Constant, Curve, ParticleSystem, RateSpawn, ScaleOverLifetime } from '@codexo/exojs/vfx';
+import {
+  ApplyForce,
+  ColorGradient,
+  ColorOverLifetime,
+  ConeDirection,
+  Constant,
+  Curve,
+  ParticleSystem,
+  RateSpawn,
+  ScaleOverLifetime,
+} from '@codexo/exojs/vfx';
 
 class FountainScene extends Scene {
   private particles!: ParticleSystem;
 
   override init(): void {
     this.particles = new ParticleSystem({ capacity: 512 });
-    this.particles.setPosition(this.app.width / 2, this.app.height - 60);
+    this.particles.setPosition(this.app.width / 2, this.app.height * 0.65);
     this.particles.addSpawnModule(
       new RateSpawn({
         rate: new Constant(80),
@@ -22,6 +32,15 @@ class FountainScene extends Scene {
         new Curve([
           { t: 0, v: 6 },
           { t: 1, v: 0 },
+        ]),
+      ),
+    );
+    this.particles.addUpdateModule(
+      new ColorOverLifetime(
+        new ColorGradient([
+          { t: 0, color: new Color(255, 244, 184) },
+          { t: 0.45, color: new Color(255, 147, 55) },
+          { t: 1, color: new Color(210, 47, 45, 0) },
         ]),
       ),
     );

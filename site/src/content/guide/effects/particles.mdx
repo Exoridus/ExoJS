@@ -20,6 +20,8 @@ npm install --save-exact @codexo/exojs
 
 This complete example uses the built-in white texture rather than an external asset:
 
+Follow a single spark. Its colour shifts from pale yellow to orange as it falls, then its alpha and size drop to zero. Change the middle stop of `ColorGradient` to move that change earlier or later in its life. For a layered effect, open [Bonfire](/ExoJS/playground/?version=current&example=particles/bonfire).
+
 <ExamplePreview chapter="guide-fixtures" slug="basic-emitter" />
 
 The scene's system registry advances and destroys the particle system. `draw` submits it explicitly. Do not also call `update` manually when the registry already advances it.
@@ -40,18 +42,7 @@ Velocity and acceleration follow your scene's coordinate units per second and pe
 
 A system's ordinary bounds do not describe the whole moving cloud, so particle culling is disabled by default. Enable it only when you can maintain a valid world-space `cullArea` that covers the effect. Pixel snapping on the system does not snap each independently simulated particle.
 
-## Migrating from extension registration
-
-Particle renderers are resolved from `ParticleSystem` itself. Remove `particlesExtension` from `ApplicationOptions.extensions`:
-
-```diff
-- import { particlesExtension, ParticleSystem } from '@codexo/exojs/vfx';
-- const app = new Application({ extensions: [particlesExtension] });
-+ import { ParticleSystem } from '@codexo/exojs/vfx';
-+ const app = new Application();
-```
-
-Keep `createParticlesExtension({ batchSize })` only for a deliberate renderer-batch configuration.
+<a id="migrating-from-extension-registration"></a>
 
 ## CPU and GPU are execution paths
 

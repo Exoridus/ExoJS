@@ -427,7 +427,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
           'Handle frame timing, atlas layout, and resource lifetime',
         ],
         prerequisites: ['assets/loading-and-resources', 'rendering/sprites'],
-        examples: [],
+        examples: ['guide-fixtures/aseprite-tags'],
         apiLinks: ['aseprite-sheet', 'animated-sprite', 'loader'],
       },
       {

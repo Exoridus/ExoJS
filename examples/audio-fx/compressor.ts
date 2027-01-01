@@ -22,14 +22,15 @@ class CompressorScene extends Scene {
     this.compressor = new CompressorEffect({ threshold: -30, ratio: 6 });
     audio.music.addEffect(this.compressor);
     this.voice = audio.play(this.music, { bus: audio.music, loop: true, volume: 0.15 });
-    this.label = new Text('', { fillColor: Color.white, fontSize: 24 });
-    this.label.setPosition(380, 280);
+    this.label = new Text('', { fillColor: Color.white, fontSize: 36 });
+    this.label.setAnchor(0.5).setPosition(640, 239);
 
     // The loud input is hot enough to push the peaks well over the threshold
     // without being louder than the rest of the catalog, and it ramps rather
     // than jumps so switching never spikes.
     demoPanel({
       scene: this,
+      layout: 'bar',
       controls: {
         input: choice('Input', ['Quiet', 'Loud']),
         bypass: toggle('Bypass'),
@@ -65,7 +66,7 @@ class CompressorScene extends Scene {
     this.meter.drawRectangle(380, 340, 520, 26);
     this.meter.fillColor = new Color(245, 105, 105);
     this.meter.drawRectangle(380, 340, 520 * Math.max(0, Math.min(1, -reduction / 24)), 26);
-    this.label.text = `Live gain reduction: ${reduction.toFixed(1)} dB`;
+    this.label.text = `Gain reduction ${reduction.toFixed(1)} dB`;
     context.render(this.meter);
     context.render(this.label);
   }

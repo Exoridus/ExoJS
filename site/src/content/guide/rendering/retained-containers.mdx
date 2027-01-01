@@ -19,6 +19,8 @@ It is the third rendering tier, sitting between the two you already have:
 - **`RetainedContainer`** — a static subtree that replays whole and moves as a unit.
 - **[Immediate mode](/ExoJS/guide/rendering/immediate-mode/)** — no nodes at all. You draw geometry yourself each frame. Right for throwaway, procedural, or self-simulated content.
 
+Tap the field to rebuild the same sprites in the other container. The two CPU frame times are smoothed samples from successive runs. Only the active mode updates. Hold the camera and mutation settings constant, and allow several frames for the reading to settle after a switch.
+
 <ExamplePreview chapter="scene-graph" slug="retained-container" />
 
 ## When to reach for it
@@ -122,13 +124,12 @@ Nesting such an effect-bearing node _deeper_ than one level below the group boun
 
 ## Performance, honestly
 
-The retained tier removes **CPU** work: the per-frame subtree walk, per-child transform resolution, per-child culling, and render-plan rebuilding. It does not change the number of draw calls — batching is identical to a plain container — so a GPU-bound scene will not get faster, and a small subtree will not show a measurable difference because its walk was already cheap.
+The retained tier removes **CPU** work: the per-frame subtree walk, per-child transform resolution, per-child culling, and render-plan rebuilding. It does not change the number of draw calls — batching is identical to a plain container — so a GPU-bound scene may show little change. Small subtrees already cost little to walk.
 
 Where it wins is a large, static subtree that the camera pans across: the walk that a plain container repeats every frame collapses to an O(batches) replay plus one matrix update. The gap grows with child count and is widest on lower-end machines and mobile. Measure it in your scene rather than assuming — the [Performance](/ExoJS/guide/debugging/performance/) chapter and the debug overlay's frame-time and submitted-node counters are the right instruments.
 
 ## Worked example
 
-The example holds a field of several thousand static sprites and pans it as a camera along a slow path. Toggle between the retained tier and a plain container holding the identical field, and watch the smoothed frame-time readout: same pixels, same draw calls, different CPU cost per frame.
 
 ## Where to go next
 

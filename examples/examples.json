@@ -105,7 +105,7 @@
       "path": "input/gamepad.js",
       "language": "typescript",
       "title": "Controller Inspector",
-      "description": "Connect a controller to inspect live stick and button values; see a clear waiting state while disconnected. Axes and buttons update live.",
+      "description": "Move the sticks and press a button to light up the matching control on the diagram.",
       "backend": "core",
       "tags": ["input", "gamepad"],
       "capabilities": ["gamepad"],

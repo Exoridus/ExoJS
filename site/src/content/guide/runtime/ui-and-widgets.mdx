@@ -22,6 +22,8 @@ Buttons center their visible glyph fill in the widget. Theme insets define the c
 
 This complete scene renders only UI, so it does not need a world `draw` hook:
 
+Choose **Take damage** twice. Only the health bar changes. Its value is a fraction, so subtracting 0.1 per click leaves 80% after two hits. The button stays against the lower right edge because its offsets are measured from that corner.
+
 <ExamplePreview chapter="guide-fixtures" slug="basic-hud" />
 
 The UI layer owns the widgets and releases them with the scene. Destroying a button releases its `onClick` listeners, including any remaining listeners in an activation already being delivered. Removing it from a parent preserves the button and its listeners for reuse. A subscription to an external application event or DOM object is a different lifetime and must be released explicitly.

@@ -162,6 +162,8 @@ Move native Web Audio connections out of early setup: wait until the scene is ac
 ## Volume and fading
 
 <a id="crossfade-tracks"></a>
+After enabling audio, select Track B, then switch back to A before the fade ends. The bars show the current mix. The second fade starts at those gains, so neither track jumps to full volume.
+
 <ExamplePreview chapter="audio-basics" slug="crossfade-tracks" />
 
 Start the tracks, then crossfade. Listen to the overlap during the ramp: the outgoing track should recede as the other comes forward. A zero-volume looping voice can keep its playhead advancing if you will fade back to it.

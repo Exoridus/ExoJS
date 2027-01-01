@@ -6,6 +6,17 @@ export const PRESERVED_EXAMPLES: ReadonlyArray<ExampleDefinition & { chapter: st
   ...Object.entries(direct).flatMap(([chapter, rows]) => (rows as ExampleDefinition[]).map(entry => ({ ...entry, chapter }))),
   {
     chapter: 'scenes-assets',
+    slug: 'aseprite-tags',
+    path: 'guide-fixtures/aseprite-tags.js',
+    title: 'Play Aseprite tags',
+    description: 'Tap Cinder or press Space to switch between the exported hover loop and a short ping-pong loop.',
+    backend: 'core',
+    language: 'typescript',
+    capabilities: [],
+    level: 'intro',
+  },
+  {
+    chapter: 'scenes-assets',
     slug: 'plank-bridge',
     path: 'guide-fixtures/plank-bridge.js',
     title: 'Drag a plank bridge',

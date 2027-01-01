@@ -58,6 +58,8 @@ When a tool needs source timing, [`app.input.onCapture`](/ExoJS/guide/input/keyb
 ## Multi-touch
 
 <a id="multitouch"></a>
+Put two fingers on the canvas. Follow the line between their contact IDs as you pinch and rotate. Lift one finger and keep moving the other. The remaining pointer keeps its ID even if its position in the list changes.
+
 <ExamplePreview chapter="input" slug="multitouch" />
 
 Track contact identities, pinch and clockwise gesture rotation, then cancel an active contact. A mouse remains a single-pointer fallback.

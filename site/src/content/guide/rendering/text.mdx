@@ -15,6 +15,8 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 ## Choose a font path
 
+For a system font, start with [a minimal text node](#a-minimal-text-node). For a pixel score or a fixed set of symbols, try [bitmap layout](#bitmap-layout-and-font-loading) and [loading an atlas](#offline-bitmap-and-distance-fonts).
+
 <a id="basic-text"></a>
 <a id="typographic-styling"></a>
 <ExamplePreview chapter="text-fonts" slug="typographic-styling" />
@@ -32,11 +34,15 @@ Drag the wrap boundary narrower while keeping the font fixed. The line breaks ch
 
 BitmapText's font comes from its second constructor argument. Inherited `font`, `fontFamily`, `fontWeight`, `fontStyle`, and `fontVariant` style fields do not replace the baked font or synthesize glyph variants. Use `scale`/`fontScale` for baked metrics rather than treating them as a new runtime font size. Text's `outlineWidth` remains a normalized distance threshold (0 to 0.5), not a pixel width. The same numeric threshold can look different across atlases, scales, and distance ranges. Shadow offsets are logical pixels and `shadowBlur` is a normalized softness value.
 
-## System, web, and bitmap fonts in one scene
+<a id="system-web-and-bitmap-fonts-in-one-scene"></a>
+
+## Bitmap layout and font loading
+
+Watch the frame counter. Each digit comes from the same texture atlas as the heading. Change the wrap width in Code and run it in the Playground to see how much room the scaled glyphs need.
 
 <ExamplePreview chapter="guide-fixtures" slug="bitmap-layout" />
 
-The complete program below loads a web font and an ordinary RGBA bitmap font from `@codexo/exojs-assets`, mounts its canvas, and builds the nodes only after readiness. The web-font title uses gradient, outline, and shadow. The bitmap score uses the effects its atlas supports.
+The next Playground example loads a web font and an ordinary RGBA bitmap font from `@codexo/exojs-assets`, mounts its canvas, and builds the nodes only after readiness. The web-font title uses gradient, outline, and shadow. The bitmap score uses the effects its atlas supports.
 
 <SourceSnippet source="examples/guides/text/font-types.ts" region="font-types" language="ts" title="Three real font sources and their supported effects" />
 

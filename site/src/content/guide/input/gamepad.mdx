@@ -13,6 +13,8 @@ import Callout from '../../../components/Callout.astro';
 
 ExoJS gives each player slot a [`Gamepad`](/ExoJS/api/gamepad/). A slot exists even when no controller is connected. Bind controls to slots 0 through 3 so players can connect after the scene starts.
 
+The outline shows the first slot. A press lights its button and moving a stick displaces its blue centre. With no controller, the diagram stays at rest. Some browsers expose a connected pad only after the first button press.
+
 <ExamplePreview chapter="input" slug="gamepad" />
 
 Press a button, pull a trigger, then move each stick. Match each input to the highlighted control.

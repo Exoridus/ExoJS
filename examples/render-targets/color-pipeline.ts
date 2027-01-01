@@ -14,10 +14,9 @@ import {
   Texture,
   TextureFormat,
 } from '@codexo/exojs/rendering';
-import { mountControls } from '@examples/runtime';
 
-const COLUMNS = [40, 450, 860];
-const ROWS = [160, 440];
+const COLUMNS = [78, 78, 78];
+const ROWS = [12, 12];
 const SWATCH = 96;
 const TONE_MAPPINGS: readonly OutputToneMapping[] = ['none', 'reinhard'];
 const HDR_VALUES = [2, 4, 16] as const;
@@ -70,7 +69,9 @@ class ColorPipelineScene extends Scene {
   private readonly nodes: RenderNode[] = [];
   private readonly textures: Texture[] = [];
   private readonly labels: Text[] = [];
-  private hud: ReturnType<typeof mountControls> | null = null;
+  private page = 0;
+  private readonly panels: Array<{ node: number; label: number }> = [];
+  private readonly hint = this.track(new Text('Tap for next comparison', { fontSize: 17, fillColor: Color.white }).setPosition(78, 288));
 
   private numericTarget: RenderTexture | null = null;
   private srgbTarget: RenderTexture | null = null;
@@ -115,7 +116,11 @@ class ColorPipelineScene extends Scene {
   override init(): void {
     const [c0, c1, c2] = COLUMNS as [number, number, number];
     const [r0, r1] = ROWS as [number, number];
-    const title = (text: string, x: number, y: number): void => void this.label(text, x, y, 20, Color.white);
+
+    const title = (text: string, x: number, y: number): void => {
+      this.panels.push({ node: this.nodes.length, label: this.labels.length });
+      this.label(text, x, y, 21, Color.white);
+    };
 
     // 1. The same gray bytes read as colour (sRGB) and as numeric data.
     title('1. Colour versus data', c0, r0);
@@ -204,16 +209,33 @@ class ColorPipelineScene extends Scene {
       this.label('The SDR panels are unaffected.', c2, r1 + 150);
     }
 
-    if (this.hdrSupported) {
-      this.hud = mountControls({ corner: 'top-left', status: `HDR panel: ${TONE_MAPPINGS[this.toneIndex]}` });
-      this.inputs.onTrigger(Keyboard.Space, this.cycleTone);
-      this.app.input.onPointerTap.add(this.cycleTone);
-    }
+    const move = (offset: number): void => {
+      this.page = (this.page + offset + this.panels.length) % this.panels.length;
+      this.hint.text =
+        this.page === 5 && this.hdrSupported ? 'Tap left for tone mapping, right to restart' : 'Tap left or right to compare';
+    };
+
+    this.track(
+      this.app.input.onPointerTap.subscribe(pointer => {
+        if (pointer.x < this.app.width / 2 && this.page === 5 && this.hdrSupported) {
+          this.cycleTone();
+        } else {
+          move(pointer.x < this.app.width / 2 ? -1 : 1);
+        }
+      }),
+    );
+    this.inputs.onTrigger(Keyboard.Left, () => move(-1));
+    this.inputs.onTrigger(Keyboard.Right, () => move(1));
+    this.inputs.onTrigger(Keyboard.Space, () => {
+      if (this.page === 5 && this.hdrSupported) {
+        this.cycleTone();
+      }
+    });
   }
 
   private readonly cycleTone = (): void => {
     this.toneIndex = (this.toneIndex + 1) % TONE_MAPPINGS.length;
-    this.hud?.setStatus(`HDR panel: ${TONE_MAPPINGS[this.toneIndex]}`);
+
     void this.readHdr();
   };
 
@@ -273,20 +295,26 @@ class ColorPipelineScene extends Scene {
       this.frame = 0;
     }
 
-    for (const node of this.nodes) {
+    const start = this.panels[this.page];
+    const end = this.panels[this.page + 1];
+    context.render(this.hint);
+
+    for (const node of this.nodes.slice(start.node, end?.node)) {
       if (node !== this.numericPaint && node !== this.srgbPaint && node !== this.hdrPaint) {
         context.render(node);
       }
     }
 
-    for (const label of this.labels) {
+    for (const label of this.labels.slice(start.label, end?.label)) {
       context.render(label);
     }
   }
 
   override destroy(): void {
-    this.app.input.onPointerTap.remove(this.cycleTone);
-    this.hud?.dispose();
+    for (const node of [...this.nodes, ...this.labels]) {
+      node.destroy();
+    }
+
     this.numericTarget?.destroy();
     this.srgbTarget?.destroy();
     this.hdrTarget?.destroy();
@@ -301,7 +329,7 @@ class ColorPipelineScene extends Scene {
 
 const app = new Application({
   scenes: { ColorPipelineScene },
-  canvas: { width: 1280, height: 720, mount: document.body, sizing: new FixedResolutionCanvasSizing() },
+  canvas: { width: 560, height: 315, mount: document.body, sizing: new FixedResolutionCanvasSizing() },
   clearColor: new Color(20, 24, 34),
 });
 

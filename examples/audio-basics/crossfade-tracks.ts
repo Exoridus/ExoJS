@@ -40,7 +40,7 @@ class CrossfadeTracksScene extends Scene {
     // way in from its side, centred on the meter width.
     this.meterAX = width * 0.33 - METER_W / 2;
     this.meterBX = width * 0.67 - METER_W / 2;
-    this.meterBaseY = height * 0.82;
+    this.meterBaseY = height * 0.77;
 
     // Music is a non-leaf resource kind (no seamless placeholder), so each
     // track is loaded directly through `{ type: 'music', source }` and awaited. Both
@@ -51,10 +51,10 @@ class CrossfadeTracksScene extends Scene {
     ]);
 
     this.graphics = new Graphics();
-    this.labelA = new Text('Lo-Fi Rhodes', { fillColor: Color.white, fontSize: 22, align: 'center' })
+    this.labelA = new Text('Lo-Fi Rhodes', { fillColor: Color.white, fontSize: 32, align: 'center' })
       .setAnchor(0.5, 0.5)
       .setPosition(this.meterAX + METER_W / 2, height * 0.26);
-    this.labelB = new Text('Atmospheric Synth', { fillColor: Color.white, fontSize: 22, align: 'center' })
+    this.labelB = new Text('Atmospheric Synth', { fillColor: Color.white, fontSize: 32, align: 'center' })
       .setAnchor(0.5, 0.5)
       .setPosition(this.meterBX + METER_W / 2, height * 0.26);
     this.nowPlaying = new Text('', { fillColor: Color.white, fontSize: 20, align: 'center' })
@@ -63,7 +63,7 @@ class CrossfadeTracksScene extends Scene {
 
     // Shown while the browser still blocks audio (`app.audio.locked`); the
     // first click or keypress unlocks it and the queued music starts.
-    this.tapPrompt = new Text('Click or press any key to start audio', { fillColor: Color.white, fontSize: 22, align: 'center' })
+    this.tapPrompt = new Text('Click or press any key to start audio', { fillColor: Color.white, fontSize: 32, align: 'center' })
       .setAnchor(0.5, 0.5)
       .setPosition(width / 2, height - 48);
 
@@ -73,9 +73,10 @@ class CrossfadeTracksScene extends Scene {
     this.trackAVoice = app.audio.play(this.trackA, { loop: true, volume: PEAK });
     this.trackBVoice = app.audio.play(this.trackB, { loop: true, volume: 0 });
 
+    this.track(this.app.input.onPointerTap.subscribe(pointer => this.panel.set('track', pointer.x < width / 2 ? 'Track A' : 'Track B')));
     this.panel = demoPanel({
       scene: this,
-      corner: 'bottom-left',
+      layout: 'bar',
       controls: { track: choice('Track', ['Track A', 'Track B']) },
       onChange: (_key, value) => this.selectTrack(value === 'Track B' ? 1 : 0),
     });

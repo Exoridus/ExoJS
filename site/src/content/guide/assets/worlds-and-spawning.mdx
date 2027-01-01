@@ -26,6 +26,8 @@ Everything below lives in `@codexo/exojs/tilemap` and is format-neutral. The bui
 
 ## Switch rooms without leaking an atlas
 
+Choose **Go to other room**. Each count shows how many claims the loader holds for that map or atlas. When the old room leaves, its map can be released while the next room keeps the same atlas. Choose **Unload room** and check which claims remain.
+
 <ExamplePreview chapter="tilemap" slug="level-loading-and-ownership" />
 
 Choose **Go to other room**, then **Cancel pending** during the transition. The previous room should still draw. Let the next switch finish, then choose **Unload room**. Compare the live room count with claims on the shared atlas. One level disappearing does not imply a shared texture can be evicted. Check the last owner before diagnosing a leak.

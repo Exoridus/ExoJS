@@ -17,6 +17,8 @@ A menu and a level can share one canvas. Give each its own [`Scene`](/ExoJS/api/
 
 ## From construction to activation
 
+Tap the scene or press Space to leave the menu. The strip records the first call to each hook. Loading and activation can finish before the first frame, so check the event history below it for the order. The counters keep advancing while the scene is active.
+
 <ExamplePreview chapter="application-scenes" slug="multiple-scenes" />
 
 Register scene classes in `ApplicationOptions.scenes` and await `app.start(YourScene)`. The director constructs scene instances. Do not pass a constructed instance in place of its class.

@@ -62,7 +62,7 @@ const makeZonePlate = (): HTMLCanvasElement => {
 const controls = {
   magnify: slider('Magnify', { min: 1, max: 8, value: 3, step: 0.1 }),
   minify: slider('Minify', { min: 0.1, max: 0.5, value: 0.25, step: 0.01 }),
-  snap: choice('Pixel snap', ['None', 'Position', 'Geometry']),
+  snap: choice('Pixel snap', ['Compare', 'None', 'Position', 'Geometry']),
   motion: toggle('Motion', true),
 };
 class TextureSamplingScene extends Scene {
@@ -122,8 +122,14 @@ class TextureSamplingScene extends Scene {
     }
 
     this.root.setScale(view.scale);
-    const drift = Math.sin(this.elapsed * 1.8) * 0.45;
-    const snap = { None: PixelSnapMode.None, Position: PixelSnapMode.Position, Geometry: PixelSnapMode.Geometry }[this.panel.values.snap];
+    const compare = this.panel.values.snap === 'Compare';
+    const drift = compare ? Math.sin(this.elapsed * 0.6) * 8 : Math.sin(this.elapsed * 1.8) * 0.45;
+    const snap = {
+      Compare: PixelSnapMode.None,
+      None: PixelSnapMode.None,
+      Position: PixelSnapMode.Position,
+      Geometry: PixelSnapMode.Geometry,
+    }[this.panel.values.snap];
     this.grid.clear();
     this.grid.lineWidth = 1;
     this.grid.lineColor = new Color(255, 255, 255, 0.12);
@@ -140,8 +146,11 @@ class TextureSamplingScene extends Scene {
       const x = (view.width * (i + 0.5)) / 3;
       this.magnified[i].setPosition(x + drift, view.contentHeight * 0.34).setScale(this.panel.values.magnify);
       this.minified[i].setPosition(x + drift, view.contentHeight * 0.77).setScale(this.panel.values.minify);
-      this.magnified[i].pixelSnapMode = snap;
-      this.minified[i].pixelSnapMode = snap;
+      const sample = [PixelSnapMode.None, PixelSnapMode.Position, PixelSnapMode.Geometry][i];
+      this.labels[i].text = compare ? ['None', 'Position', 'Geometry'][i] : MODES[i].label;
+      this.magnified[i].texture!.scaleMode = compare ? ScaleModes.Nearest : MODES[i].scaleMode;
+      this.magnified[i].pixelSnapMode = compare ? sample : snap;
+      this.minified[i].pixelSnapMode = compare ? sample : snap;
       this.labels[i].setPosition(x * view.scale, 14 * view.scale).setScale(view.scale);
     }
 
