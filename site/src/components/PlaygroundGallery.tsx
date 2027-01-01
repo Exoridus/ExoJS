@@ -302,7 +302,7 @@ export const PlaygroundGallery = ({
         <button
           ref={newProjectRef}
           type="button"
-          className={css(styles, 'secondary-button')}
+          className={css(styles, 'primary-button')}
           aria-haspopup="dialog"
           onClick={() => {
             setTemplate('blank');

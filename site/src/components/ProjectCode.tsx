@@ -1,6 +1,7 @@
+import { defineEditorTheme } from '../lib/editor-theme';
 import MonacoReactEditor, { type OnMount } from '@monaco-editor/react';
 import * as monaco from 'monaco-editor';
-import { type RefObject, useCallback, useEffect, useId, useImperativeHandle, useRef, useState, useSyncExternalStore } from 'react';
+import { type RefObject, useCallback, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 
 import { compileProjectSources, isProjectSourcePath } from '../lib/playground-compiler';
 import { PlaygroundCompileError } from '../lib/PlaygroundCompileError';
@@ -149,15 +150,6 @@ const isEditableFile = (project: PlaygroundProject, path: string): boolean => {
   return file?.kind === 'text' && (!file.ownership || file.ownership === 'editable');
 };
 
-const subscribeTheme = (onChange: () => void): (() => void) => {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-
-  return () => observer.disconnect();
-};
-
-const editorTheme = (): string => (document.documentElement.getAttribute('data-theme') === 'light' ? 'vs' : 'vs-dark');
-
 const assetType = (path: string): string => {
   const extension = path.split('.').pop()?.toLowerCase() ?? '';
 
@@ -187,7 +179,6 @@ export const ProjectCode = ({
   readOnly = false,
   runOnMount = false,
 }: ProjectCodeProps): JSX.Element => {
-  const theme = useSyncExternalStore(subscribeTheme, editorTheme, () => 'vs-dark');
   const [activeFile, setActiveFile] = useState(activeProjectFile ?? project.activeFile);
   const [openFiles, setOpenFiles] = useState(project.openFiles.length ? project.openFiles : [project.entryPath]);
   const [ready, setReady] = useState(false);
@@ -1349,7 +1340,10 @@ export const ProjectCode = ({
               hidden={active?.kind === 'asset' && !showCompiled}
             >
               <MonacoReactEditor
-                beforeMount={languageService.initialize}
+                beforeMount={api => {
+                  defineEditorTheme(api);
+                  languageService.initialize();
+                }}
                 onMount={onMount}
                 defaultPath={modelUrl(project.id, selectedVersionId, project.entryPath)}
                 defaultValue={entryFile?.kind === 'text' ? entryFile.content : ''}
@@ -1358,7 +1352,7 @@ export const ProjectCode = ({
                 loading={null}
                 keepCurrentModel
                 saveViewState={false}
-                theme={theme}
+                theme="sundial"
                 options={editorOptions(compact, wordWrap)}
               />
             </div>

@@ -142,22 +142,22 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
             <h3>NAVIGATE</h3>
             <VersionPicker baseUrl={baseUrl} currentPath={currentPath} label={versionLabel} />
             <div className={css(styles, 'sheet-links')}>
-              <a href={homeHref} onClick={dismissSheets}>
+              <a href={homeHref} aria-current={currentPath === homeHref ? 'page' : undefined} onClick={dismissSheets}>
                 Home
               </a>
-              <a href={guideHref} onClick={dismissSheets}>
-                Guide
-              </a>
-              <a href={apiHref} onClick={dismissSheets}>
-                API reference
-              </a>
-              <a href={playgroundHref} onClick={dismissSheets}>
+              <a href={playgroundHref} aria-current={currentPath.startsWith(playgroundHref) ? 'page' : undefined} onClick={dismissSheets}>
                 Playground
               </a>
-              <a href={benchmarksHref} onClick={dismissSheets}>
+              <a href={guideHref} aria-current={currentPath.startsWith(guideHref) ? 'page' : undefined} onClick={dismissSheets}>
+                Guide
+              </a>
+              <a href={apiHref} aria-current={currentPath.startsWith(apiHref) ? 'page' : undefined} onClick={dismissSheets}>
+                API
+              </a>
+              <a href={benchmarksHref} aria-current={currentPath.startsWith(benchmarksHref) ? 'page' : undefined} onClick={dismissSheets}>
                 Benchmarks
               </a>
-              <a href={blogHref} onClick={dismissSheets}>
+              <a href={blogHref} aria-current={currentPath.startsWith(`${baseUrl}blog/`) ? 'page' : undefined} onClick={dismissSheets}>
                 Blog
               </a>
             </div>

@@ -190,7 +190,7 @@ const claimedIn = claimed.at(-1);
     caption-side: top;
     text-align: left;
     padding-bottom: 0.75rem;
-    color: var(--color-text-muted, #888);
+    color: var(--color-text-muted);
     font-size: 0.85rem;
   }
 
@@ -201,7 +201,7 @@ const claimedIn = claimed.at(-1);
 
   th,
   td {
-    border-bottom: 1px solid var(--color-border, #2a2a2a);
+    border-bottom: 1px solid var(--color-border-soft);
     padding: 0.55rem 0.75rem;
     text-align: left;
     vertical-align: top;
@@ -221,7 +221,7 @@ const claimedIn = claimed.at(-1);
     display: block;
     font-weight: 400;
     font-size: 0.78rem;
-    color: var(--color-text-muted, #888);
+    color: var(--color-text-muted);
     white-space: normal;
     max-width: 22ch;
   }
@@ -242,7 +242,7 @@ const claimedIn = claimed.at(-1);
   .backend {
     font-size: 0.7rem;
     letter-spacing: 0.04em;
-    color: var(--color-text-muted, #888);
+    color: var(--color-text-muted);
   }
 
   .mark {
@@ -251,22 +251,22 @@ const claimedIn = claimed.at(-1);
 
   .cell.ok .mark,
   .mark.ok {
-    color: var(--color-success, #3fb950);
+    color: var(--mint);
   }
 
   .cell.differs .mark,
   .mark.differs {
-    color: var(--color-danger, #f85149);
+    color: var(--rose);
   }
 
   .cell.missing .mark,
   .mark.missing {
-    color: var(--color-text-muted, #888);
+    color: var(--color-text-muted);
   }
 
   .cell.untested .mark,
   .mark.untested {
-    color: var(--color-warning, #d29922);
+    color: var(--amber);
   }
 
   figcaption {
@@ -275,6 +275,6 @@ const claimedIn = claimed.at(-1);
     gap: 1.1rem;
     padding-top: 0.75rem;
     font-size: 0.82rem;
-    color: var(--color-text-muted, #888);
+    color: var(--color-text-muted);
   }
 </style>

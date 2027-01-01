@@ -119,7 +119,7 @@
 }
 
 .time-sky i[data-night] {
-  background: #f8f6fa;
+  background: var(--color-night-text);
 }
 
 .time-sky input {
@@ -227,6 +227,11 @@
 
 .live-code :disabled {
   opacity: 0.5;
+}
+
+.live-code :is(input, button):focus-visible {
+  outline: 2px solid var(--focus-ring-dark);
+  outline-offset: 2px;
 }
 
 @media (width <= 760px) {

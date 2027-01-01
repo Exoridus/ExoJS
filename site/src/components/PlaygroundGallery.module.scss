@@ -1,7 +1,7 @@
 .root {
-  max-width: 1240px;
+  max-width: 1680px;
   margin: 0 auto;
-  padding: 32px 32px 72px;
+  padding: 32px var(--page-gutter) 72px;
   color: var(--fg);
 }
 
@@ -35,19 +35,34 @@
   justify-content: center;
   gap: 9px;
   padding: 10px 16px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-control);
   background: var(--bg-elevated);
   color: var(--fg);
   font: inherit;
   font-size: 0.83rem;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .primary-button {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-fg);
+  border-color: var(--color-action-edge);
+  background: var(--color-action);
+  color: var(--color-action-contrast);
+  box-shadow: var(--shadow-action);
+}
+
+.primary-button:hover {
+  background: color-mix(in srgb, var(--color-action) 86%, white);
+}
+
+.primary-button:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--color-text) 24%, transparent);
 }
 
 .root button:focus-visible,
@@ -201,7 +216,7 @@
   button {
     min-height: 40px;
     padding: 8px 13px;
-    border: 1px solid var(--line-soft);
+    border: 1px solid var(--surface-border);
     background: transparent;
     color: var(--fg-muted);
     font: inherit;
@@ -209,15 +224,17 @@
     cursor: pointer;
 
     &:hover {
-      border-color: var(--fg-faint);
+      border-color: var(--color-control);
       color: var(--fg);
     }
   }
 
   button[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--accent-fg);
+    border-color: var(--color-here);
+    background: var(--color-here-wash);
+    color: var(--fg);
+    font-weight: 600;
+    box-shadow: inset 0 -3px 0 var(--color-here);
   }
 }
 
@@ -238,7 +255,7 @@
     height: 40px;
     box-sizing: border-box;
     padding: 8px 10px 8px 38px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--color-control);
     border-radius: 0;
     background: var(--bg-input);
     color: var(--fg);
@@ -281,24 +298,34 @@
   gap: 20px;
 }
 
+@media (width >= 1520px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .card {
   position: relative;
   min-width: 0;
   display: block;
   height: 100%;
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: 1px solid var(--surface-border);
   background: var(--bg-elevated);
   color: var(--fg);
   text-decoration: none;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 
   &:hover {
-    border-color: var(--fg-faint);
+    border-color: var(--color-control);
+    box-shadow: var(--shadow-selected);
   }
 }
 
 .capture {
-  border-bottom: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--surface-border);
 }
 
 .card-body {
@@ -413,7 +440,8 @@
   }
 
   label:has(input:checked) {
-    border-color: var(--accent);
+    border-color: var(--color-here);
+    box-shadow: var(--shadow-selected);
   }
 
   label[data-disabled='true'] {
@@ -455,7 +483,7 @@
 
 @media (width <= 1000px) {
   .root {
-    padding: 28px 24px 56px;
+    padding: 28px var(--page-gutter) 56px;
   }
 
   .project-list,
@@ -470,7 +498,7 @@
 
 @media (width <= 700px) {
   .root {
-    padding: 20px 18px 48px;
+    padding: 20px var(--page-gutter) 48px;
   }
 
   .header {

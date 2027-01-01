@@ -1,5 +1,7 @@
 import type { CollectionEntry } from 'astro:content';
 
+import { stripInlineMarkdown } from './api-prose';
+
 export type ApiEntry = CollectionEntry<'api'>;
 
 export const API_SUBSYSTEM_ORDER = [
@@ -141,7 +143,7 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
 export const FEATURED_SYMBOLS = ['application', 'scene', 'sprite', 'texture'] as const;
 
 export const compactDescription = (value: string, maxLength = 140): string => {
-  const normalized = value.replace(/\s+/g, ' ').trim();
+  const normalized = stripInlineMarkdown(value).replace(/\s+/g, ' ').trim();
 
   if (normalized.length <= maxLength) {
     return normalized;

@@ -3,7 +3,7 @@
   background: var(--color-code-bg);
   color: var(--color-night-text);
   font: 12px/1.6 var(--f-mono);
-  border: 1px solid #392e4c;
+  border: 1px solid var(--color-night-line);
 
   pre.astro-code {
     margin: 0;
@@ -17,7 +17,7 @@
     font: inherit;
     color: inherit;
     background: transparent;
-    border: 1px solid #524764;
+    border: 1px solid var(--color-night-control);
     padding: 5px 9px;
     cursor: pointer;
     text-decoration: none;
@@ -26,13 +26,13 @@
   button:focus-visible,
   a:focus-visible,
   [tabindex]:focus-visible {
-    outline: 2px solid #ffce48;
+    outline: 2px solid var(--color-action);
     outline-offset: -2px;
   }
 
   button:hover,
   a:hover {
-    color: #ffd15c;
+    color: var(--color-action);
     border-color: currentcolor;
   }
 }
@@ -49,8 +49,8 @@
   gap: 8px;
   flex-wrap: wrap;
   padding: 8px 12px;
-  background: #1b132e;
-  color: #d4cce5;
+  background: var(--color-night-raised);
+  color: var(--color-night-muted);
 
   span:first-child {
     margin-right: auto;
@@ -59,13 +59,13 @@
 
   b {
     font-size: 11px;
-    color: #8ce4f7;
+    color: var(--color-night-info);
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
 
   b[data-complete='true'] {
-    color: #90e6c6;
+    color: var(--color-night-success);
   }
 }
 

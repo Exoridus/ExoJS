@@ -568,6 +568,7 @@ export const EditorPreview = ({
       // top-level log is already captured.
       const generation = sink?.attach(iframeWindow as ConsoleWindow) ?? 0;
 
+      iframeBody.toggleAttribute('data-guide', !!guideMode);
       iframeWindow.__EXAMPLE_META__ = exampleRef.current;
       installPreviewErrorHandlers(iframeWindow, iframeBody, error => {
         if (loadedId === String(requestRef.current.id)) {
@@ -890,8 +891,8 @@ const blankPreviewSurface = (iframeBody: HTMLBodyElement): void => {
   iframeBody.replaceChildren();
   Object.assign(iframeBody.style, {
     display: 'block',
-    background: '#0b0d12',
-    color: '#f4f6fb',
+    background: 'var(--color-stage)',
+    color: 'var(--color-night-text)',
     fontFamily: '"Segoe UI", sans-serif',
   });
 };
@@ -900,8 +901,8 @@ const renderExecutionError = (iframeBody: HTMLBodyElement): void => {
   iframeBody.replaceChildren();
   Object.assign(iframeBody.style, {
     display: 'block',
-    background: '#0b0d12',
-    color: '#f4f6fb',
+    background: 'var(--color-stage)',
+    color: 'var(--color-night-text)',
     fontFamily: '"Segoe UI", sans-serif',
   });
 };
@@ -989,8 +990,8 @@ const renderCapabilityOverlay = (
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: '100vh',
-    background: '#0b0d12',
-    color: '#f4f6fb',
+    background: 'var(--color-stage)',
+    color: 'var(--color-night-text)',
     fontFamily: '"Segoe UI", sans-serif',
     padding: '2rem',
     boxSizing: 'border-box',
@@ -1015,13 +1016,13 @@ const renderCapabilityOverlay = (
     marginBottom: '0.75rem',
     fontSize: '1.05rem',
     fontWeight: '600',
-    color: '#fca5a5',
+    color: 'var(--color-night-error)',
   });
   heading.textContent = 'Missing browser capabilities';
   overlay.appendChild(heading);
 
   const intro = doc.createElement('p');
-  Object.assign(intro.style, { margin: '0 0 0.9rem', fontSize: '0.92rem', lineHeight: '1.5', color: '#cbd5e1' });
+  Object.assign(intro.style, { margin: '0 0 0.9rem', fontSize: '0.92rem', lineHeight: '1.5', color: 'var(--color-night-muted)' });
   intro.textContent = 'This example needs browser features that are not available in the current environment. Required capabilities:';
   overlay.appendChild(intro);
 
@@ -1039,7 +1040,7 @@ const renderCapabilityOverlay = (
       padding: '0.4rem 0.6rem',
       borderRadius: '6px',
       background: isMissing ? 'rgba(248, 113, 113, 0.15)' : 'rgba(34, 197, 94, 0.12)',
-      color: isMissing ? '#fecaca' : '#bbf7d0',
+      color: isMissing ? 'var(--color-night-error)' : 'var(--color-night-success)',
       fontSize: '0.88rem',
       fontFamily: '"Martian Mono", ui-monospace, monospace',
     });

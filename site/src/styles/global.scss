@@ -127,10 +127,22 @@ kbd {
   // stylelint-disable declaration-no-important -- Shiki writes inline styles on the generated <pre>, which only !important can outrank
   padding: 0.92rem 1rem !important;
   overflow: auto;
-  background: var(--color-code-bg) !important;
+  background:
+    linear-gradient(90deg, var(--color-code-bg) 30%, transparent) left center / 28px 100% no-repeat local,
+    linear-gradient(270deg, var(--color-code-bg) 30%, transparent) right center / 28px 100% no-repeat local,
+    linear-gradient(90deg, rgb(0 0 0 / 0.55), transparent) left center / 14px 100% no-repeat scroll,
+    linear-gradient(270deg, rgb(255 194 28 / 0.24), transparent) right center / 14px 100% no-repeat scroll,
+    var(--color-code-bg) !important;
   // stylelint-enable declaration-no-important
   font-size: 0.9rem;
   line-height: 1.68;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-night-line) var(--color-code-bg);
+}
+
+:where(pre.astro-code):focus-visible {
+  outline: 2px solid var(--focus-ring-dark);
+  outline-offset: 2px;
 }
 
 // Code blocks always sit on the dark `--color-code-bg` surface (dark in both
@@ -271,22 +283,30 @@ h4 :where(code) {
 .btn-primary,
 .btn--primary,
 .button-base--primary {
-  border-color: var(--color-action);
+  border-color: var(--color-action-edge);
   background: var(--color-action);
   color: var(--color-action-contrast);
+  box-shadow: var(--shadow-action);
 }
 
 .btn-primary:hover,
 .btn--primary:hover,
 .button-base--primary:hover {
-  border-color: var(--color-action);
+  border-color: var(--color-action-edge);
   background: color-mix(in srgb, var(--color-action) 86%, white);
   color: var(--color-action-contrast);
 }
 
+.btn-primary:active,
+.btn--primary:active,
+.button-base--primary:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--color-text) 24%, transparent);
+}
+
 .card,
 .panel {
-  border: 1px solid var(--color-border-soft);
+  border: 1px solid var(--surface-border);
   background: var(--color-card);
 }
 
@@ -340,10 +360,14 @@ h4 :where(code) {
   font-size: 13px;
 }
 
-.toc a:hover,
+.toc a:hover {
+  color: var(--color-text);
+}
+
 .toc a:focus-visible {
-  color: var(--fg);
-  outline: none;
+  color: var(--color-text);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .toc a[data-active='true'] {
@@ -438,12 +462,18 @@ h4 :where(code) {
   gap: var(--s-2);
   max-width: 100%;
   padding: 8px 10px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--line);
+  background: var(--color-input);
+  border: 1px solid var(--color-control);
+}
+
+.api-search:focus-within {
+  border-color: var(--focus-ring);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .api-search__icon {
-  color: var(--fg-faint);
+  color: var(--color-text-faint);
   font-family: var(--f-mono);
   font-size: 12px;
 }
@@ -454,25 +484,32 @@ h4 :where(code) {
   outline: none;
   flex: 1;
   font-size: 14px;
-  color: var(--fg);
+  color: var(--color-text);
   min-width: 0;
 }
 
 .api-search button {
-  border: 1px solid var(--line-soft);
-  background: var(--bg-canvas);
-  color: var(--fg-muted);
+  border: 1px solid var(--color-control);
+  background: var(--color-surface);
+  color: var(--color-text);
   font-family: var(--f-mono);
   font-size: 11px;
   padding: 4px 9px;
+  cursor: pointer;
 }
 
-.api-search button:hover,
+.api-search button:hover {
+  color: var(--color-text);
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+}
+
 .api-search button:focus-visible {
-  color: var(--fg);
-  border-color: var(--accent-line);
-  background: var(--accent-soft);
-  outline: none;
+  color: var(--color-text);
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .skip-link {
@@ -560,11 +597,17 @@ h4 :where(code) {
   display: flex;
   align-items: center;
   gap: 7px;
-  min-height: 44px;
+  min-height: 40px;
   padding: 0 10px;
   list-style: none;
   white-space: nowrap;
   cursor: pointer;
+}
+
+@media (width <= 760px) {
+  .version-picker summary {
+    min-height: 44px;
+  }
 }
 
 .version-picker summary::-webkit-details-marker {

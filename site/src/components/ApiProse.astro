@@ -1,0 +1,36 @@
+---
+import { parseApiProse } from '../lib/api-prose';
+
+interface Props {
+  text: string;
+}
+
+const { text } = Astro.props;
+const paragraphs = parseApiProse(text);
+---
+
+{paragraphs.map(paragraph => (
+  <p>
+    {paragraph.runs.map(run => {
+      if (run.kind === 'code') {
+        return <code class="api-inline-tok">{run.text}</code>;
+      }
+
+      if (run.kind === 'strong') {
+        return <strong>{run.text}</strong>;
+      }
+
+      if (run.kind === 'link') {
+        const external = /^https?:\/\//i.test(run.href);
+
+        return (
+          <a href={run.href} rel={external ? 'noreferrer noopener' : undefined} target={external ? '_blank' : undefined}>
+            {run.text}
+          </a>
+        );
+      }
+
+      return run.text;
+    })}
+  </p>
+))}

@@ -1,3 +1,4 @@
+import { defineEditorTheme } from '../lib/editor-theme';
 import 'monaco-editor/min/vs/editor/editor.main.css';
 
 import MonacoReactEditor, { loader, type OnMount } from '@monaco-editor/react';
@@ -736,6 +737,7 @@ const ExampleCode = ({
   };
 
   const beforeMount = (): void => {
+    defineEditorTheme(monaco);
     projectLanguageService.initialize();
   };
 
@@ -1163,7 +1165,7 @@ const ExampleCode = ({
               path={getModelUrl(sourcePath, selectedVersionId, sourcePath)}
               keepCurrentModel
               saveViewState={false}
-              theme="vs-dark"
+              theme="sundial"
               defaultValue={sourceCode ?? ''}
             />
           )}

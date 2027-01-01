@@ -59,7 +59,12 @@ const declaredCustomProperties = (): Record<string, string> => {
     declared[name] = 'external';
   }
 
-  for (const file of globSync('src/**/*.{scss,css,astro,ts,tsx}', { cwd: import.meta.dirname })) {
+  // Music Studio owns an isolated `.studio` token scope; exclude it so studio-only
+  // custom properties (such as `--danger`) cannot mask undefined site tokens elsewhere.
+  for (const file of globSync('src/**/*.{scss,css,astro,ts,tsx}', {
+    cwd: import.meta.dirname,
+    exclude: ['src/music/studio.css'],
+  })) {
     const source = readFileSync(`${import.meta.dirname}/${file}`, 'utf8');
 
     for (const match of source.matchAll(/['"]?(--[A-Za-z0-9_-]+)['"]?\s*:/gu)) {

@@ -345,7 +345,7 @@ const sidebarGroups = [
   }
 
   .api-filters button[data-active='true'] {
-    background: var(--accent-soft);
+    background: var(--color-here-wash);
     border-color: var(--accent-line);
     color: var(--accent);
   }
@@ -366,7 +366,7 @@ const sidebarGroups = [
     margin: 0;
     padding: 0;
     list-style: none;
-    border: 1px solid var(--line-soft);
+    border: 1px solid var(--surface-border);
     overflow: hidden;
     background: var(--bg-elevated);
   }
@@ -384,10 +384,14 @@ const sidebarGroups = [
     text-decoration: none;
   }
 
-  .api-row-item a:hover,
+  .api-row-item a:hover {
+    background: color-mix(in oklab, var(--bg-canvas), transparent 52%);
+  }
+
   .api-row-item a:focus-visible {
     background: color-mix(in oklab, var(--bg-canvas), transparent 52%);
-    outline: none;
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
   }
 
   .api-row-item .name {

@@ -8,6 +8,7 @@ import { API_SUBSYSTEM_META, API_SUBSYSTEM_ORDER, compactDescription, toApiHref 
 import type { ApiSection } from '../../lib/api-schema';
 import { siteBuild } from '../../lib/site-build-info';
 import { channelVersionLabel } from '../../lib/version-notice';
+import ApiProse from '../ApiProse.astro';
 import type { SignatureLink } from '../ApiSignature.astro';
 import ApiSignature from '../ApiSignature.astro';
 import ApiSubsystemSidebar from '../ApiSubsystemSidebar.astro';
@@ -134,6 +135,11 @@ const sidebarGroups = [
   </aside>
 
   <div class="prose api-prose" data-pagefind-body data-pagefind-meta={`title:${entry.data.title}`}>
+    <nav class="api-breadcrumb" aria-label="Breadcrumb">
+      <a href={`${import.meta.env.BASE_URL}api/`}>API reference</a>
+      <span aria-hidden="true">/</span>
+      <a href={`${import.meta.env.BASE_URL}api/#subsystem-${currentSubsystem}`}>{API_SUBSYSTEM_META[currentSubsystem].label}</a>
+    </nav>
     <div class="api-head">
       <div>
         <h1>{entry.data.title}</h1>
@@ -166,11 +172,9 @@ const sidebarGroups = [
             <h2>
               {grouped ? 'Exports' : kindLabel} / {API_SUBSYSTEM_META[currentSubsystem].label}
             </h2>
-            <p>
-              {introduction && !introduction.startsWith('```')
-                ? introduction.replaceAll('`', '').replaceAll('**', '')
-                : entry.data.description}
-            </p>
+            <div class="api-summary">
+              <ApiProse text={introduction && !introduction.startsWith('```') ? introduction : entry.data.description} />
+            </div>
             {entry.data.tier === 'advanced' && <p>Advanced API</p>}
           </div>
           {stats.length > 0 && (
@@ -217,7 +221,9 @@ const sidebarGroups = [
                     <ApiSignature tokens={member.signatureTokens} links={typeLinks} />
                   </div>
                 </div>
-                <div class="desc">{member.description}</div>
+                <div class="desc">
+                  <ApiProse text={member.description} />
+                </div>
               </div>
             ))}
 
@@ -229,7 +235,7 @@ const sidebarGroups = [
                   paragraph.startsWith('```') && paragraph.includes('\n') ? (
                     <pre><code>{paragraph.slice(paragraph.indexOf('\n') + 1, -3).trimEnd()}</code></pre>
                   ) : (
-                    <p>{paragraph.replaceAll('`', '').replaceAll('**', '')}</p>
+                    <ApiProse text={paragraph} />
                   ),
                 )}
             </div>
@@ -421,19 +427,38 @@ const sidebarGroups = [
     max-width: none;
   }
 
+  .api-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+    margin-bottom: var(--s-4);
+    font-size: var(--text-sm);
+    color: var(--color-text-faint);
+  }
+
+  .api-breadcrumb a {
+    color: var(--color-text-muted);
+    text-decoration-color: var(--color-border);
+  }
+
+  .api-breadcrumb a:hover {
+    color: var(--color-accent);
+  }
+
   .api-mobile-tabs {
     display: none;
   }
 
   .api-class {
     background: var(--bg-elevated);
-    border: 1px solid var(--line-soft);
+    border: 1px solid var(--surface-border);
     overflow: hidden;
   }
 
   .api-class-head {
     padding: var(--s-5) var(--s-6);
-    border-bottom: 1px solid var(--line-soft);
+    border-bottom: 1px solid var(--surface-border);
     display: flex;
     gap: var(--s-4);
     align-items: start;
@@ -458,19 +483,21 @@ const sidebarGroups = [
     flex: 1;
   }
 
-  .api-class-head h2 {
+  .api-class-head h1 {
     margin: 0;
-    font-size: 20px;
+    font-size: clamp(1.35rem, 2.2vw, 1.75rem);
     font-family: var(--f-mono);
+    font-stretch: normal;
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
     overflow-wrap: anywhere;
   }
 
-  .api-class-head h2 .keyword {
+  .api-class-head h1 .keyword {
     color: var(--fg-faint);
     font-weight: 400;
-    margin-right: 6px;
+    margin-right: 8px;
     text-transform: lowercase;
   }
 
@@ -478,15 +505,43 @@ const sidebarGroups = [
     font-family: var(--f-mono);
     font-size: 12.5px;
     color: var(--fg-muted);
-    margin-top: 2px;
+    margin-top: 4px;
     overflow-wrap: anywhere;
   }
 
-  .api-class-head p {
-    margin: 6px 0 0;
+  .api-summary {
+    margin-top: var(--s-3);
     color: var(--fg-muted);
     font-size: 14px;
-    max-width: 760px;
+    line-height: 1.68;
+    max-width: 72ch;
+  }
+
+  .api-summary :global(p) {
+    margin: 0;
+    color: inherit;
+  }
+
+  .api-summary :global(p + p) {
+    margin-top: var(--s-3);
+  }
+
+  .api-summary :global(strong),
+  .api-row .desc :global(strong),
+  .api-paragraphs :global(strong) {
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  .api-summary :global(.api-inline-tok),
+  .api-row .desc :global(.api-inline-tok),
+  .api-paragraphs :global(.api-inline-tok) {
+    border: 1px solid var(--line-soft);
+    padding: 0.04rem 0.3rem;
+    background: var(--color-inline-code-bg);
+    color: var(--fg);
+    font-family: var(--f-mono);
+    font-size: 0.86em;
   }
 
   .api-class-head .stats {
@@ -573,6 +628,15 @@ const sidebarGroups = [
     max-width: 64ch;
   }
 
+  .api-row .desc :global(p) {
+    margin: 0;
+    color: inherit;
+  }
+
+  .api-row .desc :global(p + p) {
+    margin-top: var(--s-2);
+  }
+
   .api-paragraphs {
     padding: 0 var(--s-6);
     margin-top: var(--s-2);
@@ -583,12 +647,25 @@ const sidebarGroups = [
     overflow-x: auto;
     margin: var(--s-3) 0;
     padding: var(--s-4);
-    background: var(--bg-canvas);
-    color: var(--fg);
-    font: 14px/1.6 var(--f-mono);
+    border: 1px solid var(--color-night-line);
+    background:
+      linear-gradient(90deg, var(--color-code-bg) 30%, transparent) left center / 28px 100% no-repeat local,
+      linear-gradient(270deg, var(--color-code-bg) 30%, transparent) right center / 28px 100% no-repeat local,
+      linear-gradient(90deg, rgb(0 0 0 / 0.55), transparent) left center / 14px 100% no-repeat scroll,
+      linear-gradient(270deg, rgb(255 194 28 / 0.24), transparent) right center / 14px 100% no-repeat scroll,
+      var(--color-code-bg);
+    color: var(--color-night-text);
+    font: 13.5px/1.62 var(--f-mono);
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-night-line) var(--color-code-bg);
   }
 
-  .api-paragraphs p {
+  .api-paragraphs pre:focus-visible {
+    outline: 2px solid var(--focus-ring-dark);
+    outline-offset: 2px;
+  }
+
+  .api-paragraphs :global(p) {
     margin: var(--s-3) 0;
     color: var(--fg-muted);
     line-height: 1.65;
@@ -662,7 +739,7 @@ const sidebarGroups = [
 
     .api-mobile-tabs__tab[data-active='true'] {
       border-color: var(--accent-line);
-      background: var(--accent-soft);
+      background: var(--color-here-wash);
       color: var(--accent);
       box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent-line), transparent 35%);
     }
@@ -688,16 +765,11 @@ const sidebarGroups = [
       font-size: 13px;
     }
 
-    .api-class-head h2 {
-      font-size: 1.02rem;
+    .api-class-head h1 {
+      font-size: 1.15rem;
     }
 
-    .api-class-head .extends {
-      font-size: 0.7rem;
-      overflow-wrap: anywhere;
-    }
-
-    .api-class-head p {
+    .api-summary {
       margin-top: 0.45rem;
       font-size: 0.84rem;
       line-height: 1.62;

@@ -88,10 +88,14 @@ const { tokens, links } = Astro.props;
     cursor: pointer;
   }
 
-  .api-sig .tok-link:hover,
+  .api-sig .tok-link:hover {
+    border-bottom-style: solid;
+  }
+
   .api-sig .tok-link:focus-visible {
     border-bottom-style: solid;
-    outline: none;
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
   }
 
   /* CSS-only hover/focus preview of the target symbol's summary. */

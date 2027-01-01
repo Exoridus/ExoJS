@@ -265,8 +265,8 @@ const statesOf = (load: BenchCard['loads'][number]): readonly CellOutcome[] => [
 
   /* Weight and a filled ground as well as hue: the selected load has to be readable without separating the two colours. */
   .load[aria-pressed='true'] {
-    border-color: var(--color-accent);
-    background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+    border-color: var(--color-here);
+    background: var(--color-here-wash);
     color: var(--color-text);
     font-weight: 650;
   }
@@ -362,7 +362,7 @@ const statesOf = (load: BenchCard['loads'][number]): readonly CellOutcome[] => [
 
   /* ExoJS keeps the brand hue across every card. It marks which row is the reference and never which row won. */
   .arm.reference .bar {
-    background: var(--color-accent);
+    background: var(--bench-reference);
   }
 
   /* Where two bars are a few pixels apart the figure is the comparison, so it carries the weight the bar cannot. */

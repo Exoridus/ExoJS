@@ -1,6 +1,6 @@
 // One scene that stays, and chapters that pass in front of it.
 .home {
-  --gutter: clamp(20px, 4vw, 64px);
+  --gutter: var(--page-gutter);
   --stage-height: 100svh;
   --bar: var(--header-height);
   --ground: var(--scene-page, var(--color-bg));
@@ -215,6 +215,7 @@
 
   padding: 0 24px;
   background: var(--color-sun);
+  border: 1px solid var(--color-action-edge);
   color: var(--color-ink);
   box-shadow: var(--sun-x, 6px) var(--sun-y, 6px) 0 var(--shade);
   transition:
@@ -289,7 +290,11 @@
 }
 
 .status button {
-  padding: 4px 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 8px;
+  margin: -10px -8px -10px 0;
   border: 0;
   background: none;
   color: inherit;
@@ -297,6 +302,12 @@
   font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.status button:focus-visible,
+.progress button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .progress {

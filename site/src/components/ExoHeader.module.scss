@@ -28,7 +28,7 @@
   align-items: center;
   gap: 34px;
   height: 68px;
-  padding: 0 clamp(20px, 4vw, 64px);
+  padding: 0 var(--page-gutter);
 }
 
 .brand {
@@ -93,6 +93,11 @@
   cursor: pointer;
 }
 
+:global(html[data-scene='top']) .mobile-tool {
+  border-color: color-mix(in srgb, var(--color-text) 28%, transparent);
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
 .mobile-menu {
   display: none;
 }
@@ -146,6 +151,12 @@
 
 .sheet-links a:hover {
   background: var(--color-surface-2);
+}
+
+.sheet-links a[aria-current='page'] {
+  border-left: 4px solid var(--color-here);
+  background: var(--color-here-wash);
+  font-weight: 600;
 }
 
 .sheet-links a:focus-visible {

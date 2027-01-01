@@ -1,8 +1,8 @@
 .root {
-  background: #1b132e;
+  background: var(--color-night-raised);
   color: var(--color-night-text);
   font-size: 13px;
-  border: 1px solid #392e4c;
+  border: 1px solid var(--color-night-line);
   margin: var(--s-5) 0;
   container-type: inline-size;
 
@@ -11,7 +11,7 @@
     font: inherit;
     color: inherit;
     background: transparent;
-    border: 1px solid #524764;
+    border: 1px solid var(--color-night-control);
     padding: 6px 9px;
     cursor: pointer;
     text-decoration: none;
@@ -19,12 +19,12 @@
 
   button:hover,
   a:hover {
-    background: #392e4c;
+    background: var(--color-night-line);
   }
 
   button:focus-visible,
   a:focus-visible {
-    outline: 2px solid #ffce48;
+    outline: 2px solid var(--color-action);
     outline-offset: -3px;
   }
 }
@@ -46,25 +46,25 @@
 
   small {
     text-transform: capitalize;
-    color: #b9b1ce;
+    color: var(--color-night-muted);
   }
 
   .control {
     margin-left: auto;
     width: 6.2em;
     min-height: 36px;
-    background: #ffc329;
-    color: #201538;
+    background: var(--color-action);
+    color: var(--color-action-contrast);
     font-weight: 700;
-    border: 0;
+    border: 1px solid var(--color-action-edge);
   }
 
   .control:hover {
-    background: #ffda79;
+    background: color-mix(in srgb, var(--color-action) 86%, white);
   }
 
   .control:focus-visible {
-    outline-color: #201538;
+    outline-color: var(--color-action-contrast);
   }
 
   .control:disabled {
@@ -75,11 +75,11 @@
     height: 44px;
     border: 0;
     border-bottom: 2px solid transparent;
-    color: #cbc2dd;
+    color: var(--color-night-muted);
   }
 
   [aria-selected='true'] {
-    border-color: #ffc329;
+    border-color: var(--color-action);
     background: var(--color-code-bg);
     color: white;
   }
@@ -109,7 +109,7 @@
     top: 10px;
     left: 10px;
     padding: 4px 10px;
-    background: #100b20ed;
+    background: color-mix(in srgb, var(--color-night) 93%, transparent);
     color: white;
     font: 12px var(--f-mono);
   }
@@ -118,7 +118,7 @@
 .launch {
   padding-block: 10px;
   flex-wrap: nowrap;
-  color: #dfd9eb;
+  color: var(--color-night-text);
 }
 
 .root[data-mode='passive'] .stage {
@@ -141,7 +141,7 @@
   }
 
   summary:focus-visible {
-    outline: 2px solid #ffc329;
+    outline: 2px solid var(--color-action);
   }
 
   div {
@@ -150,9 +150,9 @@
     right: 0;
     z-index: 3;
     width: max-content;
-    background: #211834;
-    border: 1px solid #524764;
-    box-shadow: 0 6px 16px #100b2040;
+    background: var(--color-night-raised);
+    border: 1px solid var(--color-night-control);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--color-night) 25%, transparent);
   }
 
   a,

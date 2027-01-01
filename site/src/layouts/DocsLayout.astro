@@ -634,7 +634,7 @@ const isWideVariant = variant === 'wide';
   }
 
   .docs-shell--guide {
-    width: min(1480px, 100% - 3rem);
+    width: min(1480px, 100% - var(--page-gutter) * 2);
     margin: 0 auto;
     grid-template-columns: 256px minmax(0, 1fr);
     gap: clamp(28px, 3vw, 44px);
@@ -643,7 +643,7 @@ const isWideVariant = variant === 'wide';
   }
 
   .docs-shell--guide.docs-shell--with-rail {
-    grid-template-columns: 256px minmax(0, 1fr) 216px;
+    grid-template-columns: 256px minmax(0, 1fr) 204px;
   }
 
   .docs-shell--guide .docs-shell__content {
@@ -668,16 +668,16 @@ const isWideVariant = variant === 'wide';
   }
 
   .docs-shell--api {
-    width: min(1320px, 100% - 2.5rem);
+    width: min(1480px, 100% - var(--page-gutter) * 2);
     margin: 0 auto;
-    grid-template-columns: 280px minmax(0, 1fr);
-    gap: var(--s-6);
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: clamp(24px, 2.8vw, 40px);
     padding: var(--s-6) 0 var(--s-10);
     align-items: start;
   }
 
   .docs-shell--api.docs-shell--with-rail {
-    grid-template-columns: 280px minmax(0, 1fr) 240px;
+    grid-template-columns: 256px minmax(0, 1fr) 204px;
   }
 
   .docs-shell--api .docs-shell__content {
@@ -831,7 +831,7 @@ const isWideVariant = variant === 'wide';
   .guide-mobile-sheet__tab[aria-selected='true'] {
     border-color: var(--color-accent-border);
     color: var(--color-text);
-    background: var(--color-accent-soft);
+    background: var(--color-here-wash);
   }
 
   .guide-mobile-sheet__tab:focus-visible {
@@ -890,7 +890,7 @@ const isWideVariant = variant === 'wide';
   .guide-mobile-sheet__panel :global(.guide-mobile-list__link[data-active='true']),
   .guide-mobile-sheet__panel :global(.guide-mobile-onpage__link[data-active='true']) {
     border-color: var(--color-accent-border);
-    background: var(--color-accent-soft);
+    background: var(--color-here-wash);
   }
 
   .guide-mobile-sheet__panel :global(.guide-mobile-list__num) {
@@ -988,7 +988,7 @@ const isWideVariant = variant === 'wide';
   @media (width <= 760px) {
     .docs-shell--guide {
       grid-template-columns: minmax(0, 1fr);
-      width: calc(100% - 2rem);
+      width: calc(100% - var(--page-gutter) * 2);
       gap: var(--s-4);
       padding: var(--s-4) 0 var(--s-8);
     }
@@ -1040,7 +1040,7 @@ const isWideVariant = variant === 'wide';
 
     .docs-shell--api {
       grid-template-columns: 1fr;
-      width: min(1320px, 100% - 1rem);
+      width: calc(100% - var(--page-gutter) * 2);
       gap: var(--s-4);
       padding: var(--s-4) 0 var(--s-8);
     }
