@@ -3,6 +3,8 @@ import { Quaternion, type QuaternionLike } from '#math/Quaternion';
 import { Vector3, type Vector3Like } from '#math/Vector3';
 import type { Node3D } from '#rendering/3d/Node3D';
 
+import { validateIkScale } from './validateIkScale';
+
 export interface LimbContact3D {
   /** Desired end joint and bend reference, both world points. */
   readonly target: Vector3Like;
@@ -34,7 +36,10 @@ const check = (point: Vector3Like): void => {
   }
 };
 
-/** Analytic swing corrections for consecutive joints. Borrows nodes, preserves bone lengths and authored twist. */
+/** Analytic swing corrections for consecutive joints. Borrows nodes, preserves bone lengths and authored twist.
+ * Ancestors of the end joint need finite, nonzero uniform absolute scale. The product of their
+ * largest-to-smallest axis magnitude ratios may exceed 1 by at most 2e-5 for export roundoff.
+ */
 export class TwoBoneIk3D {
   private readonly a = new Vector3();
   private readonly b = new Vector3();
@@ -71,8 +76,8 @@ export class TwoBoneIk3D {
     const first = a.distanceTo(b),
       second = b.distanceTo(c);
 
-    if (!(first > 1e-9 && second > 1e-9)) {
-      throw new RangeError('IK requires nonzero bones.');
+    if (!(first > 1e-9 && second > 1e-9) || !Number.isFinite(first + second)) {
+      throw new RangeError('IK requires finite nonzero bones.');
     }
 
     if (!weight) {
@@ -135,17 +140,11 @@ export class TwoBoneIk3D {
       throw new Error('IK requires three live consecutive joints.');
     }
 
-    for (let node: Node3D | null = end; node; node = node.parent) {
-      const { x, y, z } = node.scale;
-
-      if (node.transform.pivot.lengthSquared !== 0 && (node === root || node === middle || node === end)) {
-        throw new RangeError('IK joint origins must be zero.');
-      }
-
-      if (node !== end && (!(Math.abs(x) > 0) || Math.abs(x) !== Math.abs(y) || Math.abs(x) !== Math.abs(z))) {
-        throw new RangeError('IK requires uniform absolute scale.');
-      }
+    if (root.transform.pivot.lengthSquared !== 0 || middle.transform.pivot.lengthSquared !== 0 || end.transform.pivot.lengthSquared !== 0) {
+      throw new RangeError('IK joint origins must be zero.');
     }
+
+    validateIkScale(middle, true);
   }
 
   private validateContact(
