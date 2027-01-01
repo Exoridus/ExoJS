@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { GUIDE_CHAPTER_BY_PATH, GUIDE_CHAPTERS, GUIDE_MOVED_SECTIONS } from '../../site/src/lib/guide-structure';
-import { describeListing, describeSnippet, describeSnippetText } from '../../site/src/lib/snippet-context';
+import { describeListing, describeSnippet, describeSnippetText, requiresPlayground } from '../../site/src/lib/snippet-context';
 
 const bodyOf = (path: string): string => readFileSync(`site/src/content/guide/${path}.mdx`, 'utf8');
 const proseOf = (path: string): string => bodyOf(path).replaceAll(/^```[\s\S]*?^```/gmu, '');
@@ -19,6 +19,13 @@ const headingIds = (path: string): Set<string> =>
   ]);
 
 describe('snippet context', () => {
+  it('distinguishes Playground dependencies from public imports', () => {
+    expect(requiresPlayground("import { startExample } from '@examples/runtime';")).toBe(true);
+    expect(requiresPlayground('import { assets } from "@codexo/exojs-assets";')).toBe(true);
+    expect(requiresPlayground("import './scene';")).toBe(true);
+    expect(requiresPlayground("import { Sprite } from '@codexo/exojs/rendering';")).toBe(false);
+  });
+
   const source = [
     "import { Application, Scene } from '@codexo/exojs';",
     "import type { Texture } from '@codexo/exojs';",

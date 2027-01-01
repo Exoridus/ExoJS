@@ -86,7 +86,6 @@ export const GuideExamplePreview = ({
 
   const stop = (): void => {
     setRequested(false);
-
     setStage('paused');
   };
 
@@ -300,6 +299,7 @@ export const GuideExamplePreview = ({
           <button
             type="button"
             ref={stopRef}
+            aria-label="Stop"
             data-running={stage === 'running'}
             onClick={() => {
               stop();

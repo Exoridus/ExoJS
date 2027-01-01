@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { readSnippetSource } from './source-snippets';
 
 // Shiki resolves TextMate colors at build time, before CSS can resolve variables.
-const tokens = readFileSync(new URL('../styles/tokens.scss', import.meta.url), 'utf8');
+const tokens = readSnippetSource('site/src/styles/tokens.scss');
 
 const color = (name: string): string => {
   const value = tokens.split(`--${name}: `)[1]?.split(';')[0];
