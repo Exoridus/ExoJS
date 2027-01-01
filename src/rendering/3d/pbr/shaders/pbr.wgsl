@@ -87,8 +87,9 @@ fn pbrNormal(in: VertexOutput, surface: PbrSurface, frontFacing: bool, scale: f3
     if (abs(determinant) < 1e-12) { return select(-normal, normal, frontFacing); }
     let rawTangent = (surface.positionDx * surface.normalDy.y - surface.positionDy * surface.normalDx.y) / determinant;
     let rawBitangent = (surface.positionDy * surface.normalDx.x - surface.positionDx * surface.normalDy.x) / determinant;
+    let bitangentRef = select(rawBitangent, -rawBitangent, (ctrl.flipYMask & (1u << u32(slot))) == 0u);
     tangent = normalizeSpatial(rawTangent - normal * dot(normal, rawTangent), vec3<f32>(1.0, 0.0, 0.0));
-    bitangent = cross(normal, tangent) * select(1.0, -1.0, dot(cross(normal, tangent), rawBitangent) < 0.0);
+    bitangent = cross(normal, tangent) * select(1.0, -1.0, dot(cross(normal, tangent), bitangentRef) < 0.0);
   }
   normal = normalizeSpatial(tangent * mapped.x + bitangent * mapped.y + normal * mapped.z, normal);
   return select(-normal, normal, frontFacing);

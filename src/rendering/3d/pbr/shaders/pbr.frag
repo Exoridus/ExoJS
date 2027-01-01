@@ -91,8 +91,9 @@ vec3 pbrNormal(vec3 encoded, vec2 uvDx, vec2 uvDy, vec3 positionDx, vec3 positio
     if (abs(determinant) < 1e-12) { return gl_FrontFacing ? normal : -normal; }
     vec3 rawTangent = (positionDx * uvDy.y - positionDy * uvDx.y) / determinant;
     vec3 rawBitangent = (positionDy * uvDx.x - positionDx * uvDy.x) / determinant;
+    vec3 bitangentRef = (u_flipYMask & (1 << slot)) == 0 ? -rawBitangent : rawBitangent;
     tangent = pbrNormalize(rawTangent - normal * dot(normal, rawTangent), vec3(1.0, 0.0, 0.0));
-    bitangent = cross(normal, tangent) * (dot(cross(normal, tangent), rawBitangent) < 0.0 ? -1.0 : 1.0);
+    bitangent = cross(normal, tangent) * (dot(cross(normal, tangent), bitangentRef) < 0.0 ? -1.0 : 1.0);
   }
   normal = pbrNormalize(tangent * mapped.x + bitangent * mapped.y + normal * mapped.z, normal);
   return gl_FrontFacing ? normal : -normal;
