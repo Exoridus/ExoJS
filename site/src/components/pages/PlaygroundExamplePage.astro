@@ -1,6 +1,5 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { resolveExampleAlias } from '../../lib/example-aliases';
 import { getRunnableExamples } from '../../lib/examples-catalog';
 import { PLAYGROUND_CATEGORY_BY_SLUG } from '../../lib/playground-categories';
 import { PRESERVED_EXAMPLES } from '../../lib/preserved-examples';
@@ -12,7 +11,7 @@ interface Props {
 
 const { path } = Astro.props;
 
-const entry = getRunnableExamples().find(item => item.path === resolveExampleAlias(path));
+const entry = getRunnableExamples().find(item => item.path === path);
 
 if (!entry) {
   throw new Error(`Unknown playground example: ${path}`);
@@ -25,10 +24,10 @@ const isAssetTool = entry.path === 'debug-layer/asset-browser.js';
 const playgroundHref = isAssetTool
   ? `${import.meta.env.BASE_URL}tools/asset-browser/`
   : `${import.meta.env.BASE_URL}playground/?version=${CURRENT_VERSION_ID}&example=${slug}`;
-const title = `${entry.title} — ExoJS Playground`;
+const title = `${entry.title}${preserved ? ' (preserved example)' : ''} — ExoJS Playground`;
 ---
 
-<Layout title={title} description={entry.description}>
+<Layout noindex={preserved} title={title} description={entry.description}>
   <div class="playground-example">
     {/* en-only index feed, same convention as the API and Guide pages: only the
             English copy is indexed, and the explicit meta title is what a search

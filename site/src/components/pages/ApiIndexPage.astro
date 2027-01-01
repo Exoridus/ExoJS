@@ -4,7 +4,7 @@ import { getCollection } from 'astro:content';
 
 import DocsLayout from '../../layouts/DocsLayout.astro';
 import { API_SUBSYSTEM_META, API_SUBSYSTEM_ORDER, compactDescription, FEATURED_SYMBOLS, toApiHref } from '../../lib/api-reference';
-import type { ApiCounts } from '../../lib/api-schema';
+import type { ApiCounts, ApiSection } from '../../lib/api-schema';
 import DocsSidebar from '../DocsSidebar.astro';
 
 interface ApiListItem {
@@ -35,7 +35,14 @@ const grouped = API_SUBSYSTEM_ORDER.map(subsystem => ({
 
 const featured = FEATURED_SYMBOLS.map(id => items.find(item => item.entry.id === id)).filter((item): item is ApiListItem => Boolean(item));
 
-const totalSymbols = items.length;
+const exportsCount = items.reduce(
+  (total, { entry }) =>
+    total +
+    (entry.data.sections[0]?.id === 'overview'
+      ? new Set(entry.data.sections.flatMap((section: ApiSection) => section.members.map(member => member.name))).size
+      : 1),
+  0,
+);
 const classCount = items.filter(item => item.kind === 'class').length;
 const interfaceCount = items.filter(item => item.kind === 'interface').length;
 const enumCount = items.filter(item => item.kind === 'enum').length;
@@ -65,7 +72,11 @@ const sidebarGroups = [
 ];
 ---
 
-<DocsLayout title="ExoJS API" description="Core and official package contracts, organized by subsystem and import path." variant="api">
+<DocsLayout
+  title="ExoJS API"
+  description="Browse ExoJS and the React adapter by subsystem. Find import paths, signatures and source files."
+  variant="api"
+>
   <DocsSidebar slot="sidebar" groups={sidebarGroups} />
 
   <aside slot="rail" class="toc" aria-label="API overview table of contents">
@@ -104,15 +115,15 @@ const sidebarGroups = [
       <div>
         <h1>API reference</h1>
         <p>
-          Exact contracts for Core and the official packages. Each symbol shows its owning import path; subsystem groups organize the task
-          rather than hiding package boundaries.
+          Browse the engine and its React adapter by task. Use the import path on each page to choose the right entry point. Functions and
+          constants can share a page. Overloads count as one export.
         </p>
       </div>
       <form class="api-search" action={`${import.meta.env.BASE_URL}api/all/`} method="get" role="search">
         <span class="api-search__icon" aria-hidden="true">
           /
         </span>
-        <input type="search" name="q" placeholder="Find Application, Scene, Sprite..." autocomplete="off" />
+        <input type="search" name="q" aria-label="Search the API" placeholder="Find Application, Scene, Sprite..." autocomplete="off" />
         <button type="submit">Search</button>
       </form>
     </header>
@@ -124,7 +135,10 @@ const sidebarGroups = [
 
     <div class="api-counts" aria-label="API totals">
       <span>
-        Symbols <strong>{totalSymbols}</strong>
+        Exports <strong>{exportsCount}</strong>
+      </span>
+      <span>
+        Pages <strong>{items.length}</strong>
       </span>
       <span>
         Classes <strong>{classCount}</strong>
@@ -178,7 +192,7 @@ const sidebarGroups = [
             <article id={`subsystem-${group.subsystem}`} class="api-subsystem-card">
               <header>
                 <h2>{group.label}</h2>
-                <span class="count">{group.entries.length} symbols</span>
+                <span class="count">{group.entries.length} pages</span>
               </header>
               <p>{group.description}</p>
               <ul>
@@ -206,7 +220,7 @@ const sidebarGroups = [
         <span class="line"></span>
         <span>A-Z</span>
       </div>
-      <p>Use the full lookup page for alphabetical browsing and filters.</p>
+      <p>Search for a member name or filter the index by subsystem and kind.</p>
       <a class="api-all-link__cta" href={`${import.meta.env.BASE_URL}api/all/`}>
         Open all symbols A-Z
       </a>

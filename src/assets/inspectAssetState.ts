@@ -6,16 +6,7 @@ import type { AssetLocator, ResourceKey } from './canonicalKey';
 import type { LoaderScopeKind } from './LoaderScope';
 import { residentBytes } from './residentBytes';
 
-/**
- * One row of {@link Loader.inspect}'s diagnostic snapshot: everything a
- * developer needs to reason about a single canonical asset without reaching
- * into `Loader`'s private residency bookkeeping - its lifecycle state, how many
- * independent claim scopes hold it, and whether its fetch is queued, in flight,
- * or settled. Every row is plain, frozen data: numbers, strings, booleans, and
- * the asset's constructor token - never a `Set`, a claim symbol, or a live
- * handle/ref object, so nothing returned here can be used to mutate residency
- * state.
- */
+/** Identifies one scope holding a claim on an asset. Compare IDs within one loader run, since labels can repeat. */
 export interface AssetOwnerInspection {
   /** Stable, unique per loader run. */
   readonly id: number;
@@ -24,6 +15,7 @@ export interface AssetOwnerInspection {
   readonly kind: LoaderScopeKind;
 }
 
+/** A frozen snapshot of one canonical asset from {@link Loader.inspect}. Use its aliases, load state and owners to find out why a resource is still resident. */
 export interface AssetInspection {
   /** The canonical key this row describes - the same key the claim, in-flight and resource maps use. */
   readonly canonicalKey: ResourceKey;

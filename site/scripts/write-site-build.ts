@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { writeLocaleRedirects } from '../../scripts/pages/legacy-routes.ts';
+import { writeLocaleRedirects, writePlaygroundRedirects } from '../../scripts/pages/legacy-routes.ts';
 import { publicationFiles } from '../../scripts/pages/publication.ts';
 import { resolveSiteChannel } from '../../scripts/pages/site-channel.ts';
 import {
@@ -14,6 +14,8 @@ import {
   type SiteBuildIdentity,
 } from '../../scripts/pages/site-manifest.ts';
 import { API_SNAPSHOT, encodeApiSnapshot } from '../../scripts/pages/versioned/api-snapshot.ts';
+import { EXAMPLE_ALIASES } from '../src/lib/example-aliases.ts';
+import { STABLE_SITE } from '../src/lib/version-notice.ts';
 
 /**
  * The identity of a site build and the step that turns it into the finished
@@ -81,6 +83,37 @@ export const writeProvisionalSiteBuild = (dir: string, identity: SiteBuildIdenti
   writeFileSync(join(dir, SITE_BUILD_FILE), `${JSON.stringify({ [PROVISIONAL_MARKER]: true, ...identity }, null, 2)}\n`);
 };
 
+/** Only publish indexable pages that declare their own public address. */
+export const writeSitemap = (dir: string): void => {
+  const locations: string[] = [];
+
+  for (const path of readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()) {
+    const file = path.replaceAll('\\', '/');
+
+    if (file !== 'index.html' && !file.endsWith('/index.html')) {
+      continue;
+    }
+
+    const url = STABLE_SITE + file.slice(0, -'index.html'.length);
+    const head = readFileSync(join(dir, path), 'utf8').split('</head>', 1)[0];
+
+    if (head.includes(`<link rel="canonical" href="${url}"`) && !/name="robots"[^>]+noindex/i.test(head)) {
+      locations.push(`  <url><loc>${url.replaceAll('&', '&amp;')}</loc></url>`);
+    }
+  }
+
+  writeFileSync(
+    join(dir, 'sitemap.xml'),
+    [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      ...locations,
+      '</urlset>',
+      '',
+    ].join('\n'),
+  );
+};
+
 /**
  * Replaces the provisional record in `dir` with the manifest of the finished
  * tree. Refuses a tree whose entry page was rendered for another base.
@@ -101,7 +134,14 @@ export const finalizeSiteBuild = (dir: string): void => {
     throw new Error(`[site-build] index.html was not rendered for the recorded base ${basePath}`);
   }
 
-  writeLocaleRedirects(dir, basePath);
+  if (basePath === '/ExoJS/' && !identity.localTest) {
+    writeSitemap(dir);
+  }
+
+  if (basePath === '/ExoJS/' || basePath === '/ExoJS/next/') {
+    writePlaygroundRedirects(dir, basePath, EXAMPLE_ALIASES);
+    writeLocaleRedirects(dir, basePath);
+  }
 
   // The root blog belongs to the composer. Pagefind has already indexed
   // its public URLs. Stage the Stable fallback before hashing the channel.

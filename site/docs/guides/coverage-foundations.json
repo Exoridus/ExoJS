@@ -79,7 +79,7 @@
       "slug": "getting-started/migration-v020",
       "status": "preserved",
       "reason": "Preserve published v0.20 migration facts and compatibility-shim boundaries.",
-      "evidence": ["package.json", "scripts/codemods/migrate-v020-imports.ts"],
+      "evidence": ["package.json", "site/src/content/guide/shipping/deployment.mdx"],
       "milestone": "foundations"
     },
     {

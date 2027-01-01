@@ -28,11 +28,10 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
   // Stable 0.22 uses localized routes. Later builds redirect these bookmarks.
   const navigationBase = useClientValue(() => (location.pathname.startsWith('/ExoJS/blog/') ? '/ExoJS/' : baseUrl), baseUrl);
   const homeHref = navigationBase;
-  const docsBase = navigationBase === '/ExoJS/' && currentPath.startsWith(`${baseUrl}blog/`) ? '/ExoJS/en/' : navigationBase;
-  const guideHref = `${docsBase}guide/`;
-  const playgroundHref = `${docsBase}playground/`;
-  const apiHref = `${docsBase}api/`;
-  const benchmarksHref = `${docsBase}benchmarks/`;
+  const guideHref = `${navigationBase}guide/`;
+  const playgroundHref = `${navigationBase}playground/`;
+  const apiHref = `${navigationBase}api/`;
+  const benchmarksHref = `${navigationBase}benchmarks/`;
   const blogHref = useClientValue(() => publicationHref(baseUrl, location.pathname, `${baseUrl}blog/`), `${baseUrl}blog/`);
   const npmUrl = appInfo.packageName ? `https://www.npmjs.com/package/${appInfo.packageName}` : '';
 

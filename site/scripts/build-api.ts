@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import type { Comment, CommentDisplayPart, ParameterReflection, ProjectReflection, SignatureReflection, SomeType } from 'typedoc';
-import { Application, DeclarationReflection, ReflectionKind, TypeContext } from 'typedoc';
+import { Application, DeclarationReflection, ReflectionKind, ReflectionType, TypeContext } from 'typedoc';
 import ts from 'typescript';
 
 import type { ApiSubsystem } from '../src/lib/api-reference';
@@ -60,7 +60,7 @@ interface ApiSurface {
 }
 
 // The public manifest owns file locations. Only navigation and page titles
-// belong here. The JSX compiler runtimes share the JSX entry's declarations.
+// belong here. The JSX compiler runtimes share Fragment and JSX with the authoring entry.
 const engineManifest = JSON.parse(readFileSync(path.resolve(repoRoot, 'package.json'), 'utf8')) as {
   name: string;
   exports: Record<string, { import?: string }>;
@@ -95,6 +95,15 @@ const SURFACES: readonly ApiSurface[] = [
   engineEntry('assets', 'assets'),
   engineEntry('rendering/sdk', 'rendering', 'Renderer SDK Functions'),
   engineEntry('jsx', 'core', 'JSX Functions'),
+  engineEntry('jsx-runtime', 'core', 'JSX Runtime Functions'),
+  engineEntry('jsx-dev-runtime', 'core', 'JSX Development Runtime Functions'),
+  {
+    importPath: '@codexo/exojs-react',
+    subsystem: 'react',
+    entryPoint: 'packages/exojs-react/src/index.ts',
+    tsconfig: 'packages/exojs-react/tsconfig.json',
+    sourceMarker: 'packages/exojs-react/src/',
+  },
   engineEntry('exopack', 'assets', 'ExoPack Functions'),
   engineEntry('audio/music', 'audio', 'Audio Music Functions'),
   engineEntry('debug', 'debug'),
@@ -155,7 +164,7 @@ const toApiKind = (kind: ReflectionKind): ApiKind => {
 
   // An object-literal `const` (MathUtils, Collision, ...) documents like a
   // namespace: a bag of function/value members.
-  if (isVariable(kind)) {
+  if (isVariable(kind) || isNamespace(kind)) {
     return 'namespace';
   }
 
@@ -247,6 +256,28 @@ const joinTokenGroups = (groups: ApiToken[][], separator: string): ApiToken[] =>
  * byte), but every reference name is its own `type` token so the page can turn
  * documented ones into cross-links. Intrinsics/literals are keywords.
  */
+const inContext = (type: SomeType, context: TypeContext): ApiToken[] => {
+  const tokens = tokenizeType(type);
+
+  return type.needsParenthesis(context) ? [punct('('), ...tokens, punct(')')] : tokens;
+};
+
+const typeParameters = (owner: DeclarationReflection | SignatureReflection): ApiToken[] =>
+  owner.typeParameters?.length
+    ? [
+        punct('<'),
+        ...joinTokenGroups(
+          owner.typeParameters.map(parameter => [
+            typeToken(parameter.name),
+            ...(parameter.type ? [punct(' extends '), ...tokenizeType(parameter.type)] : []),
+            ...(parameter.default ? [punct(' = '), ...tokenizeType(parameter.default)] : []),
+          ]),
+          ', ',
+        ),
+        punct('>'),
+      ]
+    : [];
+
 const tokenizeType = (type: SomeType | undefined): ApiToken[] => {
   if (!type) {
     return [keyword('unknown')];
@@ -269,14 +300,22 @@ const tokenizeType = (type: SomeType | undefined): ApiToken[] => {
         return [keyword('unknown')];
       }
 
-      const members = sortUnionMembers(type.types.map(tokenizeType), tokensToText);
+      const members = sortUnionMembers(
+        type.types.map(member => inContext(member, TypeContext.unionElement)),
+        tokensToText,
+      );
 
       return joinTokenGroups(members, ' | ');
     }
     case 'intersection':
-      return type.types?.length ? joinTokenGroups(type.types.map(tokenizeType), ' & ') : [keyword('unknown')];
+      return type.types?.length
+        ? joinTokenGroups(
+            type.types.map(member => inContext(member, TypeContext.intersectionElement)),
+            ' & ',
+          )
+        : [keyword('unknown')];
     case 'array':
-      return [...tokenizeType(type.elementType), punct('[]')];
+      return [...inContext(type.elementType, TypeContext.arrayElement), punct('[]')];
     case 'tuple':
       return [punct('['), ...joinTokenGroups((type.elements ?? []).map(tokenizeType), ', '), punct(']')];
     case 'namedTupleMember':
@@ -296,7 +335,13 @@ const tokenizeType = (type: SomeType | undefined): ApiToken[] => {
       const signature = declaration?.signatures?.[0];
 
       if (signature) {
-        return [punct('('), ...tokenizeParameters(signature), punct(') => '), ...tokenizeType(signature.type)];
+        return [
+          ...typeParameters(signature),
+          punct('('),
+          ...tokenizeParameters(signature),
+          punct(') => '),
+          ...tokenizeType(signature.type),
+        ];
       }
 
       if (declaration?.children?.length) {
@@ -319,7 +364,7 @@ const tokenizeType = (type: SomeType | undefined): ApiToken[] => {
         return tokens;
       }
 
-      return [keyword('object')];
+      return [keyword(type.toString())];
     }
     case 'query':
       return [keyword('typeof'), punct(' '), typeToken(type.queryType?.name ?? 'unknown')];
@@ -340,10 +385,8 @@ const tokenizeType = (type: SomeType | undefined): ApiToken[] => {
     case 'indexedAccess':
       return [...tokenizeType(type.objectType), punct('['), ...tokenizeType(type.indexType), punct(']')];
     default:
-      // Kinds this walker has no dedicated rendering for (mapped, template
-      // literal, predicate, ...). Named ones still read better as their name
-      // than as the kind tag.
-      return 'name' in type && typeof type.name === 'string' ? [typeToken(type.name)] : [keyword(type.type)];
+      // Preserve mapped types, template literals and predicates.
+      return [keyword(type.toString())];
   }
 };
 
@@ -442,7 +485,14 @@ const tokenizeSignature = (name: string, signature: SignatureReflection, optiona
     tokens.push(punct('?'));
   }
 
-  tokens.push(punct('('), ...tokenizeParameters(signature), punct(')'), punct(': '), ...tokenizeType(signature.type));
+  tokens.push(
+    ...typeParameters(signature),
+    punct('('),
+    ...tokenizeParameters(signature),
+    punct(')'),
+    punct(': '),
+    ...tokenizeType(signature.type),
+  );
 
   return tokens;
 };
@@ -534,7 +584,7 @@ interface ReflectionBody {
 }
 
 const renderClassMembers = (reflection: DeclarationReflection): ReflectionBody => {
-  const children = reflection.children ?? [];
+  const children = (reflection.children ?? []).filter(child => !child.flags.isPrivate && !child.name.startsWith('_'));
   const constructors = children.filter((child: DeclarationReflection) => (child.kind & ReflectionKind.Constructor) > 0);
   const methods = children.filter((child: DeclarationReflection) => (child.kind & ReflectionKind.Method) > 0);
   // Include both Property (1024) and Accessor (262144 - getter/setter) kinds so
@@ -548,19 +598,41 @@ const renderClassMembers = (reflection: DeclarationReflection): ReflectionBody =
   );
   const plainProperties = properties.filter((property: DeclarationReflection) => !events.includes(property));
 
-  const constructorMembers = constructors.flatMap((ctor: DeclarationReflection) =>
-    (ctor.signatures ?? []).map((signature: SignatureReflection) => buildCallableMember('new', signature, ctor.comment)),
-  );
+  const constructorMembers = reflection.flags.isAbstract
+    ? []
+    : constructors
+        .filter(ctor => !ctor.flags.isProtected)
+        .flatMap((ctor: DeclarationReflection) =>
+          (ctor.signatures ?? []).map((signature: SignatureReflection) => buildCallableMember('new', signature, ctor.comment)),
+        );
+
+  const qualify = (child: DeclarationReflection, member: ApiMember): ApiMember => {
+    const modifiers = [
+      ...(child.flags.isProtected ? ['protected'] : []),
+      ...(child.flags.isStatic ? ['static'] : []),
+      ...(child.flags.isReadonly || (child.getSignature && !child.setSignature) ? ['readonly'] : []),
+    ];
+    const signatureTokens = [...modifiers.flatMap(value => [keyword(value), punct(' ')]), ...member.signatureTokens];
+
+    return { ...member, signatureTokens, signature: tokensToText(signatureTokens) };
+  };
+
   const methodMembers = methods.flatMap((method: DeclarationReflection) =>
     (method.signatures ?? []).map((signature: SignatureReflection) =>
-      buildCallableMember(method.name, signature, method.comment, Boolean(method.flags?.isOptional)),
+      qualify(method, buildCallableMember(method.name, signature, method.comment, Boolean(method.flags?.isOptional))),
     ),
   );
   const propertyMembers = plainProperties.map((property: DeclarationReflection) =>
-    buildValueMember(property.name, resolvePropertyType(property), resolvePropertyComment(property), Boolean(property.flags?.isOptional)),
+    qualify(
+      property,
+      buildValueMember(property.name, resolvePropertyType(property), resolvePropertyComment(property), Boolean(property.flags?.isOptional)),
+    ),
   );
   const eventMembers = events.map((event: DeclarationReflection) =>
-    buildValueMember(event.name, resolvePropertyType(event), resolvePropertyComment(event), Boolean(event.flags?.isOptional)),
+    qualify(
+      event,
+      buildValueMember(event.name, resolvePropertyType(event), resolvePropertyComment(event), Boolean(event.flags?.isOptional)),
+    ),
   );
 
   const sections: ApiSection[] = [];
@@ -629,16 +701,36 @@ const buildObjectSections = (declarationMembers: readonly DeclarationReflection[
 };
 
 const renderReflectionBody = (reflection: DeclarationReflection): ReflectionBody => {
+  if (isNamespace(reflection.kind)) {
+    const members = (reflection.children ?? []).map(child => {
+      const tokens = [
+        typeToken(child.name),
+        ...typeParameters(child),
+        punct(' = '),
+        ...tokenizeType(child.type ?? new ReflectionType(child)),
+      ];
+
+      return {
+        name: child.name,
+        signatureTokens: tokens,
+        signature: tokensToText(tokens),
+        params: [],
+        returnType: null,
+        description: toMemberDescription(child.comment),
+      };
+    });
+
+    return { sections: [toMemberSection('Types', members)], counts: EMPTY_COUNTS, memberCount: members.length };
+  }
+
   if (isEnum(reflection.kind)) {
-    // Enum members render as a bare name with no description, matching the
-    // prior output - the signature is the member name itself.
     const members = (reflection.children ?? []).map((member: DeclarationReflection): ApiMember => ({
       name: member.name,
       signature: member.name,
       signatureTokens: [{ text: member.name, kind: 'name' }],
       params: [],
       returnType: null,
-      description: '',
+      description: toMemberDescription(member.comment),
     }));
 
     return {
@@ -662,7 +754,14 @@ const renderReflectionBody = (reflection: DeclarationReflection): ReflectionBody
   }
 
   if (isTypeAlias(reflection.kind)) {
-    const definitionTokens = tokenizeType(reflection.type);
+    const definitionTokens = [
+      keyword('type'),
+      punct(' '),
+      typeToken(reflection.name),
+      ...typeParameters(reflection),
+      punct(' = '),
+      ...tokenizeType(reflection.type),
+    ];
     const definitionMember: ApiMember = {
       name: reflection.name,
       signature: tokensToText(definitionTokens),
@@ -715,13 +814,35 @@ interface EmitOptions {
   subsystemOverride?: Subsystem;
   /** A same-named namespace reflection whose constants merge onto this page. */
   mergeNamespace?: DeclarationReflection;
+  /** A value exported alongside a type, such as the PhysicsBody3D constructor. */
+  mergeValue?: DeclarationReflection;
 }
+
+const declarationMember = (reflection: DeclarationReflection): ApiMember => {
+  const tokens = [
+    ...(reflection.flags.isAbstract ? [keyword('abstract ')] : []),
+    keyword(toApiKind(reflection.kind)),
+    punct(' '),
+    typeToken(reflection.name),
+    ...typeParameters(reflection),
+    ...(reflection.extendedTypes?.length ? [punct(' extends '), ...joinTokenGroups(reflection.extendedTypes.map(tokenizeType), ', ')] : []),
+    ...(reflection.implementedTypes?.length
+      ? [punct(' implements '), ...joinTokenGroups(reflection.implementedTypes.map(tokenizeType), ', ')]
+      : []),
+  ];
+
+  return { name: reflection.name, signature: tokensToText(tokens), signatureTokens: tokens, params: [], returnType: null, description: '' };
+};
 
 const emitReflection = (reflection: DeclarationReflection, pages: Pages, options: EmitOptions): void => {
   const source = reflection.sources?.[0];
   const sourcePath = source?.fileName ? normalizePath(source.fileName) : undefined;
 
-  const subsystem = options.subsystemOverride ?? guessSubsystem(sourcePath ?? '');
+  const subsystem = sourcePath?.startsWith('src/core/extensions/')
+    ? 'extensions'
+    : sourcePath?.startsWith('src/vfx/particles/')
+      ? 'particles'
+      : (options.subsystemOverride ?? guessSubsystem(sourcePath ?? ''));
   const importPath = options.importPathOverride ?? '@codexo/exojs';
   const description = renderComment(reflection.comment);
   const tier: ApiTier = reflection.comment?.modifierTags?.has('@advanced') ? 'advanced' : 'stable';
@@ -734,7 +855,7 @@ const emitReflection = (reflection: DeclarationReflection, pages: Pages, options
     ? (sourcePath.match(/(?:^|\/)(packages\/[^/]+\/src\/.*)$/)?.[1] ?? sourcePath.match(/(?:^|\/)(src\/.*)$/)?.[1])
     : undefined;
   // File links stay stable when unrelated edits shift the declaration.
-  const sourceUrl = sourceRelative ? `https://github.com/Exoridus/ExoJS/blob/main/${sourceRelative}` : undefined;
+  const sourceUrl = sourceRelative ? `https://github.com/Exoridus/ExoJS/blob/next/${sourceRelative}` : undefined;
 
   // The Import section carries the import statement plus the class-level
   // description (rendered as paragraphs); member sections follow; the Source
@@ -744,15 +865,33 @@ const emitReflection = (reflection: DeclarationReflection, pages: Pages, options
   // GamepadButton.South / Pointer.X channel identifiers alongside the class).
   const constantsSection = options.mergeNamespace ? buildConstantsSection(options.mergeNamespace) : null;
 
+  const value = options.mergeValue;
+  const typeOnly =
+    !value && (kind === 'interface' || kind === 'type' || isNamespace(reflection.kind) || (kind === 'enum' && reflection.flags.isConst));
+  const paired = value?.type?.type === 'reflection' ? value.type.declaration : undefined;
+  const constructors = (paired?.signatures ?? [])
+    .filter(signature => signature.kind === ReflectionKind.ConstructorSignature)
+    .map(signature => buildCallableMember('new', signature, value?.comment));
+  const fields = paired?.children?.map(child => buildValueMember(child.name, child.type, child.comment)) ?? [];
   const sections: ApiSection[] = [
     {
       id: 'import',
       title: 'Import',
       members: [],
-      paragraphs: description ? toParagraphs(description) : [],
-      importLine: `import${kind === 'enum' && reflection.flags.isConst ? ' type' : ''} { ${reflection.name} } from '${importPath}'`,
+      paragraphs: [
+        ...(description ? toParagraphs(description) : []),
+        ...(value ? [`This import provides both the ${reflection.name} type and its runtime value.`] : []),
+      ],
+      importLine: `import${typeOnly ? ' type' : ''} { ${reflection.name} } from '${importPath}'`,
       sourceLink: null,
     },
+    ...(reflection.extendedTypes?.length ||
+    reflection.implementedTypes?.length ||
+    ((isClass(reflection.kind) || isInterface(reflection.kind)) && reflection.typeParameters?.length)
+      ? [toMemberSection('Declaration', [declarationMember(reflection)])]
+      : []),
+    ...(constructors.length ? [toMemberSection('Constructors', constructors)] : []),
+    ...(fields.length ? [toMemberSection('Constants', fields)] : []),
     ...memberSections,
     ...(constantsSection ? [constantsSection] : []),
   ];
@@ -770,14 +909,20 @@ const emitReflection = (reflection: DeclarationReflection, pages: Pages, options
 
   const data: ApiSymbolData = {
     title: reflection.name,
-    description: toSingleLine(description.replaceAll(/```[\s\S]*?```/gu, ' ')),
+    description:
+      toSingleLine(
+        description
+          .replaceAll(/```[\s\S]*?```/gu, ' ')
+          .replaceAll('`', '')
+          .replaceAll('**', ''),
+      ) || `${reflection.name} ${kind} exported from ${importPath}.`,
     symbol: reflection.name,
     kind,
     subsystem,
     importPath,
     tier,
-    memberCount: memberCount + (constantsSection?.members.length ?? 0),
-    counts,
+    memberCount: memberCount + constructors.length + fields.length + (constantsSection?.members.length ?? 0),
+    counts: { ...counts, constructors: counts.constructors + constructors.length },
     sections,
     ...(sourceRelative ? { sourcePath: sourceRelative } : {}),
     ...(sourceUrl ? { sourceUrl } : {}),
@@ -793,7 +938,9 @@ const addPage = (data: ApiSymbolData, pages: Pages): void => {
     throw new Error(`Generated API data for "${data.symbol}" is invalid:\n${result.error.toString()}`);
   }
 
-  const members = data.sections.filter(section => section.id !== 'definition').flatMap(section => section.members);
+  const members = data.sections
+    .filter(section => section.id !== 'definition' && section.id !== 'declaration')
+    .flatMap(section => section.members);
 
   if (
     members.length !== data.memberCount ||
@@ -917,15 +1064,16 @@ const emitFunctionsPage = (
     .map((v: DeclarationReflection) => buildValueMember(v.name, v.type ?? v.getSignature?.type, v.comment))
     .sort((a, b) => a.name.localeCompare(b.name, 'en'));
 
+  const subject =
+    functionMembers.length && constMembers.length ? 'Functions and constants' : functionMembers.length ? 'Functions' : 'Constants';
+  const compiler = importPath.endsWith('/jsx-runtime') || importPath.endsWith('/jsx-dev-runtime');
   const sections: ApiSection[] = [
     {
       id: 'overview',
       title: 'Overview',
       members: [],
-      paragraphs: [
-        `Free functions and constants exported from ${importPath}. Import any of them directly, for example \`import { ${functionMembers[0]?.name ?? constMembers[0]?.name} } from '${importPath}'\`.`,
-      ],
-      importLine: null,
+      paragraphs: [],
+      importLine: `import { ${functionMembers[0]?.name ?? constMembers[0]?.name} } from '${importPath}'`,
       sourceLink: null,
     },
   ];
@@ -939,8 +1087,15 @@ const emitFunctionsPage = (
   }
 
   const data: ApiSymbolData = {
-    title: pageSymbol === 'Functions' ? 'Functions & Constants' : pageSymbol,
-    description: `Free functions and constants exported from ${importPath}.`,
+    title:
+      pageSymbol === 'Functions'
+        ? 'Functions & Constants'
+        : functionMembers.length
+          ? pageSymbol
+          : pageSymbol.replace(/ Functions$/u, ' Constants'),
+    description: compiler
+      ? `The automatic JSX transform imports these helpers from ${importPath}. For handwritten components, use @codexo/exojs/jsx.`
+      : `${subject} exported from ${importPath}.`,
     symbol: pageSymbol,
     kind: 'namespace',
     subsystem,
@@ -996,21 +1151,36 @@ const surfacePages = (project: ProjectReflection, pkg?: ApiSurface): Pages => {
   const pages: Pages = [];
   const namespaces = new Map(collectNamespaces(project).map(ns => [ns.name, ns]));
   const documentable = collectSymbols(project);
+  const jsx = namespaces.get('JSX');
+
+  if (jsx && pkg?.importPath === '@codexo/exojs/jsx') {
+    documentable.push(jsx);
+    namespaces.delete('JSX');
+  }
+
   const names = new Set(documentable.map(reflection => reflection.name));
   const owned = (reflection: DeclarationReflection) =>
-    !pkg || normalizePath(reflection.sources?.[0]?.fileName ?? '').includes(pkg.sourceMarker);
+    !pkg ||
+    (normalizePath(reflection.sources?.[0]?.fileName ?? '').includes(pkg.sourceMarker) &&
+      !((pkg.importPath.endsWith('/jsx-runtime') || pkg.importPath.endsWith('/jsx-dev-runtime')) && reflection.name === 'Fragment'));
   const options = { importPathOverride: pkg?.importPath, subsystemOverride: pkg?.subsystem };
 
   // Merge partners share the declaration page. A package's re-exports of
   // foreign declarations must not create additional pages.
   const declarations = documentable.filter(owned);
-  const extras = collectExtras(project).filter(entry => !names.has(entry.name) && owned(entry));
+  const exported = collectExtras(project).filter(owned);
+  const values = new Map(exported.filter(entry => isVariable(entry.kind)).map(entry => [entry.name, entry]));
+  const extras = exported.filter(entry => !names.has(entry.name));
   const objects = extras.filter(entry => isVariable(entry.kind) && objectLiteralMembers(entry.type).length > 0);
   const variables = extras.filter(entry => isVariable(entry.kind) && objectLiteralMembers(entry.type).length === 0);
   const functions = extras.filter(entry => isFunction(entry.kind));
 
   for (const reflection of declarations) {
-    emitReflection(reflection, pages, { ...options, mergeNamespace: namespaces.get(reflection.name) });
+    emitReflection(reflection, pages, {
+      ...options,
+      mergeNamespace: namespaces.get(reflection.name),
+      mergeValue: values.get(reflection.name),
+    });
   }
 
   for (const object of objects) {

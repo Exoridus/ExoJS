@@ -8,8 +8,6 @@ import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { apiImportExample } from '../site/src/lib/api-import';
-
 const dir = mkdtempSync(join(tmpdir(), 'exo-guides-'));
 const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const write = (file: string, value: unknown) => writeFileSync(join(dir, file), JSON.stringify(value));
@@ -56,7 +54,7 @@ try {
       throw new Error(`Missing import in ${name}`);
     }
 
-    return apiImportExample(line, page.kind).replace(' }', ` as Ref${i} }`);
+    return line.replace(' }', ` as Ref${i} }`);
   });
   writeFileSync(join(dir, 'imports.ts'), imports.join(';\n'));
   const { compilerOptions } = read('packages/exojs-config/typescript/consumer.json');

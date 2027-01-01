@@ -12,10 +12,35 @@ const redirect = (target: string): string =>
 
 const pathForPage = (file: string): string => file.slice(0, -'index.html'.length);
 
-const writeRedirect = (root: string, file: string, target: string): void => {
+const writeStub = (root: string, file: string, html: string): void => {
   const destination = join(root, file);
   mkdirSync(dirname(destination), { recursive: true });
-  writeFileSync(destination, redirect(target), { flag: 'wx' });
+  writeFileSync(destination, html, { flag: 'wx' });
+};
+
+const writeRedirect = (root: string, file: string, target: string): void => writeStub(root, file, redirect(target));
+
+/** Keep incoming bookmarks out of the content collection and the Pagefind index. */
+export const writePlaygroundRedirects = (root: string, base: string, aliases: Readonly<Record<string, string>>): void => {
+  const page = (path: string): string => {
+    if (!/^(?:[-\w]+\/)+[-\w]+\.js$/u.test(path)) {
+      throw new Error(`Invalid example path: ${path}`);
+    }
+
+    return `playground/examples/${path.slice(0, -3)}/`;
+  };
+
+  for (const [from, to] of Object.entries(aliases)) {
+    if (Object.hasOwn(aliases, to) || !existsSync(join(root, page(to), 'index.html'))) {
+      throw new Error(`Missing canonical example for ${from}: ${to}`);
+    }
+
+    writeRedirect(root, `${page(from)}index.html`, base + page(to));
+  }
+
+  if (existsSync(join(root, 'playground/index.html'))) {
+    writeRedirect(root, 'playground/tools/index.html', `${base}playground/`);
+  }
 };
 
 /** Old localized bookmarks resolve to the equivalent canonical page in the same channel. */
@@ -27,8 +52,13 @@ export const writeLocaleRedirects = (root: string, base: string): void => {
       if (entry.isDirectory() && (prefix || PAGE_SECTIONS.has(entry.name))) {
         visit(join(directory, entry.name), `${path}/`);
       } else if (entry.isFile() && isPage(path)) {
+        // Reuse chapter redirects verbatim so localized bookmarks keep section mapping in one hop.
+        const html = readFileSync(join(root, path), 'utf8');
+        const moved = html.includes('<meta http-equiv="refresh"') && html.includes(`<link rel="canonical" href="${base}`);
+        const stub = moved ? html : redirect(base + pathForPage(path));
+
         for (const locale of ['en', 'de']) {
-          writeRedirect(root, `${locale}/${path}`, `${base}${pathForPage(path)}`);
+          writeStub(root, `${locale}/${path}`, stub);
         }
       }
     }

@@ -176,6 +176,14 @@ const useGlobalSearch = (
         const combined = [...exampleHits.slice(0, 6), ...documentation, ...exampleHits.slice(6)];
         const unique = [...new Map(combined.map(hit => [hit.href, hit])).values()];
         const localAvailable = data !== null || examples !== null;
+        // Pagefind can rank ApplicationOptions above Application. Keep an
+        // exact title in view before the combined version list is truncated.
+        const exact = unique.findIndex(hit => hit.title.toLowerCase() === trimmed.toLowerCase());
+
+        if (exact > 0) {
+          unique.unshift(...unique.splice(exact, 1));
+        }
+
         const currentHits = unique.slice(0, archived?.length ? 6 : MAX_HITS);
         const hits = scope === 'stable' ? (archived ?? []) : [...currentHits, ...(archived ?? [])];
         let status: SearchResult['status'] = 'done';

@@ -28,11 +28,13 @@ export const API_SUBSYSTEM_ORDER = [
   'skeleton-spine',
   'aseprite',
   'ldtk',
+  'react',
 ] as const;
 
 export type ApiSubsystem = (typeof API_SUBSYSTEM_ORDER)[number];
 
 export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; description: string }> = {
+  react: { label: 'React', description: 'Mount an ExoJS canvas and connect scenes and signals to React with @codexo/exojs-react.' },
   core: {
     label: 'Core',
     description: 'Application lifecycle, scenes, and runtime coordination.',
@@ -60,7 +62,7 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   },
   particles: {
     label: 'Particles (Core subpath)',
-    description: 'The @codexo/exojs/vfx subpath: particle systems, modules, distributions, and GPU-backed simulation.',
+    description: 'Build emitters, choose distributions and combine particle modules. Import these types from @codexo/exojs/vfx.',
   },
   animation: {
     label: 'Animation',
@@ -80,7 +82,7 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   },
   extensions: {
     label: 'Extensions',
-    description: 'The extension system: renderer/asset/serializer bindings and the extension registry.',
+    description: 'Define an Extension, register renderer and serializer bindings, and release resources when the extension is removed.',
   },
   tilemap: {
     label: 'Tilemap (Core subpath)',

@@ -190,7 +190,7 @@ const leading = browsers[0];
                   <div class="backend-panel" data-backend={block.backend} hidden={position !== 0}>
                     <div class:list={['cards', { odd: block.headline.length % 2 === 1 }]}>
                       {block.headline.map(card => (
-                        <BenchResultCard card={card} domain="rendering" />
+                        <BenchResultCard card={card} browser={index === 0 ? undefined : entry.browser} domain="rendering" />
                       ))}
                     </div>
 
@@ -199,7 +199,7 @@ const leading = browsers[0];
                         <summary>All rendering tests ({block.rest.length} more)</summary>
                         <div class:list={['cards', { odd: block.rest.length % 2 === 1 }]}>
                           {block.rest.map(card => (
-                            <BenchResultCard card={card} domain="rendering" />
+                            <BenchResultCard card={card} browser={index === 0 ? undefined : entry.browser} domain="rendering" />
                           ))}
                         </div>
                       </details>
@@ -223,7 +223,7 @@ const leading = browsers[0];
                 <>
                   <div class:list={['cards', { odd: entry.physics.headline.length % 2 === 1 }]}>
                     {entry.physics.headline.map(card => (
-                      <BenchResultCard card={card} domain="physics" />
+                      <BenchResultCard card={card} browser={index === 0 ? undefined : entry.browser} domain="physics" />
                     ))}
                   </div>
 
@@ -232,7 +232,7 @@ const leading = browsers[0];
                       <summary>All physics tests ({entry.physics.rest.length} more)</summary>
                       <div class:list={['cards', { odd: entry.physics.rest.length % 2 === 1 }]}>
                         {entry.physics.rest.map(card => (
-                          <BenchResultCard card={card} domain="physics" />
+                          <BenchResultCard card={card} browser={index === 0 ? undefined : entry.browser} domain="physics" />
                         ))}
                       </div>
                     </details>
@@ -308,6 +308,36 @@ const leading = browsers[0];
   for (const panel of document.querySelectorAll<HTMLElement>('.browser-panel')) {
     select(panel.querySelectorAll<HTMLButtonElement>('.backend'), panel.querySelectorAll<HTMLElement>('.backend-panel'), 'backend', panel);
   }
+
+  // Retain original hashes for the first profile and reveal hidden measurements.
+  const revealMeasurement = (): void => {
+    const card = document.getElementById(location.hash.slice(1));
+    const profile = card?.closest<HTMLElement>('.browser-panel');
+
+    if (!card || !profile || !card.matches('article.card')) {
+      return;
+    }
+
+    const backend = card.closest<HTMLElement>('.backend-panel');
+    for (const button of document.querySelectorAll<HTMLButtonElement>('.browsers .browser')) {
+      if (button.dataset.browser === profile.dataset.browser) {
+        button.click();
+      }
+    }
+    for (const button of profile.querySelectorAll<HTMLButtonElement>('.backend')) {
+      if (backend && button.dataset.backend === backend.dataset.backend) {
+        button.click();
+      }
+    }
+    const group = card.closest('details');
+    if (group) {
+      group.open = true;
+    }
+    card.scrollIntoView();
+  };
+
+  window.addEventListener('hashchange', revealMeasurement);
+  revealMeasurement();
 </script>
 
 <style>

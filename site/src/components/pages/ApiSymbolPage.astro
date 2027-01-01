@@ -4,8 +4,10 @@ import { getCollection } from 'astro:content';
 
 import DocsLayout from '../../layouts/DocsLayout.astro';
 import { apiMemberAnchor } from '../../lib/api-navigation';
-import { API_SUBSYSTEM_META, API_SUBSYSTEM_ORDER, apiImportExample, compactDescription, toApiHref } from '../../lib/api-reference';
+import { API_SUBSYSTEM_META, API_SUBSYSTEM_ORDER, compactDescription, toApiHref } from '../../lib/api-reference';
 import type { ApiSection } from '../../lib/api-schema';
+import { siteBuild } from '../../lib/site-build-info';
+import { channelVersionLabel } from '../../lib/version-notice';
 import type { SignatureLink } from '../ApiSignature.astro';
 import ApiSignature from '../ApiSignature.astro';
 import ApiSubsystemSidebar from '../ApiSubsystemSidebar.astro';
@@ -31,8 +33,15 @@ if (!entry) {
   throw new Error(`Unknown API symbol: ${symbol}`);
 }
 
-const sections: readonly ApiSection[] = entry.data.sections;
-const { methods: methodsCount, properties: propertiesCount, events: eventsCount } = entry.data.counts;
+// Keep the snapshot discriminator while exposing just one #overview tab.
+const grouped = entry.data.sections[0]?.id === 'overview';
+const sections: readonly ApiSection[] = entry.data.sections.map((section: ApiSection) =>
+  section.id === 'overview' ? { ...section, id: 'import', title: 'Import example' } : section,
+);
+const stats = sections.filter(section => section.members.length && !['definition', 'declaration'].includes(section.id));
+const source = entry.data.sourcePath ? `https://github.com/Exoridus/ExoJS/blob/${siteBuild.sourceSha}/${entry.data.sourcePath}` : undefined;
+const introduction = sections[0]?.paragraphs[0];
+const summary = compactDescription(`${entry.data.title} - ${entry.data.description}`, 170);
 const currentSubsystem = entry.data.subsystem as keyof typeof API_SUBSYSTEM_META;
 
 // Build-time cross-link map: a documented symbol name -> its page + summary.
@@ -50,38 +59,12 @@ const typeLinks = new Map<string, SignatureLink>(
 const kindGlyph = entry.data.kind === 'enum' ? 'E' : entry.data.kind === 'class' ? 'C' : entry.data.kind.slice(0, 1).toUpperCase();
 const kindLabel = entry.data.kind.toLowerCase();
 
-const toMobileTabCount = (section: ApiSection): number | null => {
-  const sectionKey = section.title.toLowerCase();
-
-  if (sectionKey === 'constructor' || sectionKey === 'constructors') {
-    return section.members.length;
-  }
-
-  if (sectionKey === 'methods') {
-    return section.members.length;
-  }
-
-  if (sectionKey === 'properties') {
-    return section.members.length;
-  }
-
-  if (sectionKey === 'events') {
-    return section.members.length;
-  }
-
-  if (sectionKey === 'examples') {
-    return section.members.length > 0 ? section.members.length : null;
-  }
-
-  return section.members.length > 0 ? section.members.length : null;
-};
-
 const mobileTabs: ApiMobileTab[] = [
   { id: 'overview', title: 'Overview', count: null },
   ...sections.map(section => ({
     id: section.id,
     title: section.title,
-    count: toMobileTabCount(section),
+    count: stats.includes(section) ? section.members.length : null,
   })),
 ];
 
@@ -103,7 +86,7 @@ const sidebarGroups = [
 ];
 ---
 
-<DocsLayout title={`${entry.data.title} | ExoJS API`} description={entry.data.description} variant="api">
+<DocsLayout title={`${entry.data.title} | ExoJS API`} description={summary} variant="api">
   <DocsSidebar slot="sidebar" groups={sidebarGroups}>
     <ApiSubsystemSidebar
       base={import.meta.env.BASE_URL}
@@ -139,10 +122,10 @@ const sidebarGroups = [
         <li>
           <a href={`${import.meta.env.BASE_URL}playground/`}>Try Playground</a>
         </li>
-        {entry.data.sourceUrl && (
+        {source && (
           <li>
-            <a href={entry.data.sourceUrl} rel="noreferrer noopener" target="_blank">
-              Source link
+            <a href={source} rel="noreferrer noopener" target="_blank">
+              View source on GitHub
             </a>
           </li>
         )}
@@ -150,14 +133,12 @@ const sidebarGroups = [
     </div>
   </aside>
 
-  {/* en-only index feed; the explicit meta title makes results read
-        "Application" instead of the page's generic "API reference" h1. */}
   <div class="prose api-prose" data-pagefind-body data-pagefind-meta={`title:${entry.data.title}`}>
     <div class="api-head">
       <div>
-        <h1>API reference</h1>
+        <h1>{entry.data.title}</h1>
         <p>
-          Every public class, method, and event in <code class="inline">@codexo/exojs</code>. Generated from source.
+          {entry.data.importPath} / {channelVersionLabel(siteBuild)}
         </p>
       </div>
     </div>
@@ -183,30 +164,27 @@ const sidebarGroups = [
           <span class="icon">{kindGlyph}</span>
           <div class="api-class-head__main">
             <h2>
-              <span class="keyword">{kindLabel}</span>
-              {entry.data.title}
+              {grouped ? 'Exports' : kindLabel} / {API_SUBSYSTEM_META[currentSubsystem].label}
             </h2>
-            <div class="extends">
-              <span>{entry.data.importPath}</span>
-              <span> / {entry.data.subsystem}</span>
-              <span> / stable</span>
-            </div>
-            <p>{entry.data.description}</p>
+            <p>
+              {introduction && !introduction.startsWith('```')
+                ? introduction.replaceAll('`', '').replaceAll('**', '')
+                : entry.data.description}
+            </p>
+            {entry.data.tier === 'advanced' && <p>Advanced API</p>}
           </div>
-          <div class="stats">
-            <div class="s">
-              <div class="n">{propertiesCount}</div>
-              <div class="l">props</div>
+          {stats.length > 0 && (
+            <div class="stats">
+              {stats.map(section => (
+                <div class="s">
+                  <div class="n">{section.members.length}</div>
+                  <div class="l">
+                    {['methods', 'functions', 'constructors'].includes(section.id) ? `${section.id} (signatures)` : section.title}
+                  </div>
+                </div>
+              ))}
             </div>
-            <div class="s">
-              <div class="n">{methodsCount}</div>
-              <div class="l">methods</div>
-            </div>
-            <div class="s">
-              <div class="n">{eventsCount}</div>
-              <div class="l">events</div>
-            </div>
-          </div>
+          )}
         </header>
       </section>
 
@@ -215,12 +193,12 @@ const sidebarGroups = [
           <div class="api-section-head">
             <span>{section.title}</span>
             <span class="line"></span>
-            <span>{section.members.length > 0 ? section.members.length : ''}</span>
+            <span>{stats.includes(section) ? section.members.length : ''}</span>
           </div>
 
           {section.importLine && (
             <div class="api-inline-code">
-              <code>{apiImportExample(section.importLine, entry.data.kind)}</code>
+              <code>{section.importLine}</code>
             </div>
           )}
 
@@ -245,19 +223,21 @@ const sidebarGroups = [
 
           {section.paragraphs.length > 0 && (
             <div class="api-paragraphs">
-              {section.paragraphs.map(paragraph =>
-                paragraph.startsWith('```') && paragraph.includes('\n') ? (
-                  <pre><code>{paragraph.slice(paragraph.indexOf('\n') + 1, -3).trimEnd()}</code></pre>
-                ) : (
-                  <p>{paragraph}</p>
-                ),
-              )}
+              {section.paragraphs
+                .filter((paragraph, index) => section.id !== 'import' || index > 0 || paragraph.startsWith('```'))
+                .map(paragraph =>
+                  paragraph.startsWith('```') && paragraph.includes('\n') ? (
+                    <pre><code>{paragraph.slice(paragraph.indexOf('\n') + 1, -3).trimEnd()}</code></pre>
+                  ) : (
+                    <p>{paragraph.replaceAll('`', '').replaceAll('**', '')}</p>
+                  ),
+                )}
             </div>
           )}
 
           {section.sourceLink && (
             <div class="api-source">
-              <a href={section.sourceLink.href} rel="noreferrer noopener" target="_blank">
+              <a href={source ?? section.sourceLink.href} rel="noreferrer noopener" target="_blank">
                 {section.sourceLink.label}
               </a>
             </div>

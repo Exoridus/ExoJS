@@ -50,11 +50,12 @@ const splitAtClause = (text: string): readonly [string, string | undefined] => {
 
 interface Props {
   card: BenchCard;
+  browser?: string | undefined;
   /** Anchor prefix, so a rendering and a physics card of one name stay distinct. */
   domain: 'rendering' | 'physics';
 }
 
-const { card, domain } = Astro.props;
+const { card, domain, browser } = Astro.props;
 const { load: opening, reason: openingReason } = openingSelection(card);
 
 /**
@@ -82,7 +83,7 @@ const [descriptionLead, descriptionRest] = description === undefined ? [undefine
 const leadRepeatsTitle =
   descriptionLead !== undefined && descriptionLead.replace(/\.$/, '').toLowerCase() === archetypeTitle(card.id).toLowerCase();
 
-const anchor = `${domain}-${card.id}${card.backend === undefined ? '' : `-${card.backend}`}`;
+const anchor = `${browser ? `${browser}-` : ''}${domain}-${card.id}${card.backend === undefined ? '' : `-${card.backend}`}`;
 
 /**
  * Bar width for one figure, as a percentage of the card's slowest arm.

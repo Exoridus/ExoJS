@@ -21,8 +21,10 @@ const options: ts.CompilerOptions = {
   skipLibCheck: true,
 };
 
-const hidden = (symbol: ts.Symbol): boolean =>
-  symbol.name.startsWith('_') ||
+// The compiler can name an exported default value _default in the .d.ts.
+// Apply the naming convention to its public name, but check tags on both declarations.
+const hidden = (symbol: ts.Symbol, publicName = symbol.name): boolean =>
+  publicName.startsWith('_') ||
   (symbol.declarations ?? []).some(
     declaration =>
       ts.getJSDocTags(declaration).some(tag => ['internal', 'private', 'protected'].includes(tag.tagName.text)) ||
@@ -59,7 +61,7 @@ const signatures = (checker: ts.TypeChecker, type: ts.Type, node: ts.Node, kind:
 const propertyList = (checker: ts.TypeChecker, type: ts.Type, location: ts.Node) =>
   checker
     .getPropertiesOfType(type)
-    .filter(property => !hidden(property) && /^[A-Za-z$][\w$]*$/.test(property.name))
+    .filter(property => !hidden(property) && /^[A-Za-z$][\w$-]*$/.test(property.name))
     .map(property => {
       const memberType = checker.getTypeOfSymbolAtLocation(property, location);
       const calls = signatures(checker, memberType, location, ts.SignatureKind.Call);
@@ -237,7 +239,7 @@ export const readPublicApi = (repo: string) => {
         .flatMap(alias => {
           const symbol = alias.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(alias) : alias;
 
-          if (hidden(alias) || hidden(symbol)) {
+          if (hidden(alias) || hidden(symbol, alias.name)) {
             return [];
           }
 

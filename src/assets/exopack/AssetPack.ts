@@ -22,6 +22,7 @@ import { decryptPackBlock, verifyPackHash, verifyPackSignature } from './packSec
 /** Keys are supplied by the application, never trusted from the container. */
 export type AssetPackKeyProvider = (keyId: string, domain: string, signal?: AbortSignal) => Promise<CryptoKey>;
 
+/** Configure the source, cache and read queue for one pack. By default up to four reads run at once and decoded blocks share a 16 MiB cache. */
 export interface AssetPackOptions {
   readonly source?: HttpAssetPackSourceOptions;
   readonly limits?: AssetPackLimits;
@@ -34,6 +35,7 @@ export interface AssetPackOptions {
   readonly requireSignature?: boolean;
 }
 
+/** Select a byte range within one entry. The offset defaults to zero. Omit length to read through the end of the entry. */
 export interface AssetPackReadOptions {
   readonly offset?: number;
   readonly length?: number;
@@ -42,12 +44,14 @@ export interface AssetPackReadOptions {
   readonly priority?: number;
 }
 
+/** Control the priority and cancellation of a prefetch. Set dependencies to true to include the entries it relies on. */
 export interface AssetPackPrefetchOptions {
   readonly dependencies?: boolean;
   readonly signal?: AbortSignal;
   readonly priority?: number;
 }
 
+/** A snapshot of pack activity. Compare source traffic and cache hits with the number of active reads and pending blocks. */
 export interface AssetPackStats {
   readonly sourceBytes: number;
   readonly fetchedBlocks: number;

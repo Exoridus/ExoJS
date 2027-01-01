@@ -35,7 +35,7 @@ const { tokens, links } = Astro.props;
         <a class="tok tok-type tok-link" href={link.href}>
           {token.text}
           {link.summary && (
-            <span class="tok-preview" role="tooltip">
+            <span class="tok-preview" data-pagefind-ignore role="tooltip">
               {link.summary}
             </span>
           )}

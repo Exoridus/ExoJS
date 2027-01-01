@@ -1,6 +1,7 @@
 import { CanvasSizing, type CanvasSizingContext } from './CanvasSizing';
 import { HostTracker, resolveHost } from './HostTracker';
 
+/** Control how much of the world remains visible on narrow screens. By default the view keeps its full design width and gains height. */
 export interface ResponsiveCanvasSizingOptions {
   /**
    * How far the logical view may be narrowed relative to the base view before

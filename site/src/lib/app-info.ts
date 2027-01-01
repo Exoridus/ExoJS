@@ -20,7 +20,6 @@ export interface AppInfo {
 interface RawPackageJson {
   name?: string;
   version?: string;
-  homepage?: string;
   license?: string;
   author?: string | { name?: string };
   repository?: string | { url?: string };
@@ -62,7 +61,7 @@ const examplesPkg = parsePackageJson(examplesPkgRaw);
 export const appInfo: AppInfo = {
   version: rootPkg.version ?? '',
   packageName: rootPkg.name ?? '',
-  repositoryUrl: rootPkg.homepage && rootPkg.homepage.length > 0 ? rootPkg.homepage : resolveRepositoryUrl(rootPkg.repository),
+  repositoryUrl: resolveRepositoryUrl(rootPkg.repository),
   license: rootPkg.license ?? '',
   author: resolveAuthor(rootPkg.author) || resolveAuthor(examplesPkg.author),
 };

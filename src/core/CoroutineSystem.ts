@@ -66,6 +66,7 @@ export type CoroutineStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancel
  */
 export type CoroutineBody<T, P = void> = (budget: FrameBudget) => Iterator<P, T, undefined>;
 
+/** Control one coroutine. Pass a scope to cancel it when its owner is destroyed, or a signal to cancel it with other work. */
 export interface CoroutineOptions {
   /**
    * First claim on the frame's slice; higher runs earlier. Once everything at
@@ -97,6 +98,7 @@ export interface CoroutineOptions {
   readonly name?: string;
 }
 
+/** Limit the time spent advancing coroutines each frame. The default budget is a quarter of the remaining frame time, capped at 4 ms. */
 export interface CoroutineSystemOptions {
   /**
    * Time the system may spend advancing coroutines per frame, either an

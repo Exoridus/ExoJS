@@ -119,9 +119,6 @@ export default defineConfig({
   ],
   output: 'static',
   base: siteBuild.basePath,
-  redirects: {
-    '/playground/tools': `${siteBuild.basePath}playground/`,
-  },
   markdown: {
     syntaxHighlight: 'shiki',
     shikiConfig: {

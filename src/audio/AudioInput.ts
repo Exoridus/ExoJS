@@ -30,6 +30,7 @@ export interface AudioInputStreamOptions {
   ownsTracks?: boolean;
 }
 
+/** Capture state of the input tracks. Muted means live tracks exist but none is both enabled and unmuted. Suspending the audio context does not change this state. */
 export type AudioInputState = 'live' | 'muted' | 'ended' | 'destroyed';
 
 /**

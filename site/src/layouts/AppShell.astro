@@ -51,6 +51,9 @@ const currentPath = Astro.url.pathname;
         <meta name="twitter:card" content="summary_large_image" />
       </>
     )}
+    {!editorial && !noindex && ['/ExoJS/', '/ExoJS/next/'].includes(siteBuild.basePath) && (
+      <link rel="canonical" href={new URL(currentPath, STABLE_SITE).href} />
+    )}
     {editorial && ['/ExoJS/', '/ExoJS/next/'].includes(siteBuild.basePath) && (
       <link rel="canonical" href={STABLE_SITE + currentPath.slice(siteBuild.basePath.length)} />
     )}
@@ -112,7 +115,12 @@ const currentPath = Astro.url.pathname;
     </a>
     <div class:list={['app-shell', { 'app-shell--viewport': fillViewport }]}>
       {!compact && (
-        <ExoHeader client:load baseUrl={import.meta.env.BASE_URL} currentPath={currentPath} versionLabel={channelVersionLabel(siteBuild)} />
+        <ExoHeader
+          client:load
+          baseUrl={import.meta.env.BASE_URL}
+          currentPath={currentPath === `${siteBuild.basePath}404/` ? siteBuild.basePath : currentPath}
+          versionLabel={channelVersionLabel(siteBuild)}
+        />
       )}
       {!compact && !scenic && (!editorial || previewNumber(siteBuild.basePath)) && <VersionStatus />}
       <main id="main-content" tabindex="-1" class="app-shell__main">

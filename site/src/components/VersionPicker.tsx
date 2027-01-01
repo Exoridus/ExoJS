@@ -22,12 +22,28 @@ export const VersionPicker = ({ baseUrl, currentPath, label }: Props): JSX.Eleme
   const [registry, setRegistry] = useState<VersionRegistry | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [verifiedUrl, setVerifiedUrl] = useState('');
   const [locationSuffix, setLocationSuffix] = useState('');
   const route = currentPath.startsWith(baseUrl) ? currentPath.slice(baseUrl.length) : '';
   const stableBase = previewNumber(baseUrl) ? STABLE_SITE : '/ExoJS/';
+  // The channels can expose different symbols. Advertise the API index
+  // until the other site confirms the page, without shipping a stale slug map.
+  const liveChannel = baseUrl === '/ExoJS/next/' || baseUrl === stableBase;
+  const otherBase = baseUrl === '/ExoJS/next/' ? stableBase : `${stableBase}next/`;
+  const candidate = liveChannel && /^api\/[a-z0-9-]+\/$/.test(route) ? otherBase + route : null;
+  const needsIndex = (base: string): boolean => base === otherBase && candidate !== null && candidate !== verifiedUrl;
+
   // Documentation opens separately so changing tracks preserves the story and its controls.
   const editorial = route.startsWith('blog/');
-  const href = (base: string): string => (editorial ? base : base + route + locationSuffix);
+
+  const href = (base: string): string => {
+    if (editorial) {
+      return base;
+    }
+
+    return needsIndex(base) ? `${base}api/` : base + route + locationSuffix;
+  };
+
   const destination = editorial ? { target: '_blank', rel: 'noopener noreferrer' } : {};
 
   const load = (): void => {
@@ -51,6 +67,17 @@ export const VersionPicker = ({ baseUrl, currentPath, label }: Props): JSX.Eleme
       onToggle={event => {
         if (event.currentTarget.open) {
           setLocationSuffix(window.location.search + window.location.hash);
+
+          if (candidate && candidate !== verifiedUrl) {
+            void fetch(candidate, { method: 'HEAD' })
+              .then(response => {
+                if (response.ok) {
+                  setVerifiedUrl(candidate);
+                }
+              })
+              .catch(() => undefined);
+          }
+
           load();
         }
       }}
@@ -63,9 +90,10 @@ export const VersionPicker = ({ baseUrl, currentPath, label }: Props): JSX.Eleme
         {editorial && <span>Open docs in a new tab</span>}
         <a {...destination} href={href(stableBase)}>
           Stable{registry?.stable ? ` · ${registry.stable}` : ' (latest release)'}
+          {needsIndex(stableBase) && ' · API index'}
         </a>
         <a {...destination} href={href(`${stableBase}next/`)}>
-          Next (development preview)
+          Next (development preview){needsIndex(`${stableBase}next/`) && ' · API index'}
         </a>
         {siteBuild.channel === 'next' && siteBuild.sourceSha && (
           <a href={`https://github.com/Exoridus/ExoJS/commit/${siteBuild.sourceSha}`}>Commit {siteBuild.sourceSha.slice(0, 12)}</a>
