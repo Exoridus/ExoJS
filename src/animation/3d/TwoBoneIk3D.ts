@@ -3,6 +3,8 @@ import { Quaternion, type QuaternionLike } from '#math/Quaternion';
 import { Vector3, type Vector3Like } from '#math/Vector3';
 import type { Node3D } from '#rendering/3d/Node3D';
 
+import { limbReach } from './limbReach';
+
 export interface LimbContact3D {
   /** Desired end joint and bend reference, both world points. */
   readonly target: Vector3Like;
@@ -102,8 +104,8 @@ export class TwoBoneIk3D {
       bend.normalize();
     }
 
-    const low = Math.hypot(first - second, 2 * Math.sqrt(first * second) * Math.cos(maxBend / 2));
-    const high = Math.hypot(first - second, 2 * Math.sqrt(first * second) * Math.cos(minBend / 2));
+    const low = limbReach(first, second, maxBend);
+    const high = limbReach(first, second, minBend);
     const reach = Math.max(low, Math.min(distance, high));
     const along = reach > 1e-12 ? (((first - second) * (first + second)) / reach + reach) * 0.5 : 0;
     elbow

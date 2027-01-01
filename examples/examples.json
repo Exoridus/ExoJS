@@ -666,6 +666,17 @@
       "level": "advanced"
     },
     {
+      "slug": "signal-step",
+      "path": "spatial/signal-step.js",
+      "language": "typescript",
+      "title": "Signal Step",
+      "description": "Tap the courier or press I to compare solved, raw FK and half influence. Tap right or F to put the beacon out of reach, left or P to switch the lift, top or T to inspect targets, bottom or R to reset. Space pauses. Right-drag to orbit.",
+      "backend": "core",
+      "tags": ["spatial", "animation", "3d", "interaction"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
       "slug": "sunbreak",
       "path": "spatial/sunbreak.js",
       "language": "typescript",
