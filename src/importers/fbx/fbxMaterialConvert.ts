@@ -153,11 +153,11 @@ const extractEmbeddedTexture = (
   fallbackPath: string,
   budget: FbxDecodeBudget,
   diagnostics: FbxDiagnostic[],
-): { readonly embeddedBytes?: Uint8Array | undefined; readonly mimeType?: string | undefined } => {
+): { readonly embeddedBytes?: Uint8Array | undefined; readonly mimeType?: string | undefined; readonly hasEmbeddedContent: boolean } => {
   const contentProp = videoObj === undefined ? undefined : findChild(videoObj.node, 'Content')?.properties[0];
 
   if (contentProp?.kind !== 'raw' || contentProp.value.byteLength === 0) {
-    return {};
+    return { hasEmbeddedContent: false };
   }
 
   if (contentProp.value.byteLength > FBX_LIMITS.maxImageBytes) {
@@ -175,7 +175,7 @@ const extractEmbeddedTexture = (
       }),
     );
 
-    return {};
+    return { hasEmbeddedContent: true };
   }
 
   budget.add(contentProp.value.byteLength, `Textures[${texIndex}]`);
@@ -183,6 +183,7 @@ const extractEmbeddedTexture = (
   return {
     embeddedBytes: contentProp.value,
     mimeType,
+    hasEmbeddedContent: true,
   };
 };
 
@@ -197,10 +198,10 @@ const convertOneTexture = (
   const videoObj = findTextureVideo(texObj.id, byId, childrenOf);
   const { relRaw, fileRaw } = readTexturePathPair(texObj, videoObj);
   const fallbackPath = relRaw !== '' ? relRaw : fileRaw;
-  const { embeddedBytes, mimeType } = extractEmbeddedTexture(videoObj, texIndex, fallbackPath, budget, diagnostics);
-  const relativePath = embeddedBytes === undefined ? sanitizeFbxRelativePath(relRaw) : undefined;
+  const { embeddedBytes, mimeType, hasEmbeddedContent } = extractEmbeddedTexture(videoObj, texIndex, fallbackPath, budget, diagnostics);
+  const relativePath = hasEmbeddedContent ? undefined : sanitizeFbxRelativePath(relRaw);
 
-  if (embeddedBytes === undefined && relativePath === undefined && fallbackPath !== '') {
+  if (!hasEmbeddedContent && relativePath === undefined && fallbackPath !== '') {
     diagnostics.push(
       Object.freeze({
         code: 'external-texture-skipped',
@@ -291,8 +292,8 @@ const buildTextureBinding = (
   const translation = readPropVec3(props, 'Translation', ZERO_VEC3);
   const scaling = readPropVec3(props, 'Scaling', ONE_VEC3);
   const rotation = readPropVec3(props, 'Rotation', ZERO_VEC3);
-  const rotationPivot = readPropVec3(props, 'RotationPivot', ZERO_VEC3);
-  const scalingPivot = readPropVec3(props, 'ScalingPivot', ZERO_VEC3);
+  const rotationPivot = readPropVec3(props, 'TextureRotationPivot', readPropVec3(props, 'RotationPivot', ZERO_VEC3));
+  const scalingPivot = readPropVec3(props, 'TextureScalingPivot', readPropVec3(props, 'ScalingPivot', ZERO_VEC3));
   const uvSet = readPropString(props, 'UVSet', '');
   const uvTransform = computeFbxUvTransform(translation, rotation, scaling, rotationPivot, scalingPivot);
 
@@ -477,7 +478,11 @@ export const convertFbxMaterials = (
     const matIndex = materials.length;
     materialIndexById.set(matObj.id, matIndex);
     const props = readProperties70(matObj.node);
-    const diffuseColor = readPropVec3(props, 'DiffuseColor', readPropVec3(props, 'Diffuse', [0.8, 0.8, 0.8]));
+    const diffuseColor = readPropVec3(
+      props,
+      'BaseColor',
+      readPropVec3(props, 'DiffuseColor', readPropVec3(props, 'Diffuse', [0.8, 0.8, 0.8])),
+    );
     const diffuseFactor = readPropNumber(props, 'DiffuseFactor', 1);
 
     let alpha = 1;

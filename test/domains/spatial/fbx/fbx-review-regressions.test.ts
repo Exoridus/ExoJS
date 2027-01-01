@@ -710,71 +710,70 @@ describe('First-party native 7.4 Maya-semantics animated skinned rig vs ufbx ora
     );
   };
 
-  test('matches raw/cooked animation and live ufbx oracle for Maya PreRotation + InheritType=2 skinned rig', async () => {
+  const evalMayaRigAt = async (
+    bytes: Uint8Array,
+    time: number,
+  ): Promise<{ readonly childWorld: number[]; readonly bounds: [number[], number[]] }> =>
+    withModel(bytes, model => {
+      const inst = model.instantiate();
+
+      try {
+        inst.playAnimation('MayaRigTake');
+        inst.animator!.seek(Math.min(time, model.animations[0]!.duration));
+        inst.animator!.evaluate();
+        const pose = inst.skeletons[0]!;
+        pose.update();
+        const child = inst.getNode('ChildJoint');
+        const prim = model.meshes[0]!.primitives[0]!;
+        const sw = prim.skinWeights!;
+        const verts = prim.geometry.vertices;
+        const skinMats = pose.worldSkinningMatrices;
+        const min = [Infinity, Infinity, Infinity];
+        const max = [-Infinity, -Infinity, -Infinity];
+
+        for (let v = 0; v < prim.geometry.vertexCount; v++) {
+          const px = verts[v * 18]!;
+          const py = verts[v * 18 + 1]!;
+          const pz = verts[v * 18 + 2]!;
+          let sx = 0;
+          let sy = 0;
+          let sz = 0;
+
+          for (let k = 0; k < sw.influences; k++) {
+            const w = sw.weights[v * sw.influences + k]!;
+
+            if (w === 0) {
+              continue;
+            }
+
+            const j = sw.joints[v * sw.influences + k]! * 16;
+            sx += w * (skinMats[j]! * px + skinMats[j + 4]! * py + skinMats[j + 8]! * pz + skinMats[j + 12]!);
+            sy += w * (skinMats[j + 1]! * px + skinMats[j + 5]! * py + skinMats[j + 9]! * pz + skinMats[j + 13]!);
+            sz += w * (skinMats[j + 2]! * px + skinMats[j + 6]! * py + skinMats[j + 10]! * pz + skinMats[j + 14]!);
+          }
+
+          min[0] = Math.min(min[0]!, sx);
+          min[1] = Math.min(min[1]!, sy);
+          min[2] = Math.min(min[2]!, sz);
+          max[0] = Math.max(max[0]!, sx);
+          max[1] = Math.max(max[1]!, sy);
+          max[2] = Math.max(max[2]!, sz);
+        }
+
+        return { childWorld: Array.from(child.getWorldMatrix().elements), bounds: [min, max] };
+      } finally {
+        inst.destroy();
+      }
+    });
+
+  test('matches raw and cooked animation for Maya PreRotation + InheritType=2 skinned rig', async () => {
     const raw = buildMayaAnimatedSkinnedRig();
     const cooked = await cookSpatialFbx(raw);
     expect(cooked.format).toBe('spatial-model');
 
-    const evalAt = async (
-      bytes: Uint8Array,
-      time: number,
-    ): Promise<{ readonly childWorld: number[]; readonly bounds: [number[], number[]] }> =>
-      withModel(bytes, model => {
-        const inst = model.instantiate();
-
-        try {
-          inst.playAnimation('MayaRigTake');
-          inst.animator!.seek(Math.min(time, model.animations[0]!.duration));
-          inst.animator!.evaluate();
-          const pose = inst.skeletons[0]!;
-          pose.update();
-          const child = inst.getNode('ChildJoint');
-          const prim = model.meshes[0]!.primitives[0]!;
-          const sw = prim.skinWeights!;
-          const verts = prim.geometry.vertices;
-          const skinMats = pose.worldSkinningMatrices;
-          const min = [Infinity, Infinity, Infinity];
-          const max = [-Infinity, -Infinity, -Infinity];
-
-          for (let v = 0; v < prim.geometry.vertexCount; v++) {
-            const px = verts[v * 18]!;
-            const py = verts[v * 18 + 1]!;
-            const pz = verts[v * 18 + 2]!;
-            let sx = 0;
-            let sy = 0;
-            let sz = 0;
-
-            for (let k = 0; k < sw.influences; k++) {
-              const w = sw.weights[v * sw.influences + k]!;
-
-              if (w === 0) {
-                continue;
-              }
-
-              const j = sw.joints[v * sw.influences + k]! * 16;
-              sx += w * (skinMats[j]! * px + skinMats[j + 4]! * py + skinMats[j + 8]! * pz + skinMats[j + 12]!);
-              sy += w * (skinMats[j + 1]! * px + skinMats[j + 5]! * py + skinMats[j + 9]! * pz + skinMats[j + 13]!);
-              sz += w * (skinMats[j + 2]! * px + skinMats[j + 6]! * py + skinMats[j + 10]! * pz + skinMats[j + 14]!);
-            }
-
-            min[0] = Math.min(min[0]!, sx);
-            min[1] = Math.min(min[1]!, sy);
-            min[2] = Math.min(min[2]!, sz);
-            max[0] = Math.max(max[0]!, sx);
-            max[1] = Math.max(max[1]!, sy);
-            max[2] = Math.max(max[2]!, sz);
-          }
-
-          return { childWorld: Array.from(child.getWorldMatrix().elements), bounds: [min, max] };
-        } finally {
-          inst.destroy();
-        }
-      });
-
-    // Verify raw and cooked spatial-model produce bit-identical poses and bounds across samples.
     for (const t of [0, 0.5, 1]) {
-      const rawEval = await evalAt(raw, t);
-      const cookedEval = await evalAt(cooked.bytes, t);
+      const rawEval = await evalMayaRigAt(raw, t);
+      const cookedEval = await evalMayaRigAt(cooked.bytes, t);
 
       for (let i = 0; i < 16; i++) {
         expect(cookedEval.childWorld[i]).toBeCloseTo(rawEval.childWorld[i]!, 6);
@@ -785,15 +784,20 @@ describe('First-party native 7.4 Maya-semantics animated skinned rig vs ufbx ora
         expect(cookedEval.bounds[1][axis]).toBeCloseTo(rawEval.bounds[1][axis]!, 6);
       }
     }
+  });
 
-    const oracleBin = resolve(process.cwd(), '.workspace/ufbx-oracle/oracle');
-    const requireOracle = process.env['EXO_REQUIRE_UFBX_ORACLE'] === '1';
+  const oracleBin = resolve(process.cwd(), '.workspace/ufbx-oracle/oracle');
+  const requireOracle = process.env['EXO_REQUIRE_UFBX_ORACLE'] === '1';
 
-    if (requireOracle && !existsSync(oracleBin)) {
-      throw new Error(`EXO_REQUIRE_UFBX_ORACLE=1 is set, but compiled oracle binary was not found at ${oracleBin}.`);
-    }
+  test.skipIf(!requireOracle && !existsSync(oracleBin))(
+    'matches live ufbx oracle for Maya PreRotation + InheritType=2 skinned rig (set EXO_REQUIRE_UFBX_ORACLE=1 to require)',
+    async () => {
+      if (!existsSync(oracleBin)) {
+        throw new Error(`EXO_REQUIRE_UFBX_ORACLE=1 is set, but compiled oracle binary was not found at ${oracleBin}.`);
+      }
 
-    if (existsSync(oracleBin)) {
+      const raw = buildMayaAnimatedSkinnedRig();
+      const cooked = await cookSpatialFbx(raw);
       const tmpPath = join(tmpdir(), `exojs-maya-rig-7400-${process.pid}.fbx`);
 
       try {
@@ -813,7 +817,7 @@ describe('First-party native 7.4 Maya-semantics animated skinned rig vs ufbx ora
         };
 
         for (const sample of oracle.anim_stacks[0]!.eval ?? []) {
-          const exo = await evalAt(cooked.bytes, sample.time);
+          const exo = await evalMayaRigAt(cooked.bytes, sample.time);
           const oracleChild = sample.nodes.find(n => n.name === 'ChildJoint')!;
 
           for (let i = 0; i < 16; i++) {
@@ -831,6 +835,516 @@ describe('First-party native 7.4 Maya-semantics animated skinned rig vs ufbx ora
       } finally {
         rmSync(tmpPath, { force: true });
       }
+    },
+  );
+});
+
+describe('Exact-head review regression coverage (N1-N16)', () => {
+  const worldXAt = async (bytes: Uint8Array, node: string, times: readonly number[]): Promise<number[]> =>
+    withModel(bytes, model => {
+      const inst = model.instantiate();
+
+      try {
+        inst.playAnimation(0);
+
+        return times.map(t => {
+          inst.animator!.seek(t);
+          inst.animator!.evaluate();
+
+          return inst.getNode(node).getWorldMatrix().elements[12]!;
+        });
+      } finally {
+        inst.destroy();
+      }
+    });
+
+  test('N1: evaluates Auto, Time-Independent, Clamp, and Clamp-Progressive tangents matching ufbx', async () => {
+    const cases: ReadonlyArray<readonly [flags: number, vals: readonly number[], expected: readonly number[]]> = [
+      // Clamp-Progressive (0x6108) ease [0, 0.1, 10, 10]
+      [0x6108, [0, 0.1, 10, 10], [0.0027, 0.0216, 0.1, 5.0875, 10]],
+      // Clamp-Progressive (0x6108) peak [0, 5, 2, 8]
+      [0x6108, [0, 5, 2, 8], [1.08, 3.24, 5, 3.5, 2.624]],
+      // Standard Auto (0x108) ease
+      [0x108, [0, 0.1, 10, 10], [-0.2787, -0.6456, 0.1, 5.05625, 10.6336]],
+      // Time-Independent Auto (0x2108) peak
+      [0x2108, [0, 5, 2, 8], [1.752, 3.576, 5, 3.4375, 2.624]],
+      // Flat Clamp (0x3108) ease
+      [0x3108, [0, 0.1, 10, 10], [-0.2787, -0.6456, 0.1, 5.675, 10]],
+    ];
+    const times = [0.3, 0.6, 1, 1.5, 2.2];
+
+    for (const [flags, vals, expected] of cases) {
+      const take = animation(
+        10,
+        'Lcl Translation',
+        vals.map((v, idx) => [idx, v] as const),
+        flags,
+        [0, 0, 0, 0],
+      );
+      const bytes = scene([object('Model', 10, 'M', 'Null'), ...take.objects], [connOO(10n, 0n), ...take.connections]);
+      const actual = await worldXAt(bytes, 'M', times);
+
+      for (let i = 0; i < expected.length; i++) {
+        expect(actual[i]).toBeCloseTo(expected[i]!, 3);
+      }
     }
+  });
+
+  test('N2: embedded unsupported image does not fall back to external RelativeFilename fetch', async () => {
+    const bytes = scene(
+      [
+        object('Model', 10, 'Card', 'Mesh'),
+        geometry(20, [0, 0, 0, 1, 0, 0, 1, 1, 0], [0, 1, -3]),
+        object('Material', 30, 'Mat', ''),
+        object('Texture', 40, 'T', '', [], [{ name: 'RelativeFilename', props: [{ kind: 'S', value: 'albedo.tga' }] }]),
+        object(
+          'Video',
+          50,
+          'V',
+          'Clip',
+          [],
+          [
+            { name: 'RelativeFilename', props: [{ kind: 'S', value: 'albedo.tga' }] },
+            { name: 'Content', props: [{ kind: 'R', value: new Uint8Array(64).fill(2) }] },
+          ],
+        ),
+      ],
+      [connOO(10n, 0n), connOO(20n, 10n), connOO(30n, 10n), connOP(40n, 30n, 'DiffuseColor'), connOO(50n, 40n)],
+    );
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', (input: string | URL | Request) => {
+      const url = String(input instanceof Request ? input.url : input);
+      urls.push(url);
+
+      return Promise.resolve(url.endsWith('.fbx') ? new Response(Uint8Array.from(bytes)) : new Response('not found', { status: 404 }));
+    });
+    const loader = new Loader();
+
+    try {
+      const model = await loader.load({ type: FbxAssetType, source: 'https://cdn.example/hero.fbx' });
+      expect(urls).toEqual(['https://cdn.example/hero.fbx']);
+      expect(model.diagnostics.some(d => d.code === 'unsupported-image-format')).toBe(true);
+    } finally {
+      loader.destroy();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('N3: inherits PropertyTemplate RotationActive=0 and resets RotationOrder to XYZ when RotationActive=0', async () => {
+    const withTemplate = buildFbxBinary([
+      ...fbxHeaderNodes({ timeMode: 6, unitScaleFactor: 100 }),
+      {
+        name: 'Definitions',
+        children: [
+          { name: 'Version', props: [{ kind: 'I', value: 100 }] },
+          {
+            name: 'ObjectType',
+            props: [{ kind: 'S', value: 'Model' }],
+            children: [
+              {
+                name: 'PropertyTemplate',
+                props: [{ kind: 'S', value: 'FbxNode' }],
+                children: [{ name: 'Properties70', children: [p70('RotationActive', 'bool', 0), p70('InheritType', 'enum', 0)] }],
+              },
+            ],
+          },
+        ],
+      },
+      { name: 'Objects', children: [object('Model', 10, 'M', 'Null', [p70('PreRotation', 'Vector3D', 0, 0, 90)])] },
+      { name: 'Connections', children: [connOO(10n, 0n)] },
+    ]);
+    await withModel(withTemplate, model => {
+      const inst = model.instantiate();
+      const e = inst.getNode('M').getWorldMatrix().elements;
+      expect(e[0]).toBeCloseTo(1, 5);
+      expect(e[5]).toBeCloseTo(1, 5);
+      inst.destroy();
+    });
+
+    const rotOrderIgnored = scene(
+      [
+        object('Model', 10, 'M', 'Null', [
+          p70('RotationActive', 'bool', 0),
+          p70('RotationOrder', 'enum', 5),
+          p70('Lcl Rotation', 'Lcl Rotation', 90, 45, 0),
+        ]),
+      ],
+      [connOO(10n, 0n)],
+    );
+    await withModel(rotOrderIgnored, model => {
+      const inst = model.instantiate();
+      const e = inst.getNode('M').getWorldMatrix().elements;
+      expect(e[0]).toBeCloseTo(Math.SQRT1_2, 4);
+      expect(e[1]).toBeCloseTo(0, 4);
+      expect(e[2]).toBeCloseTo(-Math.SQRT1_2, 4);
+      inst.destroy();
+    });
+  });
+
+  test('N4: diagnoses non-compensable shear when InheritType=2 rotates under static non-uniform parent scale', async () => {
+    const take = animation(
+      11,
+      'Lcl Rotation',
+      [
+        [0, 0],
+        [1, 90],
+      ],
+      0x4,
+      [0, 0, 0, 0],
+    );
+    const conns = take.connections.slice(0, 3).concat(connOP(903n, 902n, 'd|Z'));
+    const bytes = scene(
+      [
+        object('Model', 10, 'P', 'Null', [p70('Lcl Scaling', 'Lcl Scaling', 1, 3, 1)]),
+        object('Model', 11, 'C', 'Null', [p70('InheritType', 'enum', 2), p70('Lcl Translation', 'Lcl Translation', 0, 1, 0)]),
+        ...take.objects,
+      ],
+      [connOO(10n, 0n), connOO(11n, 10n), ...conns],
+    );
+    const normalized = await convert('n4-shear', bytes);
+    expect(normalized.diagnostics.some(d => d.code === 'transform-fallback')).toBe(true);
+  });
+
+  test('N5: reads TextureRotationPivot and TextureScalingPivot for UV transforms', async () => {
+    const bytes = scene(
+      [
+        object('Model', 10, 'Card', 'Mesh'),
+        object('Material', 30, 'Mat', ''),
+        object(
+          'Texture',
+          40,
+          'T',
+          '',
+          [p70('Scaling', 'Vector', 2, 2, 1), p70('TextureScalingPivot', 'Vector3D', 0.5, 0.5, 0)],
+          [{ name: 'RelativeFilename', props: [{ kind: 'S', value: 'a.png' }] }],
+        ),
+      ],
+      [connOO(10n, 0n), connOO(30n, 10n), connOP(40n, 30n, 'DiffuseColor')],
+    );
+    const normalized = await convert('n5-uv-pivots', bytes);
+    const tex = normalized.materials[0]!.baseColorTexture!;
+    expect(tex.offset[0]).toBeCloseTo(0.25, 5);
+    expect(tex.offset[1]).toBeCloseTo(0.25, 5);
+    expect(tex.scale[0]).toBeCloseTo(0.5, 5);
+    expect(tex.scale[1]).toBeCloseTo(0.5, 5);
+  });
+
+  test('N6: diagnoses real Pre-Extrapolation and Post-Extrapolation nodes in binary and ASCII', async () => {
+    const take = animation(
+      10,
+      'Lcl Translation',
+      [
+        [0, 0],
+        [1, 1],
+      ],
+      0x4,
+      [0, 0, 0, 0],
+    );
+    const mkExt = (name: string): BinNode => ({
+      name,
+      children: [
+        { name: 'Type', props: [{ kind: 'C', value: 1 }] },
+        { name: 'Repetition', props: [{ kind: 'I', value: -1 }] },
+      ],
+    });
+    const objs = take.objects.map(o =>
+      o.name === 'AnimationCurve' ? { ...o, children: [...o.children!, mkExt('Pre-Extrapolation'), mkExt('Post-Extrapolation')] } : o,
+    );
+    const raw = Buffer.from(scene([object('Model', 10, 'M', 'Null'), ...objs], [connOO(10n, 0n), ...take.connections]));
+    let at = 0;
+
+    while ((at = raw.indexOf('TypeC', at)) !== -1) {
+      raw[at + 5] = 0x52; // 'R' repeat
+      at += 5;
+    }
+
+    const binNorm = await convert('n6-extrap-bin', Uint8Array.from(raw));
+    expect(binNorm.diagnostics.some(d => d.code === 'unsupported-feature')).toBe(true);
+
+    const asciiBytes = new TextEncoder().encode(`; FBX 7.4.0 project file
+FBXHeaderExtension:  {
+	FBXVersion: 7400
+}
+Objects:  {
+	Model: 10, "Model::M", "Null" {
+	}
+	AnimationStack: 900, "AnimStack::Take", "" {
+	}
+	AnimationLayer: 901, "AnimLayer::Base", "" {
+	}
+	AnimationCurveNode: 902, "AnimCurveNode::T", "" {
+	}
+	AnimationCurve: 903, "AnimCurve::", "" {
+		KeyTime: *2 {
+			a: 0,${ktime(1)}
+		}
+		KeyValueFloat: *2 {
+			a: 0,2
+		}
+		Post-Extrapolation:  {
+			Type: R
+			Repetition: -1
+		}
+	}
+}
+Connections:  {
+	C: "OO",10,0
+	C: "OO",901,900
+	C: "OO",902,901
+	C: "OP",902,10, "Lcl Translation"
+	C: "OP",903,902, "d|X"
+}
+`);
+    const asciiNorm = await convert('n6-extrap-ascii', asciiBytes);
+    expect(asciiNorm.diagnostics.some(d => d.code === 'unsupported-feature')).toBe(true);
+  });
+
+  test('N7 & N8 & N16: preserves exact STEP timestamps, stepped InheritType=2 parent scale, and ConstantNext', async () => {
+    // N7: 24 fps non-zero LocalStart without ULP rounding loss
+    const keys = Array.from({ length: 20 }, (_, k) => [(2 + k * 3) / 24, k] as const);
+    const takeStep = animation(10, 'Lcl Translation', keys, 0x2, [0, 0, 0, 0]);
+    const objsStep = takeStep.objects.map(o =>
+      o.name === 'AnimationStack'
+        ? {
+            ...o,
+            children: [
+              {
+                name: 'Properties70',
+                children: [
+                  prop70BigInt('LocalStart', 'KTime', ktime(keys[0]![0])),
+                  prop70BigInt('LocalStop', 'KTime', ktime(keys.at(-1)![0])),
+                ],
+              },
+            ],
+          }
+        : o,
+    );
+    const stepNorm = await convert(
+      'n7-step',
+      scene([object('Model', 10, 'M', 'Null'), ...objsStep], [connOO(10n, 0n), ...takeStep.connections]),
+    );
+    const ch = stepNorm.animations[0]!.channels[0]!;
+    expect(ch.interpolation).toBe('STEP');
+
+    for (let k = 0; k < keys.length; k++) {
+      expect(ch.values[k * 3]).toBe(k);
+    }
+
+    // N8: stepped parent scale with InheritType=2 child keeps child world scale = 1 across step
+    const takeParent = animation(
+      10,
+      'Lcl Scaling',
+      [
+        [0, 1],
+        [0.5, 4],
+        [1, 4],
+      ],
+      0x2,
+      [0, 0, 0, 0],
+    );
+    const pConns = [...takeParent.connections, connOP(903n, 902n, 'd|Y'), connOP(903n, 902n, 'd|Z')];
+    const parentStepBytes = scene(
+      [object('Model', 10, 'P', 'Null'), object('Model', 11, 'C', 'Null', [p70('InheritType', 'enum', 2)]), ...takeParent.objects],
+      [connOO(10n, 0n), connOO(11n, 10n), ...pConns],
+    );
+    await withModel(parentStepBytes, model => {
+      const inst = model.instantiate();
+      inst.playAnimation(0);
+
+      for (const t of [0.4, 0.47, 0.49, 0.51]) {
+        inst.animator!.seek(t);
+        inst.animator!.evaluate();
+        expect(inst.getNode('C').getWorldMatrix().elements[0]).toBeCloseTo(1, 3);
+      }
+
+      inst.destroy();
+    });
+
+    // N16: ConstantNext holds the NEXT key value on [t_i, t_{i+1}]
+    const takeNext = animation(
+      10,
+      'Lcl Translation',
+      [
+        [0, 1],
+        [1, 2],
+        [2, 3],
+      ],
+      0x102,
+      [0, 0, 0, 0],
+    );
+    const nextBytes = scene([object('Model', 10, 'M', 'Null'), ...takeNext.objects], [connOO(10n, 0n), ...takeNext.connections]);
+    const nextVals = await worldXAt(nextBytes, 'M', [0.5, 1.5]);
+    expect(nextVals[0]).toBeCloseTo(2, 4);
+    expect(nextVals[1]).toBeCloseTo(3, 4);
+  });
+
+  test('N9 & N10: honors omitted LocalStart=0 and AnimationCurveNode d|X/d|Y/d|Z defaults', async () => {
+    const take = animation(
+      10,
+      'Lcl Translation',
+      [
+        [0.5, 1],
+        [1, 2],
+      ],
+      0x4,
+      [0, 0, 0, 0],
+    );
+    const objs = take.objects.map(o =>
+      o.name === 'AnimationStack'
+        ? { ...o, children: [{ name: 'Properties70', children: [prop70BigInt('LocalStop', 'KTime', ktime(1))] }] }
+        : o,
+    );
+    const norm = await convert('n9-localstart', scene([object('Model', 10, 'M', 'Null'), ...objs], [connOO(10n, 0n), ...take.connections]));
+    expect(norm.animations[0]!.duration).toBeCloseTo(1, 6);
+    expect(norm.animations[0]!.channels[0]!.values[0]).toBeCloseTo(1, 6);
+
+    const t2 = animation(
+      10,
+      'Lcl Translation',
+      [
+        [0, 0],
+        [1, 1],
+      ],
+      0x4,
+      [0, 0, 0, 0],
+    );
+    const o2 = t2.objects.map(o =>
+      o.name === 'AnimationCurveNode'
+        ? {
+            ...o,
+            children: [{ name: 'Properties70', children: [p70('d|X', 'Number', 0), p70('d|Y', 'Number', 7), p70('d|Z', 'Number', 0)] }],
+          }
+        : o,
+    );
+    const b2 = scene([object('Model', 10, 'M', 'Null'), ...o2], [connOO(10n, 0n), ...t2.connections]);
+    await withModel(b2, model => {
+      const inst = model.instantiate();
+      inst.playAnimation(0);
+      inst.animator!.seek(1);
+      inst.animator!.evaluate();
+      const e = inst.getNode('M').getWorldMatrix().elements;
+      expect(e[12]).toBeCloseTo(1, 4);
+      expect(e[13]).toBeCloseTo(7, 4);
+      inst.destroy();
+    });
+  });
+
+  test('N11: cooked decoder rejects all malformed payloads with FbxError and order-independent iterative depth check', async () => {
+    const take = animation(
+      10,
+      'Lcl Translation',
+      [
+        [0, 0],
+        [1, 1],
+      ],
+      0x4,
+      [0, 0, 0, 0],
+    );
+    const base = (
+      await cookSpatialFbx(
+        scene(
+          [object('Model', 10, 'Card', 'Mesh'), geometry(20, [0, 0, 0, 1, 0, 0, 1, 1, 0], [0, 1, -3]), ...take.objects],
+          [connOO(10n, 0n), connOO(20n, 10n), ...take.connections],
+        ),
+      )
+    ).bytes;
+
+    const rewrite = (edit: (h: Record<string, unknown>) => void): Uint8Array => {
+      const len = new DataView(base.buffer, base.byteOffset).getUint32(12, true);
+      const h = JSON.parse(new TextDecoder().decode(base.subarray(16, 16 + len))) as Record<string, unknown>;
+      edit(h);
+      const json = new TextEncoder().encode(JSON.stringify(h));
+      const al = (v: number): number => Math.ceil(v / 8) * 8;
+      const payload = base.subarray(al(16 + len));
+      const out = new Uint8Array(al(16 + json.byteLength) + payload.byteLength);
+      out.set(base.subarray(0, 12));
+      new DataView(out.buffer).setUint32(12, json.byteLength, true);
+      out.set(json, 16);
+      out.set(payload, al(16 + json.byteLength));
+
+      return out;
+    };
+
+    const mutations: Array<(h: Record<string, unknown>) => void> = [
+      h => {
+        h['meshes'] = [null];
+      },
+      h => {
+        h['materials'] = [null];
+      },
+      h => {
+        h['textures'] = [null];
+      },
+      h => {
+        h['animations'] = [null];
+      },
+      h => {
+        delete (h['meshes'] as Array<{ primitives: Array<Record<string, unknown>> }>)[0]!.primitives[0]!['vertices'];
+      },
+      h => {
+        (h['animations'] as Array<{ channels: Array<{ times: { byteLength: number } }> }>)[0]!.channels[0]!.times.byteLength = 12;
+      },
+      h => {
+        (h['nodes'] as Array<Record<string, unknown>>)[0]!['meshIndex'] = 99;
+      },
+      h => {
+        delete (h['nodes'] as Array<Record<string, unknown>>)[0]!['translation'];
+      },
+      h => {
+        // Child-first 2000-node chain must fail with FbxError('limit')
+        const n = 2000;
+        const tmpl = (h['nodes'] as Array<Record<string, unknown>>)[0]!;
+        h['nodes'] = Array.from({ length: n }, (_, k) => ({
+          ...tmpl,
+          meshIndex: undefined,
+          name: `n${k}`,
+          parentIndex: -1,
+          children: k > 0 ? [k - 1] : [],
+        }));
+        h['rootNodes'] = [n - 1];
+      },
+    ];
+
+    for (const mutate of mutations) {
+      expect(() => decodeCookedSpatialModel(rewrite(mutate))).toThrow(FbxError);
+    }
+  });
+
+  test('N12, N13 & N14: budgets empty strings/arrays, decodes per-line padded ASCII base64, and checks deep chains iteratively', async () => {
+    // N12: empty strings & empty arrays charged to decode budget
+    for (const kind of ['S', 'f'] as const) {
+      const node: BinNode = {
+        name: 'N',
+        props: Array.from({ length: 1000 }, () => (kind === 'S' ? { kind: 'S' as const, value: '' } : { kind: 'f' as const, value: [] })),
+      };
+      const bytes = buildFbxBinary([...fbxHeaderNodes(), node]);
+      expect(() => parseFbxStructure(bytes, { maxDecodedBytes: 10_000 })).toThrow(FbxError);
+    }
+
+    // N13: per-line padded ASCII base64 chunks ("iQ==" + "UE4=")
+    const ascii = new TextEncoder().encode(`; FBX 7.4.0 project file
+FBXHeaderExtension:  {
+	FBXVersion: 7400
+}
+Objects:  {
+	Video: 50, "Video::V", "Clip" {
+		Content: ,
+			"iQ=="
+			"UE4="
+	}
+}
+`);
+    const doc = await parseFbxDocument(ascii);
+    const video = doc.nodes.find(n => n.name === 'Objects')!.children[0]!;
+    const content = video.children.find(c => c.name === 'Content')!.properties[0]!;
+    expect(content.kind).toBe('raw');
+    expect(content.kind === 'raw' ? Array.from(content.value) : []).toEqual([0x89, 0x50, 0x4e]);
+
+    // N14: 8000-node chain throws FbxError (not RangeError stack overflow)
+    const count = 8000;
+    const nodes = Array.from({ length: count }, (_, k) => object('Model', 1000 + k, `N${k}`, 'Null')).reverse();
+    const links = Array.from({ length: count }, (_, k) => connOO(BigInt(1000 + k), k === 0 ? 0n : BigInt(999 + k)));
+    const parsed = await parseFbxDocument(scene(nodes, links));
+    expect(() => convertFbxDocument(parsed)).toThrow(FbxError);
   });
 });

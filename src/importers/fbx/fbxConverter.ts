@@ -4,13 +4,16 @@ import { convertFbxAnimations } from './fbxAnimConvert';
 import {
   type FbxDocument,
   type FbxNode,
+  type FbxProperty70,
   findChild,
   findRootNode,
   propertyAsBigInt,
   propertyAsString,
   readProperties70,
+  readProperties70WithTemplate,
   readPropNumber,
   readPropVec3,
+  readTemplateProperties,
   splitFbxObjectName,
 } from './fbxAst';
 import { checkAbort, failFbx, FBX_LIMITS, FbxDecodeBudget, type FbxDiagnostic, requireFbxValue } from './fbxLimits';
@@ -184,8 +187,9 @@ const readGlobalSettings = (document: FbxDocument): GlobalSettingsData => {
 
 const readModelTransformParams = (
   node: FbxNode,
+  modelTemplateProps?: ReadonlyMap<string, FbxProperty70>,
 ): { readonly trs: FbxTransformParams; readonly geom: FbxGeometricParams; readonly inheritType: number } => {
-  const props = readProperties70(node);
+  const props = readProperties70WithTemplate(node, modelTemplateProps);
   const rotationActive = readPropNumber(props, 'RotationActive', 1) !== 0;
   const rotationLimitOnly = readPropNumber(props, 'RotationSpaceForLimitOnly', 0) !== 0;
   const useRotationSpace = rotationActive && !rotationLimitOnly;
@@ -195,7 +199,7 @@ const readModelTransformParams = (
       lclTranslation: readPropVec3(props, 'Lcl Translation', ZERO_VEC3),
       lclRotation: readPropVec3(props, 'Lcl Rotation', ZERO_VEC3),
       lclScaling: readPropVec3(props, 'Lcl Scaling', ONE_VEC3),
-      rotationOrder: Math.trunc(readPropNumber(props, 'RotationOrder', 0)),
+      rotationOrder: useRotationSpace ? Math.trunc(readPropNumber(props, 'RotationOrder', 0)) : 0,
       rotationOffset: readPropVec3(props, 'RotationOffset', ZERO_VEC3),
       rotationPivot: readPropVec3(props, 'RotationPivot', ZERO_VEC3),
       preRotation: useRotationSpace ? readPropVec3(props, 'PreRotation', ZERO_VEC3) : ZERO_VEC3,
@@ -208,7 +212,7 @@ const readModelTransformParams = (
       rotation: readPropVec3(props, 'GeometricRotation', ZERO_VEC3),
       scaling: readPropVec3(props, 'GeometricScaling', ONE_VEC3),
     },
-    inheritType: Math.trunc(readPropNumber(props, 'InheritType', 1)),
+    inheritType: Math.trunc(readPropNumber(props, 'InheritType', 0)),
   };
 };
 
@@ -281,11 +285,69 @@ interface BuiltModelHierarchy {
   readonly geomTrsByModelId: Map<bigint, ReturnType<typeof evaluateFbxGeometricTrs>>;
 }
 
+const validateModelHierarchyDepth = (
+  modelObjects: readonly FbxGraphObject[],
+  modelParentId: ReadonlyMap<bigint, bigint>,
+  byId: ReadonlyMap<bigint, FbxGraphObject>,
+): void => {
+  const depthMemo = new Map<bigint, number>();
+
+  for (const modelObj of modelObjects) {
+    if (depthMemo.has(modelObj.id)) {
+      continue;
+    }
+
+    const chain: bigint[] = [];
+    const inChain = new Set<bigint>();
+    let cur = modelObj.id;
+    let baseDepth = -1;
+
+    while (cur !== 0n && byId.has(cur)) {
+      const known = depthMemo.get(cur);
+
+      if (known !== undefined) {
+        baseDepth = known;
+        break;
+      }
+
+      if (inChain.has(cur)) {
+        failFbx('Objects.Model', 'FBX Model hierarchy contains a cycle.');
+      }
+
+      inChain.add(cur);
+      chain.push(cur);
+      const parent = modelParentId.get(cur);
+
+      if (parent === undefined || parent === 0n || !byId.has(parent)) {
+        baseDepth = -1;
+        break;
+      }
+
+      cur = parent;
+    }
+
+    for (let i = chain.length - 1; i >= 0; i--) {
+      baseDepth += 1;
+
+      if (baseDepth > FBX_LIMITS.maxHierarchyDepth) {
+        failFbx('Objects.Model', `node hierarchy depth exceeds limit (${FBX_LIMITS.maxHierarchyDepth}).`, 'limit');
+      }
+
+      const id = chain[i];
+
+      if (id !== undefined) {
+        depthMemo.set(id, baseDepth);
+      }
+    }
+  }
+};
+
 const buildModelHierarchy = (
   modelObjects: readonly FbxGraphObject[],
   byId: ReadonlyMap<bigint, FbxGraphObject>,
   connections: readonly FbxGraphConnection[],
   rootConv: ReturnType<typeof computeAxisUnitRootTransform>,
+  modelTemplateProps: ReadonlyMap<string, FbxProperty70>,
   diagnostics: FbxDiagnostic[],
 ): BuiltModelHierarchy => {
   if (modelObjects.length > FBX_LIMITS.maxSceneNodes) {
@@ -310,37 +372,7 @@ const buildModelHierarchy = (
     }
   }
 
-  const visitState = new Map<bigint, 1 | 2>();
-  const depthMemo = new Map<bigint, number>();
-
-  const computeDepth = (id: bigint): number => {
-    const state = visitState.get(id);
-
-    if (state === 1) {
-      return failFbx('Objects.Model', 'FBX Model hierarchy contains a cycle.');
-    }
-
-    if (state === 2) {
-      return depthMemo.get(id) ?? 0;
-    }
-
-    visitState.set(id, 1);
-    const parent = modelParentId.get(id);
-    const depth = parent !== undefined && parent !== 0n && byId.has(parent) ? computeDepth(parent) + 1 : 0;
-
-    if (depth > FBX_LIMITS.maxHierarchyDepth) {
-      return failFbx('Objects.Model', `node hierarchy depth exceeds limit (${FBX_LIMITS.maxHierarchyDepth}).`, 'limit');
-    }
-
-    visitState.set(id, 2);
-    depthMemo.set(id, depth);
-
-    return depth;
-  };
-
-  for (const modelObj of modelObjects) {
-    computeDepth(modelObj.id);
-  }
+  validateModelHierarchyDepth(modelObjects, modelParentId, byId);
 
   const mutableNodes: MutableNode[] = [];
   const rootNodes: number[] = [];
@@ -386,7 +418,7 @@ const buildModelHierarchy = (
       );
     }
 
-    const { trs, geom, inheritType } = readModelTransformParams(modelObj.node);
+    const { trs, geom, inheritType } = readModelTransformParams(modelObj.node, modelTemplateProps);
     inheritTypeByModelId.set(modelObj.id, inheritType);
     transformParamsByModelId.set(modelObj.id, trs);
     const evaluated = evaluateFbxLocalTrs(trs, `Models.${modelObj.name}`);
@@ -398,6 +430,7 @@ const buildModelHierarchy = (
       evaluated.scale,
       modelParentId,
       byId,
+      modelTemplateProps,
       diagnostics,
     );
 
@@ -448,6 +481,7 @@ const resolveStaticInheritScale = (
   childScale: Vec3,
   modelParentId: ReadonlyMap<bigint, bigint>,
   byId: ReadonlyMap<bigint, FbxGraphObject>,
+  modelTemplateProps: ReadonlyMap<string, FbxProperty70>,
   diagnostics: FbxDiagnostic[],
 ): Vec3 => {
   if (inheritType === 1) {
@@ -456,7 +490,7 @@ const resolveStaticInheritScale = (
 
   const parentId = modelParentId.get(modelObj.id);
   const parentObj = parentId !== undefined && parentId !== 0n ? byId.get(parentId) : undefined;
-  const parentScale = parentObj === undefined ? ONE_VEC3 : readModelTransformParams(parentObj.node).trs.lclScaling;
+  const parentScale = parentObj === undefined ? ONE_VEC3 : readModelTransformParams(parentObj.node, modelTemplateProps).trs.lclScaling;
 
   if (inheritType === 2 && !isUnitScale(parentScale)) {
     if (isNonZeroScale(parentScale) && (isUniformScale(parentScale) || isIdentityQuat(childRotation))) {
@@ -563,9 +597,11 @@ export const convertFbxDocument = (document: FbxDocument, options: FbxConvertOpt
 
   const { textures, textureIndexById } = convertFbxTextures(list, byId, childrenOf, budget, diagnostics);
   const { materials, materialIndexById } = convertFbxMaterials(list, byId, childrenOf, textureIndexById, isBlender, diagnostics);
+  const modelTemplateProps = readTemplateProperties(document, 'Model');
+  const animStackTemplateProps = readTemplateProperties(document, 'AnimationStack');
   const modelObjects = list.filter(obj => obj.kind === 'Model');
   const { mutableNodes, rootNodes, modelParentId, nodeIndexByModelId, inheritTypeByModelId, transformParamsByModelId, geomTrsByModelId } =
-    buildModelHierarchy(modelObjects, byId, connections, rootConv, diagnostics);
+    buildModelHierarchy(modelObjects, byId, connections, rootConv, modelTemplateProps, diagnostics);
 
   const fbxWorldCache = new Map<bigint, Matrix4>();
 
@@ -617,6 +653,7 @@ export const convertFbxDocument = (document: FbxDocument, options: FbxConvertOpt
     budget,
     diagnostics,
     options.signal,
+    animStackTemplateProps,
   );
 
   const nodes: FbxNormalizedNode[] = mutableNodes.map(n => ({

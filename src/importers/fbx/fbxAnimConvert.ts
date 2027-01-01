@@ -1,5 +1,7 @@
 import {
+  type FbxProperty70,
   findChild,
+  propertyAsCharByte,
   propertyAsNumber,
   readNodeBigInt64Array,
   readNodeInt32Array,
@@ -7,6 +9,7 @@ import {
   readNodeNumberArray,
   readPropBigInt,
   readProperties70,
+  readProperties70WithTemplate,
   readPropNumber,
 } from './fbxAst';
 import { checkAbort, failFbx, FBX_LIMITS, type FbxDecodeBudget, type FbxDiagnostic, requireFbxValue } from './fbxLimits';
@@ -14,6 +17,7 @@ import {
   buildFbxCurveData,
   evaluateFbxCurve,
   evaluateFbxLocalTrs,
+  FBX_CURVE_CONSTANT_NEXT,
   FBX_CURVE_INTERP_CONSTANT,
   type FbxCurveData,
   type FbxTransformParams,
@@ -25,24 +29,47 @@ import {
 import type { FbxNormalizedAnimation, FbxNormalizedAnimationChannel } from './fbxNormalized';
 import type { FbxGraphConnection, FbxGraphObject } from './fbxSkinConvert';
 
+type OptionalDefaults = [number | undefined, number | undefined, number | undefined];
+
 interface AnimatedNodeChannels {
   readonly translation: [FbxCurveData | undefined, FbxCurveData | undefined, FbxCurveData | undefined];
   readonly rotation: [FbxCurveData | undefined, FbxCurveData | undefined, FbxCurveData | undefined];
   readonly scaling: [FbxCurveData | undefined, FbxCurveData | undefined, FbxCurveData | undefined];
+  readonly translationDefaults: OptionalDefaults;
+  readonly rotationDefaults: OptionalDefaults;
+  readonly scalingDefaults: OptionalDefaults;
 }
 
 const isIdentityQuat = (q: Quat4): boolean => Math.abs(q[0]) < 1e-5 && Math.abs(q[1]) < 1e-5 && Math.abs(q[2]) < 1e-5;
 const isUniformScale = (s: Vec3): boolean => Math.abs(s[0] - s[1]) < 1e-5 && Math.abs(s[0] - s[2]) < 1e-5;
 const isUnitScale = (s: Vec3): boolean => Math.abs(s[0] - 1) < 1e-6 && Math.abs(s[1] - 1) < 1e-6 && Math.abs(s[2] - 1) < 1e-6;
 
-const readExtrapolation = (node: FbxGraphObject['node'], key: 'PreExtrapolation' | 'PostExtrapolation'): number => {
-  const direct = propertyAsNumber(findChild(node, key)?.properties[0]);
+const isNonConstantExtrapolation = (
+  node: FbxGraphObject['node'],
+  nestedKey: 'Pre-Extrapolation' | 'Post-Extrapolation',
+  propKey: 'PreExtrapolation' | 'PostExtrapolation',
+): string | undefined => {
+  const nested = findChild(node, nestedKey);
 
-  if (direct !== undefined) {
-    return Math.trunc(direct);
+  if (nested !== undefined) {
+    const typeProp = findChild(nested, 'Type')?.properties[0];
+    const code = propertyAsCharByte(typeProp);
+
+    // FBX uses 'C' (0x43) or 0/1 for Constant; 'R' (Repeat), 'M' (Mirror), 'K' (KeepSlope), 'E' (Reset), etc. are non-constant.
+    if (code !== undefined && code !== 0 && code !== 1 && code !== 0x43) {
+      return code >= 0x20 && code <= 0x7e ? String.fromCharCode(code) : String(code);
+    }
   }
 
-  return Math.trunc(readPropNumber(readProperties70(node), key, 0));
+  const direct = propertyAsNumber(findChild(node, propKey)?.properties[0]);
+
+  if (direct !== undefined && Math.trunc(direct) !== 0) {
+    return String(Math.trunc(direct));
+  }
+
+  const p70Val = Math.trunc(readPropNumber(readProperties70(node), propKey, 0));
+
+  return p70Val !== 0 ? String(p70Val) : undefined;
 };
 
 const parseAllCurves = (list: readonly FbxGraphObject[], isAscii: boolean, diagnostics: FbxDiagnostic[]): Map<bigint, FbxCurveData> => {
@@ -93,16 +120,16 @@ const parseAllCurves = (list: readonly FbxGraphObject[], isAscii: boolean, diagn
       );
     }
 
-    const preExt = readExtrapolation(obj.node, 'PreExtrapolation');
-    const postExt = readExtrapolation(obj.node, 'PostExtrapolation');
+    const preExt = isNonConstantExtrapolation(obj.node, 'Pre-Extrapolation', 'PreExtrapolation');
+    const postExt = isNonConstantExtrapolation(obj.node, 'Post-Extrapolation', 'PostExtrapolation');
 
-    if ((preExt !== 0 || postExt !== 0) && !warnedExtrapolation) {
+    if ((preExt !== undefined || postExt !== undefined) && !warnedExtrapolation) {
       warnedExtrapolation = true;
       diagnostics.push(
         Object.freeze({
           code: 'unsupported-feature',
           path: `AnimationCurve.${obj.id}`,
-          message: `AnimationCurve uses Pre/PostExtrapolation (${preExt}/${postExt}); native sampling clamps outside key range.`,
+          message: `AnimationCurve uses Pre/Post-Extrapolation (${preExt ?? 'C'}/${postExt ?? 'C'}); native sampling clamps outside key range.`,
         }),
       );
     }
@@ -154,20 +181,32 @@ const readCurveNodeAxes = (
   return { axes, minTime, maxTime, any: axes[0] !== undefined || axes[1] !== undefined || axes[2] !== undefined };
 };
 
-const selectAnimatedProperty = (entry: AnimatedNodeChannels, property: string): CurveTriplet | undefined => {
+const selectAnimatedProperty = (
+  entry: AnimatedNodeChannels,
+  property: string,
+): { readonly curves: CurveTriplet; readonly defaults: OptionalDefaults } | undefined => {
   if (property === 'Lcl Translation') {
-    return entry.translation;
+    return { curves: entry.translation, defaults: entry.translationDefaults };
   }
 
   if (property === 'Lcl Rotation') {
-    return entry.rotation;
+    return { curves: entry.rotation, defaults: entry.rotationDefaults };
   }
 
   if (property === 'Lcl Scaling') {
-    return entry.scaling;
+    return { curves: entry.scaling, defaults: entry.scalingDefaults };
   }
 
   return undefined;
+};
+
+const readCurveNodeDefaults = (node: FbxGraphObject['node']): OptionalDefaults => {
+  const props = readProperties70(node);
+  const dx = props.has('d|X') ? readPropNumber(props, 'd|X', Number.NaN) : Number.NaN;
+  const dy = props.has('d|Y') ? readPropNumber(props, 'd|Y', Number.NaN) : Number.NaN;
+  const dz = props.has('d|Z') ? readPropNumber(props, 'd|Z', Number.NaN) : Number.NaN;
+
+  return [Number.isFinite(dx) ? dx : undefined, Number.isFinite(dy) ? dy : undefined, Number.isFinite(dz) ? dz : undefined];
 };
 
 const collectLayerCurves = (
@@ -205,6 +244,7 @@ const collectLayerCurves = (
       continue;
     }
 
+    const nodeDefaults = readCurveNodeDefaults(curveNode.node);
     minTime = Math.min(minTime, read.minTime);
     maxTime = Math.max(maxTime, read.maxTime);
 
@@ -216,6 +256,9 @@ const collectLayerCurves = (
           translation: [undefined, undefined, undefined],
           rotation: [undefined, undefined, undefined],
           scaling: [undefined, undefined, undefined],
+          translationDefaults: [undefined, undefined, undefined],
+          rotationDefaults: [undefined, undefined, undefined],
+          scalingDefaults: [undefined, undefined, undefined],
         };
         animatedByModelId.set(targetConn.parentId, entry);
       }
@@ -223,9 +266,12 @@ const collectLayerCurves = (
       const target = selectAnimatedProperty(entry, targetConn.property);
 
       if (target !== undefined) {
-        target[0] ??= read.axes[0];
-        target[1] ??= read.axes[1];
-        target[2] ??= read.axes[2];
+        target.curves[0] ??= read.axes[0];
+        target.curves[1] ??= read.axes[1];
+        target.curves[2] ??= read.axes[2];
+        target.defaults[0] ??= nodeDefaults[0];
+        target.defaults[1] ??= nodeDefaults[1];
+        target.defaults[2] ??= nodeDefaults[2];
       }
     }
   }
@@ -237,10 +283,11 @@ const sampleVec3Curves = (
   curves: readonly [FbxCurveData | undefined, FbxCurveData | undefined, FbxCurveData | undefined],
   fallback: Vec3,
   absTime: number,
+  curveDefaults?: readonly [number | undefined, number | undefined, number | undefined],
 ): Vec3 => [
-  curves[0] === undefined ? fallback[0] : evaluateFbxCurve(curves[0], absTime),
-  curves[1] === undefined ? fallback[1] : evaluateFbxCurve(curves[1], absTime),
-  curves[2] === undefined ? fallback[2] : evaluateFbxCurve(curves[2], absTime),
+  curves[0] === undefined ? (curveDefaults?.[0] ?? fallback[0]) : evaluateFbxCurve(curves[0], absTime),
+  curves[1] === undefined ? (curveDefaults?.[1] ?? fallback[1]) : evaluateFbxCurve(curves[1], absTime),
+  curves[2] === undefined ? (curveDefaults?.[2] ?? fallback[2]) : evaluateFbxCurve(curves[2], absTime),
 ];
 
 const hasAnyCurve = (curves: readonly [FbxCurveData | undefined, FbxCurveData | undefined, FbxCurveData | undefined]): boolean =>
@@ -268,7 +315,8 @@ const isPureStepCurves = (curves: readonly [FbxCurveData | undefined, FbxCurveDa
 
     any = true;
 
-    if (!curve.hasConstantKeys || curve.hasNonConstantKeys) {
+    // Native STEP is left-continuous (ConstantStandard); ConstantNext requires sampled boundary points.
+    if (!curve.hasConstantKeys || curve.hasNonConstantKeys || curve.hasConstantNext) {
       return false;
     }
   }
@@ -276,12 +324,38 @@ const isPureStepCurves = (curves: readonly [FbxCurveData | undefined, FbxCurveDa
   return any;
 };
 
+interface SampleTimeline {
+  readonly relTimes: Float64Array;
+  readonly absTimes: Float64Array;
+}
+
+const dedupTimelinePoints = (points: Array<{ readonly rel: number; readonly abs: number }>): SampleTimeline => {
+  points.sort((a, b) => a.rel - b.rel);
+  const rels: number[] = [];
+  const abss: number[] = [];
+
+  for (const pt of points) {
+    if (rels.length === 0 || pt.rel - (rels[rels.length - 1] ?? -1) > 1e-9) {
+      rels.push(pt.rel);
+      abss.push(pt.abs);
+    } else {
+      // Prefer exact key timestamps when colliding with a uniform grid point.
+      abss[abss.length - 1] = pt.abs;
+    }
+  }
+
+  return { relTimes: Float64Array.from(rels), absTimes: Float64Array.from(abss) };
+};
+
 const collectStepTimes = (
   curves: readonly [FbxCurveData | undefined, FbxCurveData | undefined, FbxCurveData | undefined],
   startTime: number,
   duration: number,
-): Float64Array => {
-  const timeSet = new Set<number>([0, duration]);
+): SampleTimeline => {
+  const points: Array<{ readonly rel: number; readonly abs: number }> = [
+    { rel: 0, abs: startTime },
+    ...(duration > 0 ? [{ rel: duration, abs: startTime + duration }] : []),
+  ];
 
   for (const curve of curves) {
     if (curve === undefined) {
@@ -289,59 +363,97 @@ const collectStepTimes = (
     }
 
     for (let i = 0; i < curve.times.length; i++) {
-      const rel = (curve.times[i] ?? 0) - startTime;
+      const abs = curve.times[i] ?? 0;
+      const rel = abs - startTime;
 
       if (rel > 1e-9 && rel < duration - 1e-9) {
-        timeSet.add(rel);
+        points.push({ rel, abs });
       }
     }
   }
 
-  return Float64Array.from([...timeSet].sort((a, b) => a - b));
+  return dedupTimelinePoints(points);
 };
 
-const buildNodeTimeline = (baseTimes: Float64Array, anim: AnimatedNodeChannels, startTime: number, duration: number): Float64Array => {
-  const extra: number[] = [];
-  const allCurves = [...anim.translation, ...anim.rotation, ...anim.scaling];
+const appendCurveStepBoundaries = (
+  curve: FbxCurveData | undefined,
+  startTime: number,
+  duration: number,
+  extra: Array<{ readonly rel: number; readonly abs: number }>,
+): void => {
+  if (curve?.hasConstantKeys !== true) {
+    return;
+  }
 
-  for (const curve of allCurves) {
-    if (curve?.hasConstantKeys !== true) {
+  for (let i = 0; i < curve.times.length - 1; i++) {
+    const flag = curve.flags[i] ?? 0;
+
+    if ((flag & FBX_CURVE_INTERP_CONSTANT) === 0) {
       continue;
     }
 
-    for (let i = 0; i < curve.times.length - 1; i++) {
-      if (((curve.flags[i] ?? 0) & FBX_CURVE_INTERP_CONSTANT) === 0) {
-        continue;
-      }
+    if ((flag & FBX_CURVE_CONSTANT_NEXT) !== 0) {
+      const absCur = curve.times[i] ?? 0;
+      const relCur = absCur - startTime;
 
-      const relNext = (curve.times[i + 1] ?? 0) - startTime;
+      if (relCur >= -1e-9 && relCur < duration - 2e-6) {
+        if (relCur > 1e-9) {
+          extra.push({ rel: relCur, abs: absCur });
+        }
+
+        extra.push({ rel: Math.max(0, relCur) + 1e-6, abs: Math.max(startTime, absCur) + 1e-6 });
+      }
+    } else {
+      const absNext = curve.times[i + 1] ?? 0;
+      const relNext = absNext - startTime;
 
       if (relNext > 2e-6 && relNext < duration - 1e-9) {
-        extra.push(relNext - 1e-6, relNext);
+        extra.push({ rel: relNext - 1e-6, abs: absNext - 1e-6 }, { rel: relNext, abs: absNext });
       }
     }
+  }
+};
+
+const buildNodeTimeline = (
+  baseTimes: Float64Array,
+  anim: AnimatedNodeChannels,
+  parentScaleCurves: CurveTriplet | undefined,
+  startTime: number,
+  duration: number,
+): SampleTimeline => {
+  const extra: Array<{ readonly rel: number; readonly abs: number }> = [];
+
+  for (const curve of [...anim.translation, ...anim.rotation, ...anim.scaling, ...(parentScaleCurves ?? [])]) {
+    appendCurveStepBoundaries(curve, startTime, duration, extra);
   }
 
   if (extra.length === 0) {
-    return baseTimes;
-  }
+    const absTimes = new Float64Array(baseTimes.length);
 
-  const merged = [...baseTimes, ...extra].sort((a, b) => a - b);
-  const dedup: number[] = [];
-
-  for (const t of merged) {
-    if (dedup.length === 0 || t - (dedup[dedup.length - 1] ?? -1) > 1e-9) {
-      dedup.push(t);
+    for (let i = 0; i < baseTimes.length; i++) {
+      absTimes[i] = startTime + (baseTimes[i] ?? 0);
     }
+
+    return { relTimes: baseTimes, absTimes };
   }
 
-  return Float64Array.from(dedup);
+  const points: Array<{ readonly rel: number; readonly abs: number }> = [];
+
+  for (let i = 0; i < baseTimes.length; i++) {
+    const rel = baseTimes[i] ?? 0;
+    points.push({ rel, abs: startTime + rel });
+  }
+
+  points.push(...extra);
+
+  return dedupTimelinePoints(points);
 };
 
 interface ParentScaleContext {
   readonly inheritType: number;
   readonly parentStaticScale: Vec3;
   readonly parentScaleCurves: CurveTriplet | undefined;
+  readonly parentScaleDefaults: OptionalDefaults | undefined;
   readonly modelName: string;
 }
 
@@ -404,19 +516,19 @@ const emitPureStepTranslation = (
   budget: FbxDecodeBudget,
   channelCounter: { count: number },
 ): void => {
-  const stepTimes = collectStepTimes(anim.translation, startTime, duration);
-  const stepValues = new Float64Array(stepTimes.length * 3);
+  const { relTimes, absTimes } = collectStepTimes(anim.translation, startTime, duration);
+  const stepValues = new Float64Array(relTimes.length * 3);
 
-  for (let s = 0; s < stepTimes.length; s++) {
-    const absTime = startTime + (stepTimes[s] ?? 0);
+  for (let s = 0; s < relTimes.length; s++) {
+    const absTime = absTimes[s] ?? startTime;
     const trs = evaluateFbxLocalTrs(
-      { ...base, lclTranslation: sampleVec3Curves(anim.translation, base.lclTranslation, absTime) },
+      { ...base, lclTranslation: sampleVec3Curves(anim.translation, base.lclTranslation, absTime, anim.translationDefaults) },
       `AnimationStack.${stackName}`,
     );
     stepValues.set(trs.translation, s * 3);
   }
 
-  pushAnimChannel(out, nodeIndex, 'translation', 'STEP', stepTimes, stepValues, 3, stackName, budget, channelCounter);
+  pushAnimChannel(out, nodeIndex, 'translation', 'STEP', relTimes, stepValues, 3, stackName, budget, channelCounter);
 };
 
 const emitPureStepScale = (
@@ -430,15 +542,15 @@ const emitPureStepScale = (
   budget: FbxDecodeBudget,
   channelCounter: { count: number },
 ): void => {
-  const stepTimes = collectStepTimes(anim.scaling, startTime, duration);
-  const stepValues = new Float64Array(stepTimes.length * 3);
+  const { relTimes, absTimes } = collectStepTimes(anim.scaling, startTime, duration);
+  const stepValues = new Float64Array(relTimes.length * 3);
 
-  for (let s = 0; s < stepTimes.length; s++) {
-    const absTime = startTime + (stepTimes[s] ?? 0);
-    stepValues.set(sampleVec3Curves(anim.scaling, base.lclScaling, absTime), s * 3);
+  for (let s = 0; s < relTimes.length; s++) {
+    const absTime = absTimes[s] ?? startTime;
+    stepValues.set(sampleVec3Curves(anim.scaling, base.lclScaling, absTime, anim.scalingDefaults), s * 3);
   }
 
-  pushAnimChannel(out, nodeIndex, 'scale', 'STEP', stepTimes, stepValues, 3, stackName, budget, channelCounter);
+  pushAnimChannel(out, nodeIndex, 'scale', 'STEP', relTimes, stepValues, 3, stackName, budget, channelCounter);
 };
 
 const sampleLinearNodeChannels = (
@@ -447,8 +559,7 @@ const sampleLinearNodeChannels = (
   base: FbxTransformParams,
   anim: AnimatedNodeChannels,
   parentCtx: ParentScaleContext,
-  startTime: number,
-  relTimes: Float64Array,
+  timeline: SampleTimeline,
   sampleT: boolean,
   hasR: boolean,
   sampleS: boolean,
@@ -461,6 +572,7 @@ const sampleLinearNodeChannels = (
 ): void => {
   const hasT = hasAnyCurve(anim.translation);
   const hasS = hasAnyCurve(anim.scaling);
+  const { relTimes, absTimes } = timeline;
   const sampleCount = relTimes.length;
   const tValues = sampleT ? new Float64Array(sampleCount * 3) : undefined;
   const rValues = hasR ? new Float64Array(sampleCount * 4) : undefined;
@@ -468,13 +580,15 @@ const sampleLinearNodeChannels = (
   let prevQ: readonly [number, number, number, number] = [0, 0, 0, 1];
 
   for (let s = 0; s < sampleCount; s++) {
-    const absTime = startTime + (relTimes[s] ?? 0);
+    const absTime = absTimes[s] ?? 0;
     const trs = evaluateFbxLocalTrs(
       {
         ...base,
-        lclTranslation: hasT ? sampleVec3Curves(anim.translation, base.lclTranslation, absTime) : base.lclTranslation,
-        lclRotation: hasR ? sampleVec3Curves(anim.rotation, base.lclRotation, absTime) : base.lclRotation,
-        lclScaling: hasS ? sampleVec3Curves(anim.scaling, base.lclScaling, absTime) : base.lclScaling,
+        lclTranslation: hasT
+          ? sampleVec3Curves(anim.translation, base.lclTranslation, absTime, anim.translationDefaults)
+          : base.lclTranslation,
+        lclRotation: hasR ? sampleVec3Curves(anim.rotation, base.lclRotation, absTime, anim.rotationDefaults) : base.lclRotation,
+        lclScaling: hasS ? sampleVec3Curves(anim.scaling, base.lclScaling, absTime, anim.scalingDefaults) : base.lclScaling,
       },
       `AnimationStack.${stackName}`,
     );
@@ -492,7 +606,7 @@ const sampleLinearNodeChannels = (
       if (needsInheritComp) {
         const pScale =
           parentCtx.parentScaleCurves !== undefined
-            ? sampleVec3Curves(parentCtx.parentScaleCurves, parentCtx.parentStaticScale, absTime)
+            ? sampleVec3Curves(parentCtx.parentScaleCurves, parentCtx.parentStaticScale, absTime, parentCtx.parentScaleDefaults)
             : parentCtx.parentStaticScale;
         finalScale = compensateAnimatedInheritScale(finalScale, trs.rotation, pScale, parentCtx.modelName, warnedInherit, diagnostics);
       }
@@ -550,7 +664,7 @@ const computeNodeChannelFlags = (base: FbxTransformParams, anim: AnimatedNodeCha
   const needsInheritComp = parentCtx.inheritType === 2 && (hasParentScaleAnim || !isUnitScale(parentCtx.parentStaticScale));
   const hasPivotCoupling = !isZeroVec3(base.rotationPivot) || !isZeroVec3(base.scalingPivot) || !isZeroVec3(base.scalingOffset);
   const emitT = hasT || (hasPivotCoupling && (hasR || hasS));
-  const emitS = hasS || (parentCtx.inheritType === 2 && hasParentScaleAnim);
+  const emitS = hasS || (needsInheritComp && (hasParentScaleAnim || hasR));
   const pureStepT = emitT && !hasPivotCoupling && isPureStepCurves(anim.translation);
   const pureStepS = emitS && !needsInheritComp && isPureStepCurves(anim.scaling);
 
@@ -592,15 +706,20 @@ const sampleNodeChannels = (
   }
 
   if (flags.sampleT || flags.hasR || flags.sampleS) {
-    const relTimes = buildNodeTimeline(baseRelTimes, anim, startTime, duration);
+    const timeline = buildNodeTimeline(
+      baseRelTimes,
+      anim,
+      flags.needsInheritComp ? parentCtx.parentScaleCurves : undefined,
+      startTime,
+      duration,
+    );
     sampleLinearNodeChannels(
       out,
       nodeIndex,
       base,
       anim,
       parentCtx,
-      startTime,
-      relTimes,
+      timeline,
       flags.sampleT,
       flags.hasR,
       flags.sampleS,
@@ -626,7 +745,7 @@ const resolveTimeSpan = (
 
   if (localStartTicks !== undefined) {
     startTime = ktimeToSeconds(localStartTicks);
-  } else if (Number.isFinite(minCurveTime)) {
+  } else if (localStopTicks === undefined && Number.isFinite(minCurveTime)) {
     startTime = minCurveTime;
   }
 
@@ -659,6 +778,9 @@ const includeInheritChildren = (
         translation: [undefined, undefined, undefined],
         rotation: [undefined, undefined, undefined],
         scaling: [undefined, undefined, undefined],
+        translationDefaults: [undefined, undefined, undefined],
+        rotationDefaults: [undefined, undefined, undefined],
+        scalingDefaults: [undefined, undefined, undefined],
       });
     }
   }
@@ -692,6 +814,28 @@ const resolveStackBaseLayer = (
   return requireFbxValue(layers[0], `AnimationStack.${stack.name}`);
 };
 
+const buildParentScaleContext = (
+  modelId: bigint,
+  byId: ReadonlyMap<bigint, FbxGraphObject>,
+  modelParentId: ReadonlyMap<bigint, bigint>,
+  inheritTypeByModelId: ReadonlyMap<bigint, number>,
+  transformParamsByModelId: ReadonlyMap<bigint, FbxTransformParams>,
+  animatedByModelId: ReadonlyMap<bigint, AnimatedNodeChannels>,
+): ParentScaleContext => {
+  const parentId = modelParentId.get(modelId);
+  const hasParent = parentId !== undefined && parentId !== 0n;
+  const parentBase = hasParent ? transformParamsByModelId.get(parentId) : undefined;
+  const parentAnim = hasParent ? animatedByModelId.get(parentId) : undefined;
+
+  return {
+    inheritType: inheritTypeByModelId.get(modelId) ?? 0,
+    parentStaticScale: parentBase?.lclScaling ?? [1, 1, 1],
+    parentScaleCurves: parentAnim?.scaling,
+    parentScaleDefaults: parentAnim?.scalingDefaults,
+    modelName: byId.get(modelId)?.name ?? String(modelId),
+  };
+};
+
 const convertOneAnimationStack = (
   stack: FbxGraphObject,
   byId: ReadonlyMap<bigint, FbxGraphObject>,
@@ -702,6 +846,7 @@ const convertOneAnimationStack = (
   inheritTypeByModelId: ReadonlyMap<bigint, number>,
   transformParamsByModelId: ReadonlyMap<bigint, FbxTransformParams>,
   curveById: ReadonlyMap<bigint, FbxCurveData>,
+  animStackTemplateProps: ReadonlyMap<string, FbxProperty70> | undefined,
   sampleRate: number,
   budget: FbxDecodeBudget,
   channelCounter: { count: number },
@@ -714,7 +859,7 @@ const convertOneAnimationStack = (
     return undefined;
   }
 
-  const stackProps = readProperties70(stack.node);
+  const stackProps = readProperties70WithTemplate(stack.node, animStackTemplateProps);
   const { animatedByModelId, minTime, maxTime } = collectLayerCurves(
     baseLayer.id,
     byId,
@@ -730,12 +875,11 @@ const convertOneAnimationStack = (
 
   includeInheritChildren(animatedByModelId, inheritTypeByModelId, modelParentId);
 
-  const { startTime, duration } = resolveTimeSpan(
-    readPropBigInt(stackProps, 'LocalStart'),
-    readPropBigInt(stackProps, 'LocalStop'),
-    minTime,
-    maxTime,
-  );
+  const ownStackProps = readProperties70(stack.node);
+  const localStop = readPropBigInt(ownStackProps, 'LocalStop');
+  const localStart =
+    readPropBigInt(ownStackProps, 'LocalStart') ?? (localStop !== undefined ? readPropBigInt(stackProps, 'LocalStart') : undefined);
+  const { startTime, duration } = resolveTimeSpan(localStart, localStop, minTime, maxTime);
 
   const stepCount = duration === 0 ? 0 : Math.max(1, Math.ceil(duration * sampleRate - 1e-9));
   const sampleCount = stepCount + 1;
@@ -759,15 +903,14 @@ const convertOneAnimationStack = (
   for (const [modelId, anim] of animatedByModelId) {
     const nodeIndex = requireFbxValue(nodeIndexByModelId.get(modelId), `AnimationStack.${stack.name}`);
     const base = requireFbxValue(transformParamsByModelId.get(modelId), `AnimationStack.${stack.name}`);
-    const parentId = modelParentId.get(modelId);
-    const parentBase = parentId !== undefined && parentId !== 0n ? transformParamsByModelId.get(parentId) : undefined;
-    const parentAnim = parentId !== undefined && parentId !== 0n ? animatedByModelId.get(parentId) : undefined;
-    const parentCtx: ParentScaleContext = {
-      inheritType: inheritTypeByModelId.get(modelId) ?? 1,
-      parentStaticScale: parentBase?.lclScaling ?? [1, 1, 1],
-      parentScaleCurves: parentAnim?.scaling,
-      modelName: byId.get(modelId)?.name ?? String(modelId),
-    };
+    const parentCtx = buildParentScaleContext(
+      modelId,
+      byId,
+      modelParentId,
+      inheritTypeByModelId,
+      transformParamsByModelId,
+      animatedByModelId,
+    );
     channels.push(
       ...sampleNodeChannels(
         nodeIndex,
@@ -804,6 +947,7 @@ export const convertFbxAnimations = (
   budget: FbxDecodeBudget,
   diagnostics: FbxDiagnostic[],
   signal: AbortSignal | undefined,
+  animStackTemplateProps?: ReadonlyMap<string, FbxProperty70>,
 ): FbxNormalizedAnimation[] => {
   const sampleRate = Math.max(1, Math.min(120, Number.isFinite(rawSampleRate) && rawSampleRate > 0 ? rawSampleRate : 30));
   const stacks = list.filter(obj => obj.kind === 'AnimationStack');
@@ -829,6 +973,7 @@ export const convertFbxAnimations = (
       inheritTypeByModelId,
       transformParamsByModelId,
       curveById,
+      animStackTemplateProps,
       sampleRate,
       budget,
       channelCounter,

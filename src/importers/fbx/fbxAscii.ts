@@ -226,11 +226,11 @@ const parseIdentifierProperty = (p: AsciiParser): FbxPropertyValue => {
   }
 
   if (ident === 'Y' || ident === 'T') {
-    return { kind: 'bool', value: true };
+    return { kind: 'bool', value: true, rawByte: ident.charCodeAt(0) };
   }
 
   if (ident === 'N' || ident === 'F') {
-    return { kind: 'bool', value: false };
+    return { kind: 'bool', value: false, rawByte: ident.charCodeAt(0) };
   }
 
   return { kind: 'string', value: ident };
@@ -388,22 +388,26 @@ const peekStartsNextNode = (p: AsciiParser): boolean => {
 };
 
 const parseEmbeddedMediaProperty = (p: AsciiParser, name: string): FbxPropertyValue => {
-  // FBX ASCII writers emit embedded media as `Content: ,\n\t"base64..."\n\t"base64..."`.
+  // FBX ASCII writers emit embedded media as `Content: ,\n\t"base64..."\n\t"base64..."`
+  // where each quoted line may be independently padded with `=`.
   p.pos++; // skip leading ','
   skipWhitespaceAndComments(p);
-  const chunks: string[] = [];
-  let totalChars = 0;
-  const maxBase64Chars = Math.ceil((FBX_LIMITS.maxImageBytes * 4) / 3) + 64;
+  const decodedChunks: Uint8Array[] = [];
+  let totalBytes = 0;
 
   while (p.pos < p.length && p.text.charCodeAt(p.pos) === 34) {
     const chunk = readString(p);
-    totalChars += chunk.length;
+    const decoded = decodeBase64ToBytes(chunk, `$ascii:${name}`, p.budget);
+    totalBytes += decoded.byteLength;
 
-    if (totalChars > maxBase64Chars) {
+    if (totalBytes > FBX_LIMITS.maxImageBytes) {
       return failFbx(`$ascii:line ${p.line}`, `ASCII embedded media on "${name}" exceeds image byte limit.`, 'limit');
     }
 
-    chunks.push(chunk);
+    if (decoded.byteLength > 0) {
+      decodedChunks.push(decoded);
+    }
+
     skipWhitespaceAndComments(p);
 
     if (p.pos < p.length && p.text.charCodeAt(p.pos) === 44) {
@@ -412,7 +416,15 @@ const parseEmbeddedMediaProperty = (p: AsciiParser, name: string): FbxPropertyVa
     }
   }
 
-  return { kind: 'raw', value: decodeBase64ToBytes(chunks.join(''), `$ascii:${name}`, p.budget) };
+  const combined = new Uint8Array(totalBytes);
+  let offset = 0;
+
+  for (const part of decodedChunks) {
+    combined.set(part, offset);
+    offset += part.byteLength;
+  }
+
+  return { kind: 'raw', value: combined };
 };
 
 const parsePropertyList = (p: AsciiParser, name: string): FbxPropertyValue[] => {

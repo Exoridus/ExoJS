@@ -239,33 +239,75 @@ export const encodeCookedSpatialModel = (model: FbxNormalizedModel): Uint8Array 
   return output;
 };
 
+const requireRecord = (value: unknown, path: string): Readonly<Record<string, unknown>> => {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return failFbx(path, `expected object at "${path}".`);
+  }
+
+  return value as Readonly<Record<string, unknown>>;
+};
+
+const requireNonNegInt = (value: unknown, path: string): number => {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
+    return failFbx(path, `expected non-negative integer at "${path}".`);
+  }
+
+  return value;
+};
+
+const requireFiniteVec = (value: unknown, length: number, path: string): readonly number[] => {
+  if (!Array.isArray(value) || value.length !== length) {
+    return failFbx(path, `expected ${length}-element numeric vector at "${path}".`);
+  }
+
+  for (let i = 0; i < length; i++) {
+    const item: unknown = value[i];
+
+    if (typeof item !== 'number' || !Number.isFinite(item)) {
+      return failFbx(path, `expected finite number at "${path}[${i}]".`);
+    }
+  }
+
+  return value as readonly number[];
+};
+
 const readSpan = (
   payload: Uint8Array,
-  span: BufferSpan,
+  rawSpan: unknown,
   expectedByteLength: number | undefined,
   budget: FbxDecodeBudget,
   path: string,
 ): Uint8Array => {
+  const span = requireRecord(rawSpan, path);
+  const offset = span.offset;
+  const byteLength = span.byteLength;
+
   if (
-    !Number.isSafeInteger(span.offset) ||
-    !Number.isSafeInteger(span.byteLength) ||
-    span.offset < 0 ||
-    span.byteLength < 0 ||
-    span.offset + span.byteLength > payload.byteLength
+    typeof offset !== 'number' ||
+    typeof byteLength !== 'number' ||
+    !Number.isSafeInteger(offset) ||
+    !Number.isSafeInteger(byteLength) ||
+    offset < 0 ||
+    byteLength < 0 ||
+    offset + byteLength > payload.byteLength
   ) {
     return failFbx(path, 'cooked FBX buffer span is out of bounds.');
   }
 
-  if (expectedByteLength !== undefined && span.byteLength !== expectedByteLength) {
-    return failFbx(path, `cooked FBX buffer span byteLength (${span.byteLength}) does not match expected ${expectedByteLength}.`);
+  if (expectedByteLength !== undefined && byteLength !== expectedByteLength) {
+    return failFbx(path, `cooked FBX buffer span byteLength (${byteLength}) does not match expected ${expectedByteLength}.`);
   }
 
-  budget.add(span.byteLength, path);
+  budget.add(byteLength, path);
 
-  return payload.subarray(span.offset, span.offset + span.byteLength);
+  return payload.subarray(offset, offset + byteLength);
 };
 
-const decodeFloat32 = (bytes: Uint8Array): Float32Array => {
+const decodeFloat32 = (bytes: Uint8Array, path: string): Float32Array => {
+  if (bytes.byteLength % 4 !== 0) {
+    return failFbx(path, `cooked float32 buffer byteLength (${bytes.byteLength}) is not a multiple of 4.`);
+  }
+
   const count = bytes.byteLength / 4;
   const out = new Float32Array(count);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -277,7 +319,11 @@ const decodeFloat32 = (bytes: Uint8Array): Float32Array => {
   return out;
 };
 
-const decodeFloat64 = (bytes: Uint8Array): Float64Array => {
+const decodeFloat64 = (bytes: Uint8Array, path: string): Float64Array => {
+  if (bytes.byteLength % 8 !== 0) {
+    return failFbx(path, `cooked float64 buffer byteLength (${bytes.byteLength}) is not a multiple of 8.`);
+  }
+
   const count = bytes.byteLength / 8;
   const out = new Float64Array(count);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -289,7 +335,11 @@ const decodeFloat64 = (bytes: Uint8Array): Float64Array => {
   return out;
 };
 
-const decodeUint16 = (bytes: Uint8Array): Uint16Array => {
+const decodeUint16 = (bytes: Uint8Array, path: string): Uint16Array => {
+  if (bytes.byteLength % 2 !== 0) {
+    return failFbx(path, `cooked uint16 buffer byteLength (${bytes.byteLength}) is not a multiple of 2.`);
+  }
+
   const count = bytes.byteLength / 2;
   const out = new Uint16Array(count);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -301,7 +351,11 @@ const decodeUint16 = (bytes: Uint8Array): Uint16Array => {
   return out;
 };
 
-const decodeUint32 = (bytes: Uint8Array): Uint32Array => {
+const decodeUint32 = (bytes: Uint8Array, path: string): Uint32Array => {
+  if (bytes.byteLength % 4 !== 0) {
+    return failFbx(path, `cooked uint32 buffer byteLength (${bytes.byteLength}) is not a multiple of 4.`);
+  }
+
   const count = bytes.byteLength / 4;
   const out = new Uint32Array(count);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -313,13 +367,58 @@ const decodeUint32 = (bytes: Uint8Array): Uint32Array => {
   return out;
 };
 
-const validateCookedNodeGraph = (nodes: readonly FbxNormalizedNode[], rootNodes: readonly number[]): void => {
-  const count = nodes.length;
-
-  if (count > FBX_LIMITS.maxSceneNodes) {
-    failFbx('$cooked.nodes', `cooked node count (${count}) exceeds limit.`, 'limit');
+const readOptionalIndex = (raw: unknown, maxExclusive: number, path: string): number | undefined => {
+  if (raw === undefined || raw === null) {
+    return undefined;
   }
 
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0 || raw >= maxExclusive) {
+    return failFbx(path, `cooked index at "${path}" is out of range.`);
+  }
+
+  return raw;
+};
+
+const validateCookedNodeEntry = (raw: unknown, idx: number, nodeCount: number, meshCount: number, skinCount: number): FbxNormalizedNode => {
+  const path = `$cooked.nodes[${idx}]`;
+  const rec = requireRecord(raw, path);
+  const rawChildren = requireHeaderArray<unknown>(rec.children, `${path}.children`);
+  const children: number[] = [];
+
+  for (let c = 0; c < rawChildren.length; c++) {
+    const child = rawChildren[c];
+
+    if (typeof child !== 'number' || !Number.isInteger(child) || child < 0 || child >= nodeCount) {
+      return failFbx(`${path}.children[${c}]`, 'cooked child node index is out of range.');
+    }
+
+    children.push(child);
+  }
+
+  const translation = requireFiniteVec(rec.translation, 3, `${path}.translation`) as readonly [number, number, number];
+  const rotation = requireFiniteVec(rec.rotation, 4, `${path}.rotation`) as readonly [number, number, number, number];
+  const scale = requireFiniteVec(rec.scale, 3, `${path}.scale`) as readonly [number, number, number];
+  const rawParent = rec.parentIndex;
+  const parentIndex = rawParent === undefined || rawParent === null ? -1 : Number(rawParent);
+
+  if (!Number.isInteger(parentIndex) || parentIndex < -1 || parentIndex >= nodeCount) {
+    failFbx(`${path}.parentIndex`, 'cooked parentIndex is out of range.');
+  }
+
+  return {
+    name: strOrEmpty(rec.name),
+    parentIndex,
+    children,
+    translation,
+    rotation,
+    scale,
+    meshIndex: readOptionalIndex(rec.meshIndex, meshCount, `${path}.meshIndex`),
+    skinIndex: readOptionalIndex(rec.skinIndex, skinCount, `${path}.skinIndex`),
+    synthetic: Boolean(rec.synthetic),
+  };
+};
+
+const validateRootNodeIndices = (rootNodes: readonly unknown[], count: number): void => {
   for (let i = 0; i < rootNodes.length; i++) {
     const root = rootNodes[i];
 
@@ -327,46 +426,80 @@ const validateCookedNodeGraph = (nodes: readonly FbxNormalizedNode[], rootNodes:
       failFbx(`$cooked.rootNodes[${i}]`, 'cooked rootNode index is out of range.');
     }
   }
+};
 
-  const state = new Uint8Array(count); // 0=unvisited, 1=visiting, 2=done
+const validateCookedNodeGraph = (
+  rawNodes: readonly unknown[],
+  rootNodes: readonly unknown[],
+  meshCount: number,
+  skinCount: number,
+): FbxNormalizedNode[] => {
+  const count = rawNodes.length;
 
-  const walk = (idx: number, depth: number): void => {
-    if (depth > FBX_LIMITS.maxHierarchyDepth) {
-      failFbx('$cooked.nodes', `cooked node hierarchy depth exceeds limit (${FBX_LIMITS.maxHierarchyDepth}).`, 'limit');
+  if (count > FBX_LIMITS.maxSceneNodes) {
+    failFbx('$cooked.nodes', `cooked node count (${count}) exceeds limit.`, 'limit');
+  }
+
+  validateRootNodeIndices(rootNodes, count);
+
+  const nodes = rawNodes.map((raw, idx) => validateCookedNodeEntry(raw, idx, count, meshCount, skinCount));
+  // Iterative post-order DFS validates acyclicity and order-independent longest path depth.
+  const state = new Uint8Array(count);
+  const maxSubtreeDepth = new Int32Array(count);
+
+  for (let start = 0; start < count; start++) {
+    if (state[start] !== 0) {
+      continue;
     }
 
-    if (state[idx] === 1) {
-      failFbx('$cooked.nodes', 'cooked node graph contains a cycle.');
-    }
+    const stack: Array<{ readonly idx: number; childPos: number }> = [{ idx: start, childPos: 0 }];
+    state[start] = 1;
 
-    if (state[idx] === 2) {
-      return;
-    }
+    while (stack.length > 0) {
+      const top = stack[stack.length - 1];
+      const topNode = top === undefined ? undefined : nodes[top.idx];
 
-    state[idx] = 1;
-    const node = nodes[idx];
-    const rawChildren: unknown = node?.children;
-
-    if (node === undefined || !Array.isArray(rawChildren)) {
-      return failFbx(`$cooked.nodes[${idx}]`, 'malformed cooked node entry.');
-    }
-
-    for (const child of rawChildren as readonly unknown[]) {
-      if (typeof child !== 'number' || !Number.isInteger(child) || child < 0 || child >= count) {
-        return failFbx(`$cooked.nodes[${idx}].children`, 'cooked child node index is out of range.');
+      if (top === undefined || topNode === undefined) {
+        break;
       }
 
-      walk(child, depth + 1);
-    }
+      const children = topNode.children;
 
-    state[idx] = 2;
-  };
+      if (top.childPos < children.length) {
+        const child = children[top.childPos] ?? 0;
+        top.childPos++;
 
-  for (let i = 0; i < count; i++) {
-    if (state[i] === 0) {
-      walk(i, 0);
+        if (state[child] === 1) {
+          failFbx('$cooked.nodes', 'cooked node graph contains a cycle.');
+        }
+
+        if (state[child] === 0) {
+          state[child] = 1;
+          stack.push({ idx: child, childPos: 0 });
+
+          if (stack.length - 1 > FBX_LIMITS.maxHierarchyDepth) {
+            failFbx('$cooked.nodes', `cooked node hierarchy depth exceeds limit (${FBX_LIMITS.maxHierarchyDepth}).`, 'limit');
+          }
+        }
+      } else {
+        let best = 0;
+
+        for (const child of children) {
+          best = Math.max(best, (maxSubtreeDepth[child] ?? 0) + 1);
+        }
+
+        if (best > FBX_LIMITS.maxHierarchyDepth) {
+          failFbx('$cooked.nodes', `cooked node hierarchy depth exceeds limit (${FBX_LIMITS.maxHierarchyDepth}).`, 'limit');
+        }
+
+        maxSubtreeDepth[top.idx] = best;
+        state[top.idx] = 2;
+        stack.pop();
+      }
     }
   }
+
+  return nodes;
 };
 
 const validatePrimitiveIndices = (indices: Uint16Array | Uint32Array, vertexCount: number, path: string): void => {
@@ -403,23 +536,135 @@ interface RawCookedHeader {
   readonly diagnostics?: unknown;
 }
 
-interface RawCookedMesh {
-  readonly name?: unknown;
-  readonly primitives?: unknown;
-}
+const decodeCookedPrimitive = (
+  rawPrim: unknown,
+  path: string,
+  materialCount: number,
+  payload: Uint8Array,
+  budget: FbxDecodeBudget,
+): FbxNormalizedPrimitive => {
+  const prim = requireRecord(rawPrim, path);
+  const width = prim.indexWidth;
 
-interface RawCookedSkin {
-  readonly name?: unknown;
-  readonly joints?: unknown;
-  readonly inverseBindMatrices?: unknown;
-}
+  if (width !== 2 && width !== 4) {
+    return failFbx(path, `invalid cooked indexWidth ${String(width)}.`);
+  }
 
-interface RawCookedAnimation {
-  readonly name?: unknown;
-  readonly duration?: unknown;
-  readonly sampleRate?: unknown;
-  readonly channels?: unknown;
-}
+  const vertexCount = requireNonNegInt(prim.vertexCount, `${path}.vertexCount`);
+  const indexCount = requireNonNegInt(prim.indexCount, `${path}.indexCount`);
+  const materialIndex = readOptionalIndex(prim.materialIndex, materialCount, `${path}.materialIndex`);
+
+  const vertexBytes = readSpan(payload, prim.vertices, vertexCount * 72, budget, `${path}.vertices`);
+  const indexBytes = readSpan(payload, prim.indices, indexCount * width, budget, `${path}.indices`);
+  const indices = width === 4 ? decodeUint32(indexBytes, `${path}.indices`) : decodeUint16(indexBytes, `${path}.indices`);
+  validatePrimitiveIndices(indices, vertexCount, `${path}.indices`);
+
+  let skinWeights: FbxNormalizedSkinWeights | undefined;
+  const rawSw = prim.skinWeights;
+
+  if (rawSw !== undefined && rawSw !== null) {
+    const sw = requireRecord(rawSw, `${path}.skinWeights`);
+    const influences = sw.influences;
+
+    if (influences !== 4 && influences !== 8) {
+      return failFbx(`${path}.skinWeights.influences`, `invalid cooked skinWeights influences ${String(influences)}.`);
+    }
+
+    const jointCount = requireNonNegInt(sw.jointCount, `${path}.skinWeights.jointCount`);
+    const jBytes = readSpan(payload, sw.joints, vertexCount * influences * 2, budget, `${path}.skin.joints`);
+    const wBytes = readSpan(payload, sw.weights, vertexCount * influences * 4, budget, `${path}.skin.weights`);
+    skinWeights = {
+      influences,
+      jointCount,
+      joints: decodeUint16(jBytes, `${path}.skin.joints`),
+      weights: decodeFloat32(wBytes, `${path}.skin.weights`),
+    };
+  }
+
+  return {
+    materialIndex,
+    vertices: decodeFloat32(vertexBytes, `${path}.vertices`),
+    indices,
+    vertexCount,
+    indexCount,
+    hasNormals: Boolean(prim.hasNormals),
+    hasTangents: Boolean(prim.hasTangents),
+    hasUv0: Boolean(prim.hasUv0),
+    hasUv1: Boolean(prim.hasUv1),
+    hasColors: Boolean(prim.hasColors),
+    skinWeights,
+  };
+};
+
+const validateCookedMaterial = (rawMat: unknown, matIdx: number, textureCount: number): FbxNormalizedMaterial => {
+  const path = `$cooked.materials[${matIdx}]`;
+  const rec = requireRecord(rawMat, path);
+  requireFiniteVec(rec.baseColorFactor, 4, `${path}.baseColorFactor`);
+  requireFiniteVec(rec.emissiveFactor, 3, `${path}.emissiveFactor`);
+
+  for (const slot of ['baseColorTexture', 'metallicRoughnessTexture', 'normalTexture', 'emissiveTexture'] as const) {
+    const binding = rec[slot];
+
+    if (binding !== undefined && binding !== null) {
+      const bRec = requireRecord(binding, `${path}.${slot}`);
+      const texIdx = bRec.textureIndex;
+
+      if (typeof texIdx !== 'number' || !Number.isInteger(texIdx) || texIdx < 0 || texIdx >= textureCount) {
+        failFbx(`${path}.${slot}.textureIndex`, `cooked material textureIndex ${String(texIdx)} is out of range.`);
+      }
+    }
+  }
+
+  return rawMat as FbxNormalizedMaterial;
+};
+
+const decodeCookedAnimChannel = (
+  rawCh: unknown,
+  path: string,
+  nodeCount: number,
+  payload: Uint8Array,
+  budget: FbxDecodeBudget,
+): FbxNormalizedAnimationChannel => {
+  const ch = requireRecord(rawCh, path);
+  const nodeIndex = ch.nodeIndex;
+
+  if (typeof nodeIndex !== 'number' || !Number.isInteger(nodeIndex) || nodeIndex < 0 || nodeIndex >= nodeCount) {
+    return failFbx(path, `cooked animation channel nodeIndex ${String(nodeIndex)} is out of range.`);
+  }
+
+  const chPath = ch.path;
+
+  if (chPath !== 'translation' && chPath !== 'rotation' && chPath !== 'scale') {
+    return failFbx(`${path}.path`, `invalid cooked animation channel path ${String(chPath)}.`);
+  }
+
+  const interpolation = ch.interpolation;
+
+  if (interpolation !== 'LINEAR' && interpolation !== 'STEP') {
+    return failFbx(`${path}.interpolation`, `invalid cooked animation interpolation ${String(interpolation)}.`);
+  }
+
+  const expectedItemSize: 3 | 4 = chPath === 'rotation' ? 4 : 3;
+
+  if (ch.itemSize !== expectedItemSize) {
+    return failFbx(`${path}.itemSize`, `invalid cooked animation itemSize for ${chPath}.`);
+  }
+
+  const times = decodeFloat64(readSpan(payload, ch.times, undefined, budget, `${path}.times`), `${path}.times`);
+  const values = decodeFloat64(
+    readSpan(payload, ch.values, times.length * expectedItemSize * 8, budget, `${path}.values`),
+    `${path}.values`,
+  );
+
+  return {
+    nodeIndex,
+    path: chPath,
+    interpolation,
+    itemSize: expectedItemSize,
+    times,
+    values,
+  };
+};
 
 /**
  * Decode and bounds-check an internal cooked spatial model payload back into `FbxNormalizedModel`.
@@ -477,133 +722,102 @@ export const decodeCookedSpatialModel = (
   }
 
   const rawRootNodes = requireHeaderArray<number>(parsedHeader.rootNodes, '$cooked.rootNodes');
-  const rawNodes = requireHeaderArray<FbxNormalizedNode>(parsedHeader.nodes, '$cooked.nodes');
-  const rawMeshes = requireHeaderArray<RawCookedMesh>(parsedHeader.meshes, '$cooked.meshes');
-  const rawMaterials = requireHeaderArray<FbxNormalizedMaterial>(parsedHeader.materials, '$cooked.materials');
-  const rawTextures = requireHeaderArray<CookedTextureHeader>(parsedHeader.textures, '$cooked.textures');
-  const rawSkins = requireHeaderArray<RawCookedSkin>(parsedHeader.skins, '$cooked.skins');
-  const rawAnimations = requireHeaderArray<RawCookedAnimation>(parsedHeader.animations, '$cooked.animations');
-  const rawDiagnostics = requireHeaderArray<FbxDiagnostic>(parsedHeader.diagnostics, '$cooked.diagnostics');
+  const rawNodes = requireHeaderArray<unknown>(parsedHeader.nodes, '$cooked.nodes');
+  const rawMeshes = requireHeaderArray<unknown>(parsedHeader.meshes, '$cooked.meshes');
+  const rawMaterials = requireHeaderArray<unknown>(parsedHeader.materials, '$cooked.materials');
+  const rawTextures = requireHeaderArray<unknown>(parsedHeader.textures, '$cooked.textures');
+  const rawSkins = requireHeaderArray<unknown>(parsedHeader.skins, '$cooked.skins');
+  const rawAnimations = requireHeaderArray<unknown>(parsedHeader.animations, '$cooked.animations');
+  const rawDiagnostics = requireHeaderArray<unknown>(parsedHeader.diagnostics, '$cooked.diagnostics');
 
-  validateCookedNodeGraph(rawNodes, rawRootNodes);
+  const nodes = validateCookedNodeGraph(rawNodes, rawRootNodes, rawMeshes.length, rawSkins.length);
 
   const payload = bytes.subarray(payloadStart);
   const budget = new FbxDecodeBudget(options.maxDecodedBytes ?? FBX_LIMITS.decodedBytes);
 
-  const meshes: FbxNormalizedMesh[] = rawMeshes.map((mesh, meshIdx) => {
-    const prims = requireHeaderArray<CookedPrimitiveHeader>(mesh.primitives, `$cooked.meshes[${meshIdx}].primitives`);
+  const textures: FbxNormalizedTexture[] = rawTextures.map((rawTex, texIdx) => {
+    const tex = requireRecord(rawTex, `$cooked.textures[${texIdx}]`);
+    const embedded = tex.embedded;
+    const wrapU = tex.wrapU === 'clamp' ? 'clamp' : 'repeat';
+    const wrapV = tex.wrapV === 'clamp' ? 'clamp' : 'repeat';
 
     return {
-      name: strOrEmpty(mesh.name),
-      primitives: prims.map((prim, primIdx): FbxNormalizedPrimitive => {
-        const path = `meshes[${meshIdx}].primitives[${primIdx}]`;
-        const width: unknown = prim.indexWidth;
-
-        if (width !== 2 && width !== 4) {
-          return failFbx(path, `invalid cooked indexWidth ${String(width)}.`);
-        }
-
-        const vertexBytes = readSpan(payload, prim.vertices, prim.vertexCount * 72, budget, `${path}.vertices`);
-        const indexBytes = readSpan(payload, prim.indices, prim.indexCount * width, budget, `${path}.indices`);
-        const indices = width === 4 ? decodeUint32(indexBytes) : decodeUint16(indexBytes);
-        validatePrimitiveIndices(indices, prim.vertexCount, `${path}.indices`);
-
-        let skinWeights: FbxNormalizedSkinWeights | undefined;
-
-        if (prim.skinWeights !== null) {
-          const sw = prim.skinWeights;
-          const jBytes = readSpan(payload, sw.joints, prim.vertexCount * sw.influences * 2, budget, `${path}.skin.joints`);
-          const wBytes = readSpan(payload, sw.weights, prim.vertexCount * sw.influences * 4, budget, `${path}.skin.weights`);
-          skinWeights = {
-            influences: sw.influences,
-            jointCount: sw.jointCount,
-            joints: decodeUint16(jBytes),
-            weights: decodeFloat32(wBytes),
-          };
-        }
-
-        return {
-          materialIndex: prim.materialIndex ?? undefined,
-          vertices: decodeFloat32(vertexBytes),
-          indices,
-          vertexCount: prim.vertexCount,
-          indexCount: prim.indexCount,
-          hasNormals: prim.hasNormals,
-          hasTangents: prim.hasTangents,
-          hasUv0: prim.hasUv0,
-          hasUv1: prim.hasUv1,
-          hasColors: prim.hasColors,
-          skinWeights,
-        };
-      }),
+      name: strOrEmpty(tex.name),
+      relativePath: typeof tex.relativePath === 'string' ? tex.relativePath : undefined,
+      mimeType: typeof tex.mimeType === 'string' ? tex.mimeType : undefined,
+      wrapU,
+      wrapV,
+      embeddedBytes:
+        embedded === null || embedded === undefined
+          ? undefined
+          : Uint8Array.from(readSpan(payload, embedded, undefined, budget, `textures[${texIdx}]`)),
     };
   });
 
-  const textures: FbxNormalizedTexture[] = rawTextures.map((tex, texIdx) => ({
-    name: tex.name,
-    relativePath: tex.relativePath ?? undefined,
-    mimeType: tex.mimeType ?? undefined,
-    wrapU: tex.wrapU,
-    wrapV: tex.wrapV,
-    embeddedBytes:
-      tex.embedded === null ? undefined : Uint8Array.from(readSpan(payload, tex.embedded, undefined, budget, `textures[${texIdx}]`)),
-  }));
+  const materials: FbxNormalizedMaterial[] = rawMaterials.map((rawMat, matIdx) => validateCookedMaterial(rawMat, matIdx, textures.length));
 
-  const skins: FbxNormalizedSkin[] = rawSkins.map((skin, skinIdx) => {
+  const meshes: FbxNormalizedMesh[] = rawMeshes.map((rawMesh, meshIdx) => {
+    const mesh = requireRecord(rawMesh, `$cooked.meshes[${meshIdx}]`);
+    const prims = requireHeaderArray<unknown>(mesh.primitives, `$cooked.meshes[${meshIdx}].primitives`);
+
+    return {
+      name: strOrEmpty(mesh.name),
+      primitives: prims.map((prim, primIdx) =>
+        decodeCookedPrimitive(prim, `meshes[${meshIdx}].primitives[${primIdx}]`, materials.length, payload, budget),
+      ),
+    };
+  });
+
+  const skins: FbxNormalizedSkin[] = rawSkins.map((rawSkin, skinIdx) => {
+    const skin = requireRecord(rawSkin, `$cooked.skins[${skinIdx}]`);
     const joints = requireHeaderArray<number>(skin.joints, `skins[${skinIdx}].joints`);
 
     for (const j of joints) {
-      if (typeof j !== 'number' || !Number.isInteger(j) || j < 0 || j >= rawNodes.length) {
+      if (typeof j !== 'number' || !Number.isInteger(j) || j < 0 || j >= nodes.length) {
         failFbx(`skins[${skinIdx}].joints`, `cooked skin joint index ${String(j)} is out of range.`);
       }
     }
 
-    const ibmSpan = skin.inverseBindMatrices as BufferSpan;
-
     return {
       name: strOrEmpty(skin.name),
       joints,
-      inverseBindMatrices: decodeFloat64(readSpan(payload, ibmSpan, joints.length * 16 * 8, budget, `skins[${skinIdx}]`)),
+      inverseBindMatrices: decodeFloat64(
+        readSpan(payload, skin.inverseBindMatrices, joints.length * 16 * 8, budget, `skins[${skinIdx}]`),
+        `skins[${skinIdx}].inverseBindMatrices`,
+      ),
     };
   });
 
-  const animations: FbxNormalizedAnimation[] = rawAnimations.map((anim, animIdx) => ({
-    name: strOrEmpty(anim.name),
-    duration: Number(anim.duration ?? 0),
-    sampleRate: Number(anim.sampleRate ?? 30),
-    channels: requireHeaderArray<CookedAnimChannelHeader>(anim.channels, `animations[${animIdx}].channels`).map(
-      (ch, chIdx): FbxNormalizedAnimationChannel => {
-        const path = `animations[${animIdx}].channels[${chIdx}]`;
+  const animations: FbxNormalizedAnimation[] = rawAnimations.map((rawAnim, animIdx) => {
+    const anim = requireRecord(rawAnim, `$cooked.animations[${animIdx}]`);
+    const channels = requireHeaderArray<unknown>(anim.channels, `animations[${animIdx}].channels`);
 
-        if (typeof ch.nodeIndex !== 'number' || !Number.isInteger(ch.nodeIndex) || ch.nodeIndex < 0 || ch.nodeIndex >= rawNodes.length) {
-          return failFbx(path, `cooked animation channel nodeIndex ${String(ch.nodeIndex)} is out of range.`);
-        }
+    return {
+      name: strOrEmpty(anim.name),
+      duration: Number(anim.duration ?? 0),
+      sampleRate: Number(anim.sampleRate ?? 30),
+      channels: channels.map((ch, chIdx) =>
+        decodeCookedAnimChannel(ch, `animations[${animIdx}].channels[${chIdx}]`, nodes.length, payload, budget),
+      ),
+    };
+  });
 
-        const times = decodeFloat64(readSpan(payload, ch.times, undefined, budget, `${path}.times`));
-        const values = decodeFloat64(readSpan(payload, ch.values, times.length * ch.itemSize * 8, budget, `${path}.values`));
+  const diagnostics: FbxDiagnostic[] = rawDiagnostics.map((rawDiag, diagIdx) => {
+    requireRecord(rawDiag, `$cooked.diagnostics[${diagIdx}]`);
 
-        return {
-          nodeIndex: ch.nodeIndex,
-          path: ch.path,
-          interpolation: ch.interpolation,
-          itemSize: ch.itemSize,
-          times,
-          values,
-        };
-      },
-    ),
-  }));
+    return rawDiag as FbxDiagnostic;
+  });
 
   return {
     metadata: parsedHeader.metadata as FbxModelMetadata,
     rootNodes: rawRootNodes,
-    nodes: rawNodes,
+    nodes,
     meshes,
-    materials: rawMaterials,
+    materials,
     textures,
     skins,
     animations,
-    diagnostics: rawDiagnostics,
+    diagnostics,
   };
 };
 

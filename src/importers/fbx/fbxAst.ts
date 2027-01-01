@@ -32,7 +32,7 @@ export interface FbxCompressedArrayRef {
 export type FbxPropertyValue =
   | { readonly kind: 'int8'; readonly value: number }
   | { readonly kind: 'int16'; readonly value: number }
-  | { readonly kind: 'bool'; readonly value: boolean }
+  | { readonly kind: 'bool'; readonly value: boolean; readonly rawByte?: number }
   | { readonly kind: 'int32'; readonly value: number }
   | { readonly kind: 'float32'; readonly value: number }
   | { readonly kind: 'float64'; readonly value: number }
@@ -468,6 +468,74 @@ export const readPropBigInt = (props: ReadonlyMap<string, FbxProperty70>, name: 
   const entry = props.get(name);
 
   return propertyAsBigInt(entry?.values[0]);
+};
+
+export const propertyAsCharByte = (property: FbxPropertyValue | undefined): number | undefined => {
+  if (property === undefined) {
+    return undefined;
+  }
+
+  if (property.kind === 'bool') {
+    return property.rawByte ?? (property.value ? 1 : 0);
+  }
+
+  if (property.kind === 'string' && property.value.length > 0) {
+    return property.value.charCodeAt(0);
+  }
+
+  if (property.kind === 'int8' || property.kind === 'int16' || property.kind === 'int32') {
+    return property.value;
+  }
+
+  return undefined;
+};
+
+/** Read `Definitions -> ObjectType(<objectType>) -> PropertyTemplate -> Properties70` defaults. */
+export const readTemplateProperties = (document: FbxDocument, objectType: string): Map<string, FbxProperty70> => {
+  const merged = new Map<string, FbxProperty70>();
+  const defs = findRootNode(document, 'Definitions');
+
+  if (defs === undefined) {
+    return merged;
+  }
+
+  for (const child of defs.children) {
+    if (child.name !== 'ObjectType' || propertyAsString(child.properties[0]) !== objectType) {
+      continue;
+    }
+
+    for (const sub of child.children) {
+      if (sub.name !== 'PropertyTemplate') {
+        continue;
+      }
+
+      for (const [k, v] of readProperties70(sub)) {
+        merged.set(k, v);
+      }
+    }
+  }
+
+  return merged;
+};
+
+/** Merge object-level `Properties70` on top of document `PropertyTemplate` defaults. */
+export const readProperties70WithTemplate = (
+  node: FbxNode,
+  templateProps?: ReadonlyMap<string, FbxProperty70>,
+): Map<string, FbxProperty70> => {
+  const own = readProperties70(node);
+
+  if (templateProps === undefined || templateProps.size === 0) {
+    return own;
+  }
+
+  const merged = new Map<string, FbxProperty70>(templateProps);
+
+  for (const [k, v] of own) {
+    merged.set(k, v);
+  }
+
+  return merged;
 };
 
 export const readPropString = (props: ReadonlyMap<string, FbxProperty70>, name: string, fallback = ''): string => {

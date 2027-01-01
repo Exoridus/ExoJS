@@ -198,8 +198,9 @@ const readFixedScalar = (
       }
 
       state.budget.add(SCALAR_PROPERTY_OVERHEAD_BYTES, path);
+      const rawByte = state.view.getUint8(cursor);
 
-      return { property: { kind: 'bool', value: (state.view.getUint8(cursor) & 1) !== 0 }, nextOffset: cursor + 1 };
+      return { property: { kind: 'bool', value: (rawByte & 1) !== 0, rawByte }, nextOffset: cursor + 1 };
     }
 
     case 0x49: {
@@ -272,7 +273,7 @@ const readBlobProperty = (
     return failFbx(path, isString ? 'truncated string payload.' : 'truncated raw binary payload.');
   }
 
-  state.budget.add(length, path);
+  state.budget.add(SCALAR_PROPERTY_OVERHEAD_BYTES + length, path);
 
   if (isString) {
     return { property: { kind: 'string', value: textDecoder.decode(state.bytes.subarray(start, end)) }, nextOffset: end };
@@ -319,11 +320,13 @@ const readArrayProperty = (
   }
 
   if (encoding === 0 && state.decodeUncompressedArrays) {
-    state.budget.add(expectedBytes, path);
+    state.budget.add(SCALAR_PROPERTY_OVERHEAD_BYTES + expectedBytes, path);
     const decoded = decodeLittleEndianArray(type, state.bytes.subarray(dataStart, dataEnd), length, path);
 
     return { property: { kind: 'array', type, value: decoded }, nextOffset: dataEnd };
   }
+
+  state.budget.add(SCALAR_PROPERTY_OVERHEAD_BYTES, path);
 
   const ref: FbxCompressedArrayRef = {
     kind: 'compressed-array',
