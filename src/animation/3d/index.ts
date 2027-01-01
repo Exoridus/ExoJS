@@ -13,4 +13,6 @@ export { NodeAnimationTarget3D } from './NodeAnimationTarget3D';
 export * from './PoseModifierStack3D';
 export { type QuaternionAnimationOptions, QuaternionAnimationSource, type QuaternionKey } from './QuaternionAnimationSource';
 export * from './RootMotion3D';
-export * from './TwoBoneIk3D';
+/** Sets a limb's contact target, bend direction and influence, with optional bend limits and end rotation. */
+export type { LimbContact3D } from './TwoBoneIk3D';
+export { TwoBoneIk3D } from './TwoBoneIk3D';

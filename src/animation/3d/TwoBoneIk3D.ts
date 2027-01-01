@@ -3,7 +3,6 @@ import { Quaternion, type QuaternionLike } from '#math/Quaternion';
 import { Vector3, type Vector3Like } from '#math/Vector3';
 import type { Node3D } from '#rendering/3d/Node3D';
 
-/** Sets a limb's contact target, bend direction and influence, with optional bend limits and end rotation. */
 export interface LimbContact3D {
   /** Desired end joint and bend reference, both world points. */
   readonly target: Vector3Like;
