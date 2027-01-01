@@ -395,8 +395,8 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
 
     const scissor = backend.getScissorRect();
 
-    if (scissor !== null && scissor.width > 0 && scissor.height > 0) {
-      pass.setScissorRect(scissor.x, scissor.y, scissor.width, scissor.height);
+    if (scissor !== null) {
+      this._applyScissor(pass, scissor);
     }
 
     this._applyViewport(pass);
@@ -525,6 +525,20 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
       this._stencilAttachmentRequested = previousStencilAttachmentRequested;
       this._backend.setClearColor(this._clearColorScratch.set(previousR, previousG, previousB, previousA));
     }
+  }
+
+  public updateScissor(): void {
+    if (this._active === null) {
+      return;
+    }
+
+    if (this._activeTargetVersion !== this._backend.renderTarget.version) {
+      this.endPass();
+
+      return;
+    }
+
+    this._applyScissor(this._active.pass, this._backend.getScissorRect());
   }
 
   public pushScissorRect(bounds: Rectangle): void {
@@ -738,6 +752,14 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
     pass.setViewport(x, y, w, h, 0, 1);
   }
 
+  private _applyScissor(pass: GPURenderPassEncoder, scissor: ScissorRect | null): void {
+    const { width, height } = this._backend._getAttachmentPixelSize(this._backend.renderTarget);
+    const x = Math.min(width, scissor?.x ?? 0);
+    const y = Math.min(height, scissor?.y ?? 0);
+
+    pass.setScissorRect(x, y, Math.min(width - x, scissor?.width ?? width), Math.min(height - y, scissor?.height ?? height));
+  }
+
   private _connectStencil(): void {
     if (!this._stencilConnected) {
       this._stencil.connect(this._backend.device, this._backend.accountant ?? null);
@@ -785,15 +807,9 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
         const entry = stack[depth]!;
         this._stencilRef = depth;
         const active = this.acquirePass();
-        const scissor = entry.scissor;
-        const x = scissor === null ? 0 : Math.min(width, scissor.x);
-        const y = scissor === null ? 0 : Math.min(height, scissor.y);
-        const right = scissor === null ? width : Math.min(width, scissor.x + scissor.width);
-        const bottom = scissor === null ? height : Math.min(height, scissor.y + scissor.height);
-
         // A temporary descendant scissor must not shrink the restored outer
         // clip; each level keeps the scissor under which it was established.
-        active.pass.setScissorRect(x, y, Math.max(0, right - x), Math.max(0, bottom - y));
+        this._applyScissor(active.pass, entry.scissor);
 
         this._stencil.draw(
           active.pass,

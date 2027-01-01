@@ -75,6 +75,25 @@ const writeSlot = (store: WebGpuPersistentSlotStore, slot: number): void => {
 };
 
 describe('WebGpuPersistentSlotStore growth', () => {
+  test('invalidates an equal-length order on reselection and device replacement', () => {
+    withGpuBufferUsage(() => {
+      const store = createStore();
+      const order = new Uint32Array([1, 0]);
+
+      store.uploadOrder(order, 2);
+      expect(store.needsOrderUpload(2)).toBe(false);
+      expect(store.needsOrderUpload(3)).toBe(true);
+      order.reverse();
+      store.invalidateOrder();
+      expect(store.needsOrderUpload(2)).toBe(true);
+      store.uploadOrder(order, 2);
+      store.invalidateDeviceResources();
+      store.connectDevice(createMockDevice(), new GpuResourceAccountant(createRenderStats()));
+      expect(store.needsOrderUpload(2)).toBe(true);
+      store.destroy();
+    });
+  });
+
   test('re-uploads the rows it carried across, and only those', () => {
     withGpuBufferUsage(() => {
       const store = createStore();

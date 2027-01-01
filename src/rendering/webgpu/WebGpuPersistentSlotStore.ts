@@ -151,7 +151,7 @@ export class WebGpuPersistentSlotStore implements PersistentSlotBundle {
   private _dirtyBlocks = new Uint8Array(0);
   private _dirtyBlockCount = 0;
 
-  private _order = new Uint32Array(0);
+  private _uploadedOrderCount = 0;
   private _orderCapacity = 0;
 
   /**
@@ -495,27 +495,16 @@ export class WebGpuPersistentSlotStore implements PersistentSlotBundle {
     return slots > this._capacity;
   }
 
-  /** Whether uploading `count` order entries would replace the order buffer. */
-  public orderWouldGrow(count: number): boolean {
-    return count > this._orderCapacity;
+  public invalidateOrder(): void {
+    this._uploadedOrderCount = 0;
   }
 
-  /**
-   * Upload the `count` order entries at `offset`, in place, and return the
-   * buffer they live in.
-   *
-   * The buffer is sized for `orderCount`, the whole stream, on the first
-   * segment of a frame, so a later segment of a cut stream never replaces the
-   * buffer an earlier one's draw still references; and each segment writes
-   * only its own range, so the write never aliases a range an earlier draw in
-   * the same pass reads.
-   *
-   * This is the one per-frame upload proportional to the VISIBLE set rather than
-   * to the delta, and it is four bytes an entry: an insertion moves every later
-   * position, so a diff would have to answer where each survivor went, which
-   * costs more than rewriting the stream.
-   */
-  public uploadOrder(order: Uint32Array, orderCount: number, offset: number, count: number): GPUBuffer {
+  public needsOrderUpload(count: number): boolean {
+    return this._orderBuffer === null || this._uploadedOrderCount !== count;
+  }
+
+  /** All segments address the same selection through firstInstance. Upload it once before the first draw. */
+  public uploadOrder(order: Uint32Array, orderCount: number): void {
     const device = this._device;
 
     if (device === null) {
@@ -529,7 +518,6 @@ export class WebGpuPersistentSlotStore implements PersistentSlotBundle {
         next *= 2;
       }
 
-      this._order = new Uint32Array(next);
       this._orderBuffer?.destroy();
       this._orderBuffer = device.createBuffer({
         label: 'sprite:persistent-order-buffer',
@@ -542,21 +530,9 @@ export class WebGpuPersistentSlotStore implements PersistentSlotBundle {
         this._accountant?.reallocate(this._accountedOrderBytes, next * orderBytesPerEntry) ?? next * orderBytesPerEntry;
     }
 
-    this._order.set(order.subarray(offset, offset + count), offset);
-
-    // Rounded up to four bytes is a no-op here (entries are u32), but
-    // writeBuffer requires a multiple of 4 and a non-zero size is never asked
-    // for - the draw hook returns early on an empty segment.
-    device.queue.writeBuffer(
-      this._orderBuffer,
-      offset * orderBytesPerEntry,
-      this._order.buffer,
-      this._order.byteOffset + offset * orderBytesPerEntry,
-      count * orderBytesPerEntry,
-    );
-    this._accountant?.recordBufferUpload(count * orderBytesPerEntry);
-
-    return this._orderBuffer;
+    device.queue.writeBuffer(this._orderBuffer, 0, order.buffer, order.byteOffset, orderCount * orderBytesPerEntry);
+    this._uploadedOrderCount = orderCount;
+    this._accountant?.recordBufferUpload(orderCount * orderBytesPerEntry);
   }
 
   /**
@@ -595,7 +571,7 @@ export class WebGpuPersistentSlotStore implements PersistentSlotBundle {
     this._transforms = new Float32Array(0);
     this._quads = new Float32Array(0);
     this._tints = new Uint8Array(0);
-    this._order = new Uint32Array(0);
+    this.invalidateOrder();
     this._dirtyBlocks = new Uint8Array(0);
     this._dirtyBlockCount = 0;
     this.uniformWritten = false;

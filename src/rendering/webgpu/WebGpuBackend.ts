@@ -371,7 +371,7 @@ export class WebGpuBackend implements RenderBackend {
   private _loadOpForPass: GPULoadOp = 'load';
   /** Whether the bound target writes more than one colour attachment - see `draw`. */
   private _multiAttachmentTarget = false;
-  /** Reused one-element command-buffer list for `submit`. */
+  /** Ordered draw and mip command buffers for one submission. */
   private readonly _submitBatch: GPUCommandBuffer[] = [undefined as unknown as GPUCommandBuffer];
   private _renderer: Renderer | null = null;
   private _renderGroupTransform: Matrix | null = null;
@@ -1199,7 +1199,7 @@ export class WebGpuBackend implements RenderBackend {
       return this;
     }
 
-    this._flushActiveRendererAndEndPass();
+    this._renderer?.flush();
 
     const depth = this._clipDepth;
     const slot = (this._clipPixelStack[depth] ??= { x: 0, y: 0, width: 0, height: 0 });
@@ -1216,6 +1216,7 @@ export class WebGpuBackend implements RenderBackend {
     }
 
     this._clipDepth = depth + 1;
+    this._passCoordinatorInstance?.updateScissor();
 
     return this;
   }
@@ -1321,9 +1322,9 @@ export class WebGpuBackend implements RenderBackend {
       return this;
     }
 
-    this._flushActiveRendererAndEndPass();
-
+    this._renderer?.flush();
     this._clipDepth--;
+    this._passCoordinatorInstance?.updateScissor();
 
     return this;
   }
@@ -1869,45 +1870,52 @@ export class WebGpuBackend implements RenderBackend {
 
   /** Compute-only submissions pass false to preserve render-target content and mip state. */
   public submit(commandBuffer: GPUCommandBuffer, writesTarget = true): void {
-    // Reused one-slot batch: `submit` copies the list synchronously, and an
-    // effect frame submits hundreds of times.
-    this._submitBatch[0] = commandBuffer;
-    this.device.queue.submit(this._submitBatch);
-    this._accountant.recordQueueSubmission();
+    const target = writesTarget ? this._renderTarget : null;
+    const single = target instanceof RenderTexture ? this._getTextureState(target) : null;
 
-    if (!writesTarget) {
-      return;
+    // Append mip passes after the draw without delaying unrelated queue writes.
+    this._submitBatch[0] = commandBuffer;
+
+    try {
+      if (single !== null) {
+        this._appendTargetMips(single);
+      } else if (target instanceof MultiRenderTarget) {
+        for (const attachment of target.attachments) {
+          this._appendTargetMips(this._getTextureState(attachment));
+        }
+      }
+
+      this.device.queue.submit(this._submitBatch);
+      this._accountant.recordQueueSubmission();
+    } finally {
+      if (this._submitBatch.length > 1) {
+        this._submitBatch.length = 1;
+      }
     }
 
-    if (this._renderTarget === this._rootRenderTarget) {
+    if (target === this._rootRenderTarget) {
       this._hasPresentedFrame = true;
-    } else if (this._renderTarget instanceof MultiRenderTarget) {
-      // Every attachment of one target is written by the same pass, so they
-      // gain content together.
-      for (const attachment of this._renderTarget.attachments) {
-        this._markTargetContent(attachment);
+    } else if (single !== null) {
+      this._markTargetContent(single);
+    } else if (target instanceof MultiRenderTarget) {
+      for (const attachment of target.attachments) {
+        this._markTargetContent(this._getTextureState(attachment));
       }
-    } else if (this._renderTarget instanceof RenderTexture) {
-      this._markTargetContent(this._renderTarget);
     }
   }
 
-  /** Book a render texture as holding this frame's content, and refresh its mips. */
-  private _markTargetContent(texture: RenderTexture): void {
-    // The just-submitted pass wrote the existing storage. A target resized
-    // while that pass was open must not recreate its image here and mark the
-    // unwritten replacement as holding content; the next attachment sync owns
-    // replacement and resets the content flags.
-    const state = this._getTextureState(texture);
+  private _appendTargetMips(state: ManagedWebGpuTextureState): void {
+    if (state.mipLevelCount > 1) {
+      this._submitBatch.push(this._encodeMipmaps(state.texture, state.mipLevelCount, state.format, true));
+    }
+  }
 
+  private _markTargetContent(state: ManagedWebGpuTextureState): void {
+    // A resize during an open pass must leave the new storage unwritten until attachment sync.
     state.hasContent = true;
 
     if (state.multisample !== null) {
       state.multisample.hasContent = true;
-    }
-
-    if (state.mipLevelCount > 1) {
-      this._generateMipmaps(state.texture, state.mipLevelCount, state.format);
     }
   }
 
@@ -2186,7 +2194,7 @@ export class WebGpuBackend implements RenderBackend {
     }
 
     // Ending the active GPU pass - and thus `queue.submit` - is centralized here
-    // so it happens only at genuine boundaries (render-target / view / scissor /
+    // so it happens only at genuine boundaries (render-target / view /
     // stencil change, compositor, execute, plan / frame end), NOT once per batch
     // flush and not on a renderer switch. Instanced renderers record consecutive
     // batch flushes into the same open pass (via WebGpuPassArena) and no
@@ -3851,6 +3859,27 @@ export class WebGpuBackend implements RenderBackend {
       return this._syncDepthTexture(texture);
     }
 
+    const textureVersion = texture instanceof RenderTexture ? texture.textureVersion : texture.version;
+    const state = this._getTextureState(texture);
+
+    // Filtering and wrapping can change without invalidating the uploaded pixels.
+    this._assertTextureFilterable(texture, texture.scaleMode);
+    const nonFilterable = this.isNonFilterableTexture(texture);
+    const samplerKey = this._samplerKey(texture.scaleMode, texture.wrapMode, nonFilterable);
+
+    if (state.samplerKey !== samplerKey) {
+      state.samplerKey = samplerKey;
+      state.sampler = this._getSampler(texture.scaleMode, texture.wrapMode, nonFilterable);
+    }
+
+    return state.version === textureVersion ? state : this._syncTextureUpload(texture, state, textureVersion);
+  }
+
+  private _syncTextureUpload(
+    texture: Texture | RenderTexture,
+    current: ManagedWebGpuTextureState,
+    textureVersion: number,
+  ): ManagedWebGpuTextureState {
     // A texture whose image has not arrived yet is a lifecycle state, not a
     // caller error: the upload is skipped and the version left unstamped, so
     // the next frame that finds a source performs it. Raising here instead
@@ -3867,16 +3896,14 @@ export class WebGpuBackend implements RenderBackend {
       texture.compressed === null &&
       (texture.source === null || texture.width === 0 || texture.height === 0);
 
-    let state = this._getTextureState(texture);
+    let state = current;
     const compressedPayload = compressedPayloadOf(texture);
-    const textureVersion = texture instanceof RenderTexture ? texture.textureVersion : texture.version;
     const mipLevelCount = this._getMipLevelCount(texture);
     const shared = state.sharedBitmap;
 
     if (
       shared !== undefined &&
       texture instanceof Texture &&
-      state.version !== textureVersion &&
       (shared.bitmap !== texture._decodedAssetBitmap ||
         shared.bitmap.width !== texture.width ||
         shared.bitmap.height !== texture.height ||
@@ -3891,18 +3918,9 @@ export class WebGpuBackend implements RenderBackend {
       this._freeTextureStorage(previous);
     }
 
-    this._assertTextureFilterable(texture, texture.scaleMode);
-    const nonFilterable = this.isNonFilterableTexture(texture);
-    const samplerKey = this._samplerKey(texture.scaleMode, texture.wrapMode, nonFilterable);
-
-    if (state.samplerKey !== samplerKey) {
-      state.samplerKey = samplerKey;
-      state.sampler = this._getSampler(texture.scaleMode, texture.wrapMode, nonFilterable);
-    }
-
     if (state.sharedBitmap?.uploaded === true) {
       state.version = textureVersion;
-    } else if (!awaitingSource && state.version !== textureVersion) {
+    } else if (!awaitingSource) {
       const gpuFormat = this._getGpuTextureFormat(texture);
 
       if (
@@ -4606,55 +4624,55 @@ export class WebGpuBackend implements RenderBackend {
   }
 
   private _generateMipmaps(texture: GPUTexture, mipLevelCount: number, format: GPUTextureFormat): void {
-    if (mipLevelCount <= 1) {
-      return;
-    }
+    this.device.queue.submit([this._encodeMipmaps(texture, mipLevelCount, format, false)]);
+    this._accountant.recordQueueSubmission();
+  }
 
+  private _encodeMipmaps(texture: GPUTexture, mipLevelCount: number, format: GPUTextureFormat, cacheLevels: boolean): GPUCommandBuffer {
     const resources = this._getMipmapResources(format);
     const encoder = this.device.createCommandEncoder({ label: 'backend:command-encoder' });
+    let levels = resources.levels.get(texture);
 
-    for (let mipLevel = 1; mipLevel < mipLevelCount; mipLevel++) {
-      const bindGroup = this.device.createBindGroup({
-        label: 'backend:bind-group',
-        layout: resources.bindGroupLayout,
-        entries: [
-          {
-            binding: 0,
-            resource: texture.createView({
-              baseMipLevel: mipLevel - 1,
-              mipLevelCount: 1,
-            }),
+    if (levels === undefined) {
+      levels = [];
+      let view = texture.createView({ baseMipLevel: 0, mipLevelCount: 1 });
+
+      for (let mipLevel = 1; mipLevel < mipLevelCount; mipLevel++) {
+        const group = this.device.createBindGroup({
+          label: 'backend:bind-group',
+          layout: resources.bindGroupLayout,
+          entries: [
+            { binding: 0, resource: view },
+            { binding: 1, resource: resources.sampler },
+          ],
+        });
+
+        view = texture.createView({ baseMipLevel: mipLevel, mipLevelCount: 1 });
+        levels.push({
+          group,
+          descriptor: {
+            label: 'backend:render-pass',
+            colorAttachments: [{ view, clearValue: { r: 0, g: 0, b: 0, a: 0 }, loadOp: 'clear', storeOp: 'store' }],
           },
-          {
-            binding: 1,
-            resource: resources.sampler,
-          },
-        ],
-      });
-      const pass = encoder.beginRenderPass({
-        label: 'backend:render-pass',
-        colorAttachments: [
-          {
-            view: texture.createView({
-              baseMipLevel: mipLevel,
-              mipLevelCount: 1,
-            }),
-            clearValue: { r: 0, g: 0, b: 0, a: 0 },
-            loadOp: 'clear',
-            storeOp: 'store',
-          },
-        ],
-      });
+        });
+      }
+
+      // One-time asset uploads should not retain a view and bind group per mip.
+      if (cacheLevels) {
+        resources.levels.set(texture, levels);
+      }
+    }
+
+    for (const level of levels) {
+      const pass = encoder.beginRenderPass(level.descriptor);
       this._accountant.recordEncoderRenderPass();
-
       pass.setPipeline(resources.pipeline);
-      pass.setBindGroup(0, bindGroup);
+      pass.setBindGroup(0, level.group);
       pass.draw(3);
       pass.end();
     }
 
-    this.device.queue.submit([encoder.finish()]);
-    this._accountant.recordQueueSubmission();
+    return encoder.finish();
   }
 
   /** Single-mip base color attachment view required by WebGPU when `mipLevelCount > 1`. */
@@ -4736,7 +4754,7 @@ export class WebGpuBackend implements RenderBackend {
       magFilter: filterMode,
       mipmapFilter: 'nearest',
     });
-    const resources: MipmapResources = { bindGroupLayout, pipeline, sampler };
+    const resources: MipmapResources = { bindGroupLayout, pipeline, sampler, levels: new WeakMap() };
 
     cache.set(cacheKey, resources);
 
@@ -4745,6 +4763,7 @@ export class WebGpuBackend implements RenderBackend {
 }
 
 interface MipmapResources {
+  readonly levels: WeakMap<GPUTexture, Array<{ group: GPUBindGroup; descriptor: GPURenderPassDescriptor }>>;
   readonly bindGroupLayout: GPUBindGroupLayout;
   readonly pipeline: GPURenderPipeline;
   readonly sampler: GPUSampler;

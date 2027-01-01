@@ -9,6 +9,7 @@ export { createModelAnimationController3D, type ModelAnimationControllerOptions3
 export * from './LimbAnchor3D';
 export { ModelAnimationTarget3D } from './ModelAnimationTarget3D';
 export * from './MotionWarp3D';
+export * from './MultiLimbIk3D';
 export { NodeAnimationTarget3D } from './NodeAnimationTarget3D';
 export * from './PoseModifierStack3D';
 export { type QuaternionAnimationOptions, QuaternionAnimationSource, type QuaternionKey } from './QuaternionAnimationSource';

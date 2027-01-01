@@ -142,6 +142,7 @@ describe('curated curriculum preservation', () => {
         'examples/spatial/meridian.ts',
         'examples/spatial/native-environment.ts',
         'examples/spatial/cargo-shift.ts',
+        'examples/spatial/signal-step.ts',
         'examples/spatial/sunbreak.ts',
         'examples/spatial/tide-runner.ts',
         'examples/spatial/twin-flywheels.ts',

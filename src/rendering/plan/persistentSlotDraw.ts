@@ -16,6 +16,8 @@ import type { LiveEntry, SourceScope } from './renderSourceItem';
 export interface PersistentSlotBundle {
   /** Monotonic resource generation; a change invalidates every written slot. */
   readonly generation: number;
+  /** A new selection rewrote the order array in place. Drop any cached range before the next draw. */
+  invalidateOrder?(): void;
   /** Release the GPU resources (root destroy, source invalidation, backend switch). */
   destroy?(): void;
   /**

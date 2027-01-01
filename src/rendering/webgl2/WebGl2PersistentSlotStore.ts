@@ -107,6 +107,8 @@ export class WebGl2PersistentSlotStore implements PersistentSlotBundle {
 
   private _order = new Uint32Array(0);
   private _orderBuffer: WebGl2RenderBuffer | null = null;
+  private _uploadedOffset = -1;
+  private _uploadedCount = 0;
   /**
    * The vertex array object the owner draws this store's order buffer through.
    * Created by the owner on first draw, held here because its lifetime is the
@@ -352,18 +354,11 @@ export class WebGl2PersistentSlotStore implements PersistentSlotBundle {
     return uploadedRows;
   }
 
-  /**
-   * Upload the `count` order entries at `offset` and return the buffer they
-   * live in, at its start: WebGL2 has no base instance, so every segment of a
-   * cut stream is uploaded to position zero and drawn from there. GL orders
-   * the upload against the draws before it, so the rewrite never reaches an
-   * earlier segment.
-   *
-   * This is the one per-frame upload proportional to the VISIBLE set rather than
-   * to the delta, and it is four bytes an entry: an insertion moves every later
-   * position, so a diff would have to answer where each survivor went, which
-   * costs more than rewriting the stream.
-   */
+  public invalidateOrder(): void {
+    this._uploadedOffset = -1;
+  }
+
+  /** WebGL2 has no base instance, so only the last segment uploaded at position zero can be reused. */
   public uploadOrder(
     order: Uint32Array,
     offset: number,
@@ -375,6 +370,12 @@ export class WebGl2PersistentSlotStore implements PersistentSlotBundle {
     if (gl === null) {
       throw new Error('WebGl2PersistentSlotStore: device not connected before order upload.');
     }
+
+    if (this._orderBuffer !== null && offset === this._uploadedOffset && count === this._uploadedCount) {
+      return this._orderBuffer;
+    }
+
+    this.invalidateOrder();
 
     if (this._order.length < count) {
       let next = Math.max(initialSlotCapacity, this._order.length);
@@ -403,6 +404,9 @@ export class WebGl2PersistentSlotStore implements PersistentSlotBundle {
     } else {
       this._orderBuffer.upload(this._order, 0, uploadCount);
     }
+
+    this._uploadedOffset = offset;
+    this._uploadedCount = count;
 
     return this._orderBuffer;
   }
