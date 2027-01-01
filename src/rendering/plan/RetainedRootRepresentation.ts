@@ -403,6 +403,8 @@ export class RetainedRootRepresentation {
    * than allocated per frame.
    */
   public persistentDrawRecord(bundle: PersistentSlotBundle, slots: DerivedSelectionState): PersistentSlotDrawRecord {
+    bundle.invalidateOrder?.();
+
     const record = (this._slotRecord ??= {
       bundle,
       order: slots.order,

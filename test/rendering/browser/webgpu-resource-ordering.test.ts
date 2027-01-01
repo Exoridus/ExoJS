@@ -5,6 +5,7 @@ import { Container } from '#rendering/Container';
 import { Geometry } from '#rendering/geometry/Geometry';
 import { SpriteMaterial } from '#rendering/material/SpriteMaterial';
 import { Mesh } from '#rendering/mesh/Mesh';
+import { MultiRenderTarget } from '#rendering/MultiRenderTarget';
 import type { RetainedGroupFragment } from '#rendering/plan/RetainedGroupFragment';
 import { RenderingContext } from '#rendering/RenderingContext';
 import { RetainedContainer } from '#rendering/RetainedContainer';
@@ -13,6 +14,7 @@ import { Sprite } from '#rendering/sprite/Sprite';
 import { Text } from '#rendering/text/Text';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
+import { TextureFormat } from '#rendering/types';
 import { WebGpuTextureNormalizer } from '#rendering/webgpu/WebGpuTextureNormalizer';
 
 import { createWebGpuTestBackend } from './_backendSetup';
@@ -41,6 +43,55 @@ const green = [0, 128, 0, 128];
 const blue = [0, 0, 128, 128];
 
 describe('WebGPU resource ordering pixels', () => {
+  test('generates every attachment mip chain before the next read', async () => {
+    const backend = await createWebGpuTestBackend(16);
+    const target = new MultiRenderTarget(16, 16, { formats: [TextureFormat.Rgba8, TextureFormat.Rgba8], generateMipMap: true });
+    const device = backend.device;
+    device.pushErrorScope('validation');
+
+    try {
+      backend.setRenderTarget(target).resetStats().clear(Color.red).flushPending();
+      expect(backend.stats.queueSubmissions).toBe(1);
+
+      for (const attachment of target.attachments) {
+        expect(await readMip(device, backend._renderTargetTexture(attachment), 4, 1, 1)).toEqual([255, 0, 0, 255]);
+      }
+
+      expect(await device.popErrorScope()).toBeNull();
+    } finally {
+      target.destroy();
+      backend.destroy();
+    }
+  });
+
+  test('submits the complete mip chain with its draw and reuses bindings until resize', async () => {
+    const backend = await createWebGpuTestBackend(16);
+    const target = new RenderTexture(16, 16, { generateMipMap: true });
+    const device = backend.device;
+    device.pushErrorScope('validation');
+
+    try {
+      backend.setRenderTarget(target).clear(Color.red).flushPending();
+      expect(await readMip(device, backend._renderTargetTexture(target), 4, 1, 1)).toEqual([255, 0, 0, 255]);
+      const groups = vi.spyOn(device, 'createBindGroup');
+
+      backend.resetStats().clear(Color.green).flushPending();
+      expect(await readMip(device, backend._renderTargetTexture(target), 4, 1, 1)).toEqual([0, 255, 0, 255]);
+      expect(backend.stats.queueSubmissions).toBe(1);
+      expect(groups).not.toHaveBeenCalled();
+
+      target.setSize(8, 8);
+      backend.clear(Color.blue).flushPending();
+      expect(await readMip(device, backend._renderTargetTexture(target), 3, 1, 1)).toEqual([0, 0, 255, 255]);
+      expect(groups).toHaveBeenCalledTimes(3);
+      expect(await device.popErrorScope()).toBeNull();
+    } finally {
+      vi.restoreAllMocks();
+      target.destroy();
+      backend.destroy();
+    }
+  });
+
   test('normalizes distinct authored mip inputs and smaller reused staging extents', async () => {
     const backend = await createWebGpuTestBackend(16);
     const device = backend.device;

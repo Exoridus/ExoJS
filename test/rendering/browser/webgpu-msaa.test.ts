@@ -106,6 +106,44 @@ describe('WebGPU native multisample render targets', () => {
     },
   );
 
+  test('flushes batches under their original nested scissor without splitting the pass', async () => {
+    await setup();
+    const output = target();
+
+    backend.setRenderTarget(output).clear(Color.black);
+
+    // Grow the transform and instance buffers before measuring clip boundaries.
+    for (let i = 0; i < 8; i++) {
+      backend.draw(square(Color.white, 0, 0, size));
+    }
+
+    backend.flush().resetStats().clear(Color.black);
+    backend.draw(square(Color.red, 0, 0, size));
+    backend.pushScissorRect(new Rectangle(8, 0, 32, size));
+    backend.draw(square(Color.green, 0, 0, size));
+    backend.pushScissorRect(new Rectangle(24, 0, 32, size));
+    backend.draw(square(Color.blue, 0, 0, size));
+    backend.pushScissorRect(new Rectangle(0, 0, 4, size));
+    backend.draw(square(Color.white, 0, 0, size));
+    backend.popScissorRect().popScissorRect();
+    backend.draw(square(Color.white, 0, 32, size));
+    backend.popScissorRect();
+    backend.draw(square(Color.blue, 48, 0, 16));
+    backend.flush();
+
+    const passes = backend.stats.encoderRenderPasses;
+    const pixels = await backend.readPixels(output, 0, 0, size, size);
+
+    expect(pixel(pixels, 4, 8)).toEqual([255, 0, 0, 255]);
+    expect(pixel(pixels, 16, 8)).toEqual([0, 255, 0, 255]);
+    expect(pixel(pixels, 32, 8)).toEqual([0, 0, 255, 255]);
+    expect(pixel(pixels, 16, 48)).toEqual([255, 255, 255, 255]);
+    expect(pixel(pixels, 44, 48)).toEqual([255, 0, 0, 255]);
+    expect(pixel(pixels, 56, 8)).toEqual([0, 0, 255, 255]);
+    expect(passes).toBe(1);
+    await valid();
+  });
+
   test('preserves earlier draws through scissor, sampling, and readback pass boundaries', async () => {
     await setup();
     const output = target();

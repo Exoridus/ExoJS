@@ -9,6 +9,7 @@ import {
 } from '#rendering/text/atlasTextureSlots';
 import { type BitmapText } from '#rendering/text/BitmapText';
 import { packTextNodeData, packTextNodeTransform, textNodeDataFloats, textNodeDataTexels } from '#rendering/text/nodeDataPacker';
+import { sortTextQuads } from '#rendering/text/sortTextQuads';
 import type { TextPageQuads } from '#rendering/text/Text';
 import { Text } from '#rendering/text/Text';
 import { DataTexture } from '#rendering/texture/DataTexture';
@@ -198,7 +199,6 @@ export class WebGl2TextRenderer
   private readonly _pendingQuads: PendingQuad[] = [];
   private readonly _nodeIndexMap = new Map<Text | BitmapText, number>();
   private readonly _textureKeyMap = new Map<Texture, number>();
-  private _textureKeyCounter = 0;
 
   private _connection: TextRendererConnection | null = null;
 
@@ -434,44 +434,7 @@ export class WebGl2TextRenderer
     const backend = this.getBackend();
     const view = backend.view;
 
-    // Assign stable sort keys to atlas textures encountered this flush
-    for (const pq of this._pendingQuads) {
-      if (!this._textureKeyMap.has(pq.atlasTexture)) {
-        this._textureKeyMap.set(pq.atlasTexture, this._textureKeyCounter++);
-      }
-    }
-
-    // Sort by blend mode, then compatible atlas class, then texture identity.
-    // Up to eight textures of one class share a draw through the shader slot
-    // table; a differing blend mode breaks the batch because one draw call
-    // carries one blend state.
-    this._pendingQuads.sort((a, b) => {
-      const bc = a.blendMode - b.blendMode;
-
-      if (bc !== 0) {
-        return bc;
-      }
-
-      const sc = a.shaderType.localeCompare(b.shaderType);
-
-      if (sc !== 0) {
-        return sc;
-      }
-
-      const wc = a.atlasTexture.width - b.atlasTexture.width;
-
-      if (wc !== 0) {
-        return wc;
-      }
-
-      const hc = a.atlasTexture.height - b.atlasTexture.height;
-
-      if (hc !== 0) {
-        return hc;
-      }
-
-      return (this._textureKeyMap.get(a.atlasTexture) ?? 0) - (this._textureKeyMap.get(b.atlasTexture) ?? 0);
-    });
+    sortTextQuads(this._pendingQuads, this._textureKeyMap);
 
     // Iterate contiguous groups and draw each as one call
     const quads = this._pendingQuads;
@@ -961,7 +924,6 @@ export class WebGl2TextRenderer
     this._pendingQuads.length = 0;
     this._nodeIndexMap.clear();
     this._textureKeyMap.clear();
-    this._textureKeyCounter = 0;
     this._nodeCount = 0;
   }
 

@@ -27,6 +27,7 @@ import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 
 import { readWebGl2Pixel } from './_backendSetup';
 import { wireCoreRenderers } from './_coreRenderers';
+import { checkOrderReselection } from './_persistentOrder';
 import { expectPixelNear } from './_pixels';
 
 const canvasSize = 64;
@@ -116,6 +117,11 @@ const settle = (backend: WebGl2Backend, node: RenderNode, frames = 6): void => {
 };
 
 describe('WebGL2 persistent-indexed selection', () => {
+  test('refreshes an equal-length order rewritten in place after a pan', async () => {
+    const backend = await createBackend();
+    checkOrderReselection(backend, solidTexture('#ffffff'), () => readWebGl2Pixel(backend, 8, 8));
+  });
+
   test.each([undefined, true, false])('RenderTexture orientation survives persistent promotion (flipY=%s)', async flipY => {
     const backend = await createBackend();
     const texture = new RenderTexture(tile, tile * 2, flipY === undefined ? undefined : { flipY });
@@ -149,6 +155,8 @@ describe('WebGL2 persistent-indexed selection', () => {
 
       expect(root._retainedRootRepresentation().heldPersistentSlots).not.toBeNull();
       expect(persistentDraw).toHaveBeenCalled();
+      render(backend, root);
+      expect(backend.stats.bufferUploadBytes).toBe(0);
       expectPixelNear(readWebGl2Pixel(backend, tile / 2, tile / 2), liveTop);
       expectPixelNear(readWebGl2Pixel(backend, tile / 2, tile * 1.5), liveBottom);
     } finally {

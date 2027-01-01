@@ -10,7 +10,7 @@
  * `RenderStats.drawCalls`: the recorder sees every `drawArrays`/`drawElements`,
  * the stats see only the renderers' own submissions.
  */
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { Color } from '#core/Color';
 import { Container } from '#rendering/Container';
@@ -291,11 +291,14 @@ describe('colour-managed upload cost on WebGPU', () => {
     expect(backend.stats.textureUploadBytes).toBe(TEXTURE_BYTES);
 
     backend.resetStats();
+    const pixels = vi.spyOn(texture, 'pixels', 'get');
 
     for (let bind = 0; bind < 5; bind++) {
       backend.getTextureBinding(texture);
     }
 
+    expect(pixels).not.toHaveBeenCalled();
+    pixels.mockRestore();
     expect(normalizePasses()).toBe(1);
     expect(backend.stats.textureUploadBytes).toBe(0);
 

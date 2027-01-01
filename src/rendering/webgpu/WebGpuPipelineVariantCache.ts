@@ -21,18 +21,18 @@ import type { WebGpuStencilMode } from './stencilState';
  *
  * @internal
  */
-export class WebGpuPipelineVariantCache<T> {
-  private readonly _byFormat = new Map<GPUTextureFormat, Map<number, T>>();
+export class WebGpuPipelineVariantCache<T, Format extends string = GPUTextureFormat> {
+  private readonly _byFormat = new Map<Format, Map<number, T>>();
 
-  public get(format: GPUTextureFormat, variant: number): T | undefined {
+  public get(format: Format, variant: number): T | undefined {
     return this._byFormat.get(format)?.get(variant);
   }
 
-  public has(format: GPUTextureFormat, variant: number): boolean {
+  public has(format: Format, variant: number): boolean {
     return this._byFormat.get(format)?.has(variant) ?? false;
   }
 
-  public set(format: GPUTextureFormat, variant: number, value: T): void {
+  public set(format: Format, variant: number, value: T): void {
     let variants = this._byFormat.get(format);
 
     if (variants === undefined) {
