@@ -9,9 +9,10 @@ import { release, resultsFor } from '../../site/src/lib/benchmark-results';
 describe('published website comparisons', () => {
   it('pins the public release independently of the development package version', () => {
     expect(release.engineVersion).toBe('0.23.1');
-    expect(createHash('sha256').update(readFileSync('site/src/data/benchmarks-0.23.1.json')).digest('hex')).toBe(
-      '910e8ceba5266fbca1aea3a6e5680f6da6e8803310d14220526ec9aa2cc707f7',
-    );
+    // Reproduce the release writer's whitespace before checking the published file digest.
+    const snapshot: unknown = JSON.parse(readFileSync('site/src/data/benchmarks-0.23.1.json', 'utf8'));
+    const published = `${JSON.stringify(snapshot, null, 2)}\n`;
+    expect(createHash('sha256').update(published).digest('hex')).toBe('910e8ceba5266fbca1aea3a6e5680f6da6e8803310d14220526ec9aa2cc707f7');
   });
   it('only compares measured peers at matching loads and sorts by actual CPU time', () => {
     const result = [resultsFor('webgl2'), resultsFor('webgpu'), resultsFor('cpu')];

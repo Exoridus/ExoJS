@@ -541,9 +541,7 @@
       "medianCpuMs": 0.03500000387430191,
       "medianP95Ms": 0.07000000029802322,
       "medianP99Ms": 0.09000000357627869,
-      "reasons": [
-        "The measurement clock was not established."
-      ]
+      "reasons": ["The measurement clock was not established."]
     },
     {
       "domain": "rendering",
@@ -671,9 +669,7 @@
       "medianCpuMs": 0.03999999910593033,
       "medianP95Ms": 0.08999999612569809,
       "medianP99Ms": 0.14000000059604645,
-      "reasons": [
-        "The measurement clock was not established."
-      ]
+      "reasons": ["The measurement clock was not established."]
     },
     {
       "domain": "rendering",
@@ -769,9 +765,7 @@
       "medianCpuMs": 0.03500000387430191,
       "medianP95Ms": 0.07000000029802322,
       "medianP99Ms": 0.08999999612569809,
-      "reasons": [
-        "The measurement clock was not established."
-      ]
+      "reasons": ["The measurement clock was not established."]
     },
     {
       "domain": "rendering",
