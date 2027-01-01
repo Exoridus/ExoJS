@@ -37,7 +37,8 @@ const check = (point: Vector3Like): void => {
   }
 };
 
-/** Analytic swing corrections for consecutive joints. Borrows nodes, preserves bone lengths and authored twist.
+/**
+ * Analytic swing corrections for consecutive joints. Borrows nodes, preserves bone lengths and authored twist.
  * Ancestors of the end joint need finite, nonzero uniform absolute scale. The product of their
  * largest-to-smallest axis magnitude ratios may exceed 1 by at most 2e-5 for export roundoff.
  */
@@ -69,7 +70,7 @@ export class TwoBoneIk3D {
     const { target, pole, weight = 1, minBend = 0, maxBend = Math.PI, endRotation } = contact;
     const { root, middle, end, a, b, c, axis, bend, elbow, goal } = this;
 
-    this.validateChain();
+    const noisyScale = this.validateChain();
     this.validateContact(target, pole, endRotation, weight, minBend, maxBend);
     root.transform.toWorld(origin, a);
     middle.transform.toWorld(origin, b);
@@ -112,15 +113,21 @@ export class TwoBoneIk3D {
     const high = limbReach(first, second, minBend);
     const reach = Math.max(low, Math.min(distance, high));
     const along = reach > 1e-12 ? (((first - second) * (first + second)) / reach + reach) * 0.5 : 0;
+    // Use the shorter side for the height when preserving the analytic lower direction.
+    // Subtracting nearly equal upper lengths can otherwise erase the bend entirely.
+    const heightSquared =
+      noisyScale && second < first ? second * second - (reach - along) * (reach - along) : first * first - along * along;
     elbow
       .copy(a)
       .addScaledVector(axis, along)
-      .addScaledVector(bend, Math.sqrt(Math.max(0, first * first - along * along)));
+      .addScaledVector(bend, Math.sqrt(Math.max(0, heightSquared)));
     goal.copy(a).addScaledVector(axis, reach);
     this.aim(root, a, b, elbow);
     middle.transform.toWorld(origin, b);
     end.transform.toWorld(origin, c);
-    this.aim(middle, b, c, goal);
+    // A small scale error can move the elbow by more than the entire lower bone.
+    // Preserve the analytic bend direction instead of chasing that positional error.
+    this.aim(middle, b, c, goal, noisyScale ? elbow : b);
 
     if (weight < 1) {
       root.rotation.copy(this.upper.slerp(root.rotation, weight));
@@ -134,7 +141,7 @@ export class TwoBoneIk3D {
     return end.transform.toWorld(origin, c).distanceTo(target);
   }
 
-  private validateChain(): void {
+  private validateChain(): boolean {
     const { root, middle, end } = this;
 
     if (middle.parent !== root || end.parent !== middle || end.destroyed || middle.destroyed || root.destroyed) {
@@ -145,7 +152,7 @@ export class TwoBoneIk3D {
       throw new RangeError('IK joint origins must be zero.');
     }
 
-    validateIkScale(middle, true);
+    return validateIkScale(middle, true);
   }
 
   private validateContact(
@@ -171,10 +178,10 @@ export class TwoBoneIk3D {
     }
   }
 
-  private aim(node: Node3D, pivot: Vector3, child: Vector3, desired: Vector3): void {
+  private aim(node: Node3D, pivot: Vector3, child: Vector3, desired: Vector3, desiredPivot = pivot): void {
     const { from, to, cross, inverse, swing } = this;
     from.copy(child).subtract(pivot);
-    to.copy(desired).subtract(pivot);
+    to.copy(desired).subtract(desiredPivot);
 
     // Transform BOTH directions before crossing. This also handles reflected parents.
     if (node.parent) {

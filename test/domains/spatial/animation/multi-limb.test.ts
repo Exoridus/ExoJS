@@ -206,6 +206,33 @@ describe('shared pelvis IK', () => {
     expect(evaluate).toThrow();
   });
 
+  it.each(['two', 'multi'])('keeps short lower bones within bend limits under export noise (%s)', kind => {
+    for (const length of [0.001, 0.00001, 1e-8]) {
+      for (const distance of [0.5, 2]) {
+        const pelvis = new Node3D().setScale(1, 1.000014, 1);
+        const limb = leg(pelvis, 0);
+        limb.middle.setPosition(1, 0, 0);
+        limb.end.setPosition(length, 0, 0);
+        const goal = { ...limb, target: v(0, distance), pole: v(1), minBend: 0.14, maxBend: 2.35 };
+        const { root, middle, end, target } = goal;
+        let residual: number;
+
+        if (kind === 'two') {
+          residual = new TwoBoneIk3D(root, middle, end).solve(goal);
+        } else {
+          const solver = new MultiLimbIk3D(pelvis, [goal], { maxShift: 0 });
+          solver.apply(0);
+          residual = solver.residual;
+        }
+
+        expect(flexion(goal)).toBeCloseTo(distance < 1 ? goal.maxBend : goal.minBend, 4);
+        expect(world(middle).x).toBeGreaterThan(0);
+        expect(world(middle).distanceTo(world(end)) / length).toBeCloseTo(1, 4);
+        expect(residual).toBeCloseTo(world(end).distanceTo(target), 10);
+      }
+    }
+  });
+
   it('rechecks sampled scales before moving any limb and preserves the noisy FK input', () => {
     const { owner, right, pelvis, solver, stack, evaluate } = rig();
     right.root.name = 'Thigh';

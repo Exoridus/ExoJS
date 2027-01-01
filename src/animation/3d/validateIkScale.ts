@@ -1,8 +1,9 @@
 import type { Node3D } from '#rendering/3d/Node3D';
 
+// Return whether scale noise can displace the solved elbow.
 // Bound cumulative distortion even when several noisy ancestors stretch the same axis.
 // Wanderer's exported thighs alone differ by 1.37e-5. Never rewrite the sampled scale.
-export const validateIkScale = (middle: Node3D, allowReflection: boolean): void => {
+export const validateIkScale = (middle: Node3D, allowReflection: boolean): boolean => {
   let spread = 1;
 
   for (let node: Node3D | null = middle; node; node = node.parent) {
@@ -26,4 +27,6 @@ export const validateIkScale = (middle: Node3D, allowReflection: boolean): void 
       );
     }
   }
+
+  return spread > 1;
 };
