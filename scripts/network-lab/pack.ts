@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 
@@ -8,6 +8,7 @@ const root = resolve(import.meta.dirname, '../..');
 const output = join(root, '.workspace/network');
 const manifest = (dir: string) => JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
 const core = manifest(root);
+const revision = spawnSync('git', ['rev-parse', '--verify', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout?.trim() || 'next';
 mkdirSync(output, { recursive: true });
 
 const npm = (args: string[], cwd: string) =>
@@ -39,7 +40,7 @@ const stageDoc = (dir: string, stage: string, file: string) => {
 
     const target = relative(root, source).split(sep).join('/');
 
-    return `](https://github.com/Exoridus/ExoJS/blob/next/${target}${anchor})`;
+    return `](https://github.com/Exoridus/ExoJS/blob/${revision}/${target}${anchor})`;
   });
   writeFileSync(join(stage, file), doc);
 };

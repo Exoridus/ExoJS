@@ -198,11 +198,9 @@ export class Forwarding {
       }
       case 'transmit':
         if (typeof data !== 'boolean') break;
-        if (!p.producer && !this.access.read(p.key)?.publish) return;
+        if (!this.access.read(p.key)?.publish) return this.restrictPublishing(p);
         if (!p.producer) break;
-        if (!data) return p.producer.pause();
-        if (!this.access.read(p.key)?.publish) break;
-        return p.producer.resume();
+        return data ? p.producer.resume() : p.producer.pause();
       case 'unpublish':
         this.stopPublishing(p);
         return;
@@ -274,6 +272,12 @@ export class Forwarding {
     }
   }
 
+  private restrictPublishing(p: Peer) {
+    if (!p.producer) return;
+    this.stopPublishing(p);
+    send(p.socket, { op: 'stop' });
+  }
+
   private stopPublishing(p: Peer) {
     p.producer?.close();
     delete p.producer;
@@ -307,10 +311,7 @@ export class Forwarding {
         this.revoke(p.key);
         continue;
       }
-      if (!m.publish && p.producer) {
-        this.stopPublishing(p);
-        send(p.socket, { op: 'stop' });
-      }
+      if (!m.publish) this.restrictPublishing(p);
       members.push({ ...m, listen: m.listen && !p.deaf && !!p.down, publish: m.publish && !!p.producer });
       prior.set(p.key, new Set(p.edges.keys()));
     }

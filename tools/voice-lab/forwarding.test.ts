@@ -186,6 +186,7 @@ test('a publisher losing only send access can still listen', async () => {
     },
   } as unknown as rtc.Producer;
   world.set(key, { publish: false });
+  await s.request('transmit', true);
   voice.update();
   try {
     assert.ok(closed);
