@@ -1,5 +1,10 @@
 import type * as Monaco from 'monaco-editor';
 
+// Monaco can restore bracket decorations when it swaps models. Keep every
+// nesting level at the text contrast of the selected theme.
+const bracketColors = (foreground: string): Record<string, string> =>
+  Object.fromEntries(Array.from({ length: 6 }, (_, index) => [`editorBracketHighlight.foreground${index + 1}`, foreground]));
+
 export const defineEditorTheme = (monaco: typeof Monaco): void => {
   const style = getComputedStyle(document.documentElement);
   const color = (name: string): string => style.getPropertyValue(`--${name}`).trim();
@@ -26,6 +31,7 @@ export const defineEditorTheme = (monaco: typeof Monaco): void => {
       ['variable.parameter', 'text'],
     ].map(([token, name]) => ({ token, foreground: light(name).slice(1) })),
     colors: {
+      ...bracketColors(light('text')),
       'editor.background': light('background'),
       'editor.foreground': light('text'),
       'editorLineNumber.foreground': light('comment'),
@@ -52,6 +58,7 @@ export const defineEditorTheme = (monaco: typeof Monaco): void => {
       rule('attribute.name', 'parameter'),
     ],
     colors: {
+      ...bracketColors(color('code-text')),
       'editor.background': color('color-stage'),
       'editor.foreground': color('code-text'),
       'editorLineNumber.foreground': color('color-night-muted'),

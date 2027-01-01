@@ -358,7 +358,7 @@ export const Editor = ({
   const status = starting ? 'loading' : feedbackStatus;
   const displayStatus = stopped && status === 'idle' ? 'stopped' : status;
   let previewMessage = 'Preview stopped';
-  let previewHint = 'Use Run above to start the preview.';
+  let previewHint = stopped && autoRun ? 'Choose Run to resume automatic updates.' : 'Choose Run to start the preview.';
 
   if (starting || runStatus === 'compiling') {
     previewMessage = starting ? 'Loading example...' : 'Starting preview...';
