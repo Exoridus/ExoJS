@@ -112,7 +112,7 @@ class SignalStep extends SpatialShowcaseScene {
       maxBend: 2.5,
     };
     this.solver = new MultiLimbIk3D(get('Hips'), [left, right, arm], { maxShift: 0.22, iterations: 24 });
-    this.pass = { stage: 'contact', modifier: this.solver, weight: 1 };
+    this.pass = { stage: 'pose', modifier: this.solver, weight: 1 };
     this.stack = new PoseModifierStack3D(this.solver.joints, [this.pass]);
     const dot = this.geometry(createSphere3D(0.034, 12, 8));
     const mint = this.material(new UnlitMaterial3D({ color: 0x62ffe0, castShadow: false }));

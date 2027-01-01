@@ -36,30 +36,40 @@ const length = (v: Vector3): number => {
 };
 
 class Limb {
+  public readonly goal: LimbGoal3D;
   public readonly solver: TwoBoneIk3D;
   public readonly contact: LimbContact3D & { weight: number };
   public readonly offset = new Vector3();
   public readonly direction = new Vector3();
+  public near = 0;
   public low = 0;
   public high = 0;
 
-  public constructor(public readonly goal: LimbGoal3D) {
+  public constructor(goal: LimbGoal3D) {
     const { root, middle, end, target, pole, minBend = 0, maxBend = Math.PI } = goal;
 
     if (!(minBend >= 0 && minBend <= maxBend && maxBend <= Math.PI)) {
       throw new RangeError('Invalid IK bend range.');
     }
 
+    this.goal = {
+      ...goal,
+      get weight() {
+        return goal.weight ?? 1;
+      },
+    };
     this.solver = new TwoBoneIk3D(root, middle, end);
     this.contact = { target, ...(pole && { pole }), minBend, maxBend, weight: 1 };
   }
 }
 
 /**
- * Coordinate disjoint two-bone limbs by translating one visual pelvis. Install in the contact
+ * Coordinate disjoint two-bone limbs by translating one visual pelvis. Install in the pose
  * stage of {@link PoseModifierStack3D} with all `joints`. Keep movement and extracted motion above it.
  *
  * @remarks
+ * Solve before interruption blending so a previous pelvis offset cannot be added twice.
+ * During a transition the stack eases the solved pose, so contacts may slide until it finishes.
  * Bind consecutive joints below the pelvis with positive uniform ancestor scales. Mutate the
  * borrowed world points, rotations and weights in place before evaluation. The solver projects
  * the shared offset into each limb's reach interval, averages corrections and limits travel.
@@ -82,7 +92,7 @@ export class MultiLimbIk3D implements PoseModifier3D {
   private readonly tolerance: number;
   /** Projection steps used by the last sample. */
   public steps = 0;
-  /** Largest active end position error in world units after blending. */
+  /** Largest active end position error in world units after solver influence, before stack inertia. */
   public residual = 0;
 
   public constructor(
@@ -180,6 +190,8 @@ export class MultiLimbIk3D implements PoseModifier3D {
       throw new RangeError('IK requires finite nonzero bones.');
     }
 
+    // A center target has no unique projection. Keep the sampled upper axis through roundoff.
+    limb.near = (first + second) * 1e-6;
     limb.low = limbReach(first, second, contact.maxBend ?? Math.PI);
     limb.high = limbReach(first, second, contact.minBend ?? 0);
     direction.subtract(offset).normalize();
@@ -199,8 +211,8 @@ export class MultiLimbIk3D implements PoseModifier3D {
       this.steps++;
       step.set(0, 0, 0);
 
-      for (const { offset, low, high, goal, direction } of this.limbs) {
-        if (goal.weight === 0) {
+      for (const { offset, low, high, contact, direction, near } of this.limbs) {
+        if (contact.weight === 0) {
           continue;
         }
 
@@ -208,7 +220,7 @@ export class MultiLimbIk3D implements PoseModifier3D {
         const error = distance - Math.max(low, Math.min(distance, high));
 
         if (error !== 0) {
-          step.addScaledVector(distance > 1e-10 ? delta.multiplyScalar(1 / distance) : direction, error * ((goal.weight ?? 1) / total));
+          step.addScaledVector(distance > near ? delta.multiplyScalar(1 / distance) : direction, error * (contact.weight / total));
         }
       }
 
@@ -247,6 +259,7 @@ export class MultiLimbIk3D implements PoseModifier3D {
 
     for (const limb of this.limbs) {
       const pull = this.measure(limb);
+      limb.contact.weight = pull;
       total += pull;
       influence = Math.max(influence, pull);
     }
@@ -269,7 +282,7 @@ export class MultiLimbIk3D implements PoseModifier3D {
 
     for (const { solver, goal, contact } of this.limbs) {
       const { middle, end, worldRotation } = goal;
-      contact.weight = weight * (goal.weight ?? 1);
+      contact.weight *= weight;
 
       if (!contact.weight) {
         continue;
@@ -281,7 +294,7 @@ export class MultiLimbIk3D implements PoseModifier3D {
         rotation.identity();
 
         for (let node: Node3D | null = middle; node; node = node.parent) {
-          rotation.premultiply(node.rotation);
+          rotation.premultiply(this.targetRotation.copy(node.rotation).normalize());
         }
 
         end.rotation.slerp(this.targetRotation.copy(worldRotation).normalize().premultiply(rotation.invert()), contact.weight);

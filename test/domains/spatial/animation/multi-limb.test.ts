@@ -30,7 +30,7 @@ const rig = (iterations = 32, maxShift = 0.4) => {
   hand.target.set(2.7, 0.8, 0);
   const goals = [left, right, hand];
   const solver = new MultiLimbIk3D(pelvis, goals, { maxShift, iterations, tolerance: 1e-10 });
-  const pass = { stage: 'contact' as const, modifier: solver, weight: 1 };
+  const pass = { stage: 'pose' as const, modifier: solver, weight: 1 };
   const stack = new PoseModifierStack3D(solver.joints, [pass]);
   const evaluate = () => stack.evaluate(0, 0, idle);
 
@@ -114,7 +114,7 @@ describe('shared pelvis IK', () => {
     const pelvis = new Node3D();
     const g = leg(pelvis, 0);
     const solver = new MultiLimbIk3D(pelvis, [{ ...g, minBend: 0.3, maxBend: 2.1 }], { maxShift: 0.1 });
-    const stack = new PoseModifierStack3D(solver.joints, [{ stage: 'contact', modifier: solver }]);
+    const stack = new PoseModifierStack3D(solver.joints, [{ stage: 'pose', modifier: solver }]);
 
     for (const y of [-100, -1.5, 0, -1e-14, -100]) {
       g.target.y = y;
@@ -137,8 +137,14 @@ describe('shared pelvis IK', () => {
     right.weight = 0;
     evaluate();
     expect(pelvis.position.x).toBeCloseTo(-0.4);
-    stack.transition(0.3);
-    stack.evaluate(0.1, 0.1, idle);
+    for (let i = 0; i < 10; i++) {
+      stack.transition(0.3);
+      stack.evaluate(0, 0, idle);
+      expect(pelvis.position.x).toBeCloseTo(-0.4);
+      stack.evaluate(0.1, 0.1, idle);
+      expect(pelvis.position.x).toBeCloseTo(-0.4);
+    }
+
     stack.transition(0.2);
     stack.evaluate(0.2, 0.3, idle);
     expect(pelvis.position.x).toBeCloseTo(-0.4);
@@ -210,5 +216,30 @@ describe('shared pelvis IK', () => {
       evaluate();
       expect(pelvis.position.y).toBeCloseTo(-0.2 * weight, 10);
     }
+  });
+
+  it('keeps the sampled bend branch across near-coincident goals in either direction', () => {
+    const pelvis = new Node3D();
+    const g = leg(pelvis, 0);
+    const solver = new MultiLimbIk3D(pelvis, [{ ...g, maxBend: 2.1 }], { maxShift: 0.1 });
+    const stack = new PoseModifierStack3D(solver.joints, [{ stage: 'pose', modifier: solver }]);
+
+    for (const y of [-1e-8, 0, 1e-8]) {
+      g.target.y = y;
+      stack.evaluate(0, 0, idle);
+      expect(pelvis.position.y).toBeCloseTo(0.1, 10);
+      expect(world(g.middle).z).toBeGreaterThan(0);
+    }
+  });
+
+  it('keeps writes on the bound joints if an input record is reused', () => {
+    const pelvis = new Node3D();
+    const goal = { ...leg(pelvis, 0), worldRotation: new Quaternion().setFromEuler(1) };
+    const other = leg(pelvis, 1);
+    const solver = new MultiLimbIk3D(pelvis, [goal], { maxShift: 0 });
+    Object.assign(goal, other);
+    solver.apply(0);
+    expect(other.end.rotation.clone()).toEqual(new Quaternion());
+    expect(other.middle.rotation.clone()).toEqual(new Quaternion());
   });
 });
