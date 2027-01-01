@@ -245,8 +245,6 @@ A mesh can carry named `shapes` (blend shapes): one `x, y` offset per vertex, in
 
 <SourceSnippet source="examples/guides/character-rigs/recipes.ts" region="animate-face" title="Animate face" />
 
-
-
 ### Clipping
 
 A `clip` attachment is a polygon in its slot bone's space. While its slot shows it, every slot drawn after it, up to and including its `end` slot, renders through a stencil clip to the polygon. The polygon itself is invisible and may be concave. Clipped slots follow draw-order changes, attachment switches and the polygon's bone every pose, on both renderers, through Core's `RenderNode.clipShape`. A clip that starts inside another clip's range has no effect, and sockets are never clipped. The clip boundary is a render barrier, so batching stops at it.
@@ -297,7 +295,7 @@ In the next scene, aim across the body during an attack. Follow the weapon light
 A masked attack layer, an additive recoil layer, IK aiming and bone sockets for lights, particles and hit boxes. Click parts to damage them.
 
 <a id="mech-serpent"></a>
-<ExamplePreview chapter="tweens-animation" slug="mech-serpent" />
+[Open mech serpent in the Playground](/ExoJS/playground/?version=current&example=tweens-animation/mech-serpent)
 
 A free-root FABRIK chain makes the body follow its head; generated clips add fins and jaw on top.
 

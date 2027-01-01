@@ -26,6 +26,7 @@ class GameScene extends Scene {
     this.pausePanel.addChild(label);
     this.pausePanel.visible = false;
     this.ui.addChild(this.pausePanel);
+    this.track(this.app.input.onPointerTap.subscribe(() => this.togglePause()));
     this.inputs.onStart(Keyboard.Escape, () => this.togglePause(), { when: SceneAvailability.Always });
   }
 

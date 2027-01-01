@@ -517,7 +517,7 @@ describe('actual guide workflows on WebGL2', { concurrent: false }, () => {
   }, 30_000);
 
   test('enemy sensors dispatch each contact once and destroy their component-owned bodies', async () => {
-    const app = await boot(() => import('../../../examples/guides/gameplay-collision/enemy-sensors'), 'EnemySensorScene');
+    const app = await boot(() => import('../../../examples/guide-fixtures/enemy-sensors'), 'EnemySensorScene');
     const scene = currentScene(app);
     const player = scene.root.children[0] as Sprite;
     const status = scene.ui.children[0] as Label;

@@ -14,6 +14,10 @@ When a drawable lands between device pixels — a camera at a fractional offset,
 
 The value is a member of the numeric `PixelSnapMode` enum imported above — `PixelSnapMode.None` (0), `PixelSnapMode.Position` (1), `PixelSnapMode.Geometry` (2) — and defaults to `PixelSnapMode.None` (existing behavior). Log the enum object itself to see every option at once. Setting the current value is a no-op; setting anything outside the enum throws and leaves the prior mode unchanged.
 
+<ExamplePreview chapter="sprites-textures" slug="texture-sampling" />
+
+Enable motion in the sampling example. Hold magnification constant and switch Pixel snap from None to Position: the sprite origins now move in device-pixel steps on both rows. Compare Nearest and Linear in that same mode. Snapping changes where geometry lands, while the sampler still decides which texels contribute to each pixel.
+
 ## Render-only, by contract
 
 Snapping adjusts only the per-frame data handed to the GPU. It never mutates logical state:
@@ -66,9 +70,5 @@ Chunk origins snap on the shared device grid, and a chunk's internal tile geomet
 - **Logical bounds stay logical.** `getBounds()` reports unsnapped values. The rasterised result may differ from them by less than one device pixel.
 
 ## Where to go next
-
-<ExamplePreview chapter="sprites-textures" slug="texture-sampling" />
-
-Enable motion in the sampling example. Hold magnification constant and switch Pixel snap from None to Position: the sprite origins now move in device-pixel steps on both rows. Compare Nearest and Linear in that same mode. Snapping changes where geometry lands, while the sampler still decides which texels contribute to each pixel.
 
 For a related example, see [Render targets](/ExoJS/guide/rendering/render-targets/), which draws a scene into a texture you can reuse.

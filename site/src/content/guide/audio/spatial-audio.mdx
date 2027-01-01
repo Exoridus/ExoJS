@@ -15,6 +15,11 @@ Spatial audio in ExoJS is 2D by default: a single shared listener and any number
 Sources are panned with the Web Audio `equalpower` model — right for a top-down or side-on scene, but not a precise stereo mixer. When you need an exact, listener-independent left/right balance, keep the sound non-spatial (`position = null`) and set the bus `pan` instead.
 </Callout>
 
+<a id="listener-and-source"></a>
+<ExamplePreview chapter="spatial-audio" slug="listener-and-source" />
+
+Drag the pulse around the listener or press O to orbit. F cycles linear, inverse and exponential distance models. Tap the listener or press Space to stop and resume.
+
 ## The listener
 
 The [`VirtualAudioListener`](/ExoJS/api/virtual-audio-listener/) lives at `app.audio.listener` — one per `Application`, not one per process. Set its position directly or point it at a target that updates every frame:
@@ -202,11 +207,6 @@ The Web Audio `PannerNode` maps to 3D space with +Y as up. ExoJS lays the world 
 ExoJS defaults to the panner's `equalpower` model for 2D spatialisation. If you need deterministic non-spatial left/right balance, keep sounds non-spatial (`position = null`) and use bus-level `pan` instead.
 
 ## Examples
-
-<a id="listener-and-source"></a>
-<ExamplePreview chapter="spatial-audio" slug="listener-and-source" />
-
-Drag the pulse around the listener or press O to orbit. F cycles linear, inverse and exponential distance models. Tap the listener or press Space to stop and resume.
 
 <a id="falloff-curves"></a>
 The same example lets you switch distance models without restarting its voice.

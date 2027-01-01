@@ -19,6 +19,8 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 Export your sprite from Aseprite as a JSON sheet (**File → Export Sprite Sheet**, with *Output → JSON Data* enabled). Either *Array* or *Hash* frame layout works, and tags become animation clips.
 
+<ExamplePreview chapter="tilemap" slug="tiled-map-import" />
+
 ## Loading a native document
 
 Import `AsepriteBinaryAssetType` from `@codexo/exojs/aseprite` and call `await loader.load({ type: AsepriteBinaryAssetType, source: 'sprites/hero.aseprite' })`. The same type accepts `.ase`. It reads the authored file, composites its cels into a sheet-owned atlas at runtime and returns an `AsepriteSheet`. Use `sheet.createAnimatedSprite().play('walk')` with a tag authored in the file. Compressed cels require `DecompressionStream`.
@@ -191,5 +193,3 @@ The scope that loads an `AsepriteSheet` owns its claim, and a JSON sheet's depen
 - **Guides:** [Sprites](/ExoJS/guide/rendering/sprites/) and [Loading & resources](/ExoJS/guide/assets/loading-and-resources/) cover the rendering and asset model the sheet plugs into.
 
 Switch the spirit between its native Aseprite file and its exported sheet. Watch the frame sequence.
-
-<ExamplePreview chapter="tilemap" slug="tiled-map-import" />

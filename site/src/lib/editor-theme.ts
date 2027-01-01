@@ -2,8 +2,8 @@ import type * as Monaco from 'monaco-editor';
 
 export const defineEditorTheme = (monaco: typeof Monaco): void => {
   const style = getComputedStyle(document.documentElement);
-  const color = (name: string): string => style.getPropertyValue('--' + name).trim();
-  const rule = (token: string, name = token) => ({ token, foreground: color('code-' + name).slice(1) });
+  const color = (name: string): string => style.getPropertyValue(`--${name}`).trim();
+  const rule = (token: string, name = token) => ({ token, foreground: color(`code-${name}`).slice(1) });
   monaco.editor.defineTheme('sundial', {
     base: 'vs-dark',
     inherit: true,

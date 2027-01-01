@@ -10,7 +10,7 @@ import {
   TileNavigationSpace,
   WaypointGraph,
 } from '@codexo/exojs/navigation';
-import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics/2d';
+import { BoxShape, CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Container, Graphics } from '@codexo/exojs/rendering';
 import { type ResolvedTile, type TileLayer } from '@codexo/exojs/tilemap';
 import { Label } from '@codexo/exojs/ui';
@@ -21,6 +21,7 @@ const hero = new Container().setPosition(120, 120);
 const hunter = new Container().setPosition(320, 120);
 const courier = new Container().setPosition(80, 80);
 const statusLabel = new Label('Waiting');
+let target: PointLike | undefined;
 const moveAction = new VectorAction({ left: Keyboard.A, right: Keyboard.D, up: Keyboard.W, down: Keyboard.S });
 
 // #region guide:kinematic-movement
@@ -31,7 +32,21 @@ const heroMovement = hero.addComponent(new KinematicMovementComponent(heroPhysic
 // updates run before a scene's systems, which is where the world steps.
 class PlayerControl extends BehaviorComponent {
   public override fixedUpdate(): void {
-    heroMovement.move(moveAction.value);
+    const input = moveAction.value;
+    if (input.x || input.y) {
+      target = undefined;
+    }
+    if (target) {
+      const x = target.x - heroPhysics.body.x;
+      const y = target.y - heroPhysics.body.y;
+      const distance = Math.hypot(x, y);
+      if (distance > 4) {
+        heroMovement.move({ x: x / distance, y: y / distance });
+        return;
+      }
+      target = undefined;
+    }
+    heroMovement.move(input);
   }
 }
 
@@ -152,6 +167,24 @@ class ChaseScene extends Scene {
     this.systems.add(world, { order: SystemOrder.Physics });
     this.inputs.attach(new ActionMap({ move: moveAction }));
     this.ui.addChild(statusLabel);
+    this.track(
+      this.app.input.onPointerDown.subscribe(({ x, y }) => {
+        target = { x, y };
+      }),
+    );
+    for (const [column, start] of [
+      [6, 3],
+      [15, 6],
+    ] as const) {
+      const wall = new Graphics();
+      wall.fillColor = new Color(78, 105, 150);
+      wall.drawRectangle(-16, -80, 32, 160);
+      this.root.addChild(wall);
+      world.attach(wall, { type: 'static', position: { x: (column + 0.5) * 32, y: (start + 2.5) * 32 }, shape: new BoxShape(32, 160) });
+      for (let i = 0; i < 5; i++) {
+        navigation.setCost(column, start + i, 0);
+      }
+    }
 
     for (const [node, color] of [
       [hero, new Color(90, 220, 245)],

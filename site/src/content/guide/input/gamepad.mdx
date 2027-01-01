@@ -13,6 +13,10 @@ import Callout from '../../../components/Callout.astro';
 
 ExoJS gives each player slot a [`Gamepad`](/ExoJS/api/gamepad/). A slot exists even when no controller is connected. Bind controls to slots 0 through 3 so players can connect after the scene starts.
 
+<ExamplePreview chapter="input" slug="gamepad" />
+
+Press a button, pull a trigger, then move each stick. Match each input to the highlighted control.
+
 ## The four-slot model
 
 Connect a controller and press a button. In the [controller lesson](#buttons), South changes the marker opacity and the left stick moves it.
@@ -202,12 +206,8 @@ Unplug the first pad with a second pad connected. The example above refreshes it
 
 ## Examples
 
-<ExamplePreview chapter="input" slug="gamepad" />
-
-Press a button, pull a trigger, then move each stick. Match each input to the highlighted control.
-
 <a id="multi-gamepad"></a>
-<ExamplePreview chapter="application-scenes" slug="multi-view-split-screen" />
+[Open multi view split screen in the Playground](/ExoJS/playground/?version=current&example=application-scenes/multi-view-split-screen)
 
 Move one player with the keyboard or a gamepad and watch which camera follows.
 

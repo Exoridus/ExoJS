@@ -24,7 +24,7 @@ const lists = GUIDE_LEARNING_PATHS.flatMap(list => {
   <nav class="connections" aria-label="Projects and reading lists" data-pagefind-ignore>
     {returns.map(item => (
       <a class="return" href={item.href}>
-        Back to {item.label}
+        Used in {item.label}
       </a>
     ))}
     {lists.map(({ list, index, previous, next }) => (

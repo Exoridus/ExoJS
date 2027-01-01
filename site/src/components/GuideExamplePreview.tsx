@@ -20,15 +20,15 @@ interface GuideExamplePreviewProps {
 }
 type Stage = 'paused' | 'loading' | 'running' | 'error';
 
-// Only reviewed, silent scenes without controls can start without a gesture.
+// Silent illustrations leave scrolling and focus with the reader even after launch.
 const illustrations = new Set([
+  'guide-fixtures/first-scene.js',
   'guide-fixtures/falling-box.js',
   'guide-fixtures/basic-emitter.js',
   'guide-fixtures/basic-lightmap.js',
   'guide-fixtures/component-motion.js',
   'guide-fixtures/pooled-projectiles.js',
   'geometry-graphics/mesh-deformed-grid.js',
-  'sprites-textures/sprite-basics.js',
   'guide-fixtures/text-styles.js',
   'guide-fixtures/bitmap-layout.js',
 ]);
@@ -54,24 +54,31 @@ export const GuideExamplePreview = ({
   const menuRef = useRef<HTMLDetailsElement>(null);
   const closeMenu = usePopover(menuRef);
   const passive = illustrations.has(example.path);
-  const [visible, setVisible] = useState(false);
-  const [automatic, setAutomatic] = useState(true);
-  const prepared = passive && automatic && ready;
+  const stopRef = useRef<HTMLButtonElement>(null);
   const [requested, setRequested] = useState(false);
   const tabsRef = useRef<HTMLDivElement>(null);
-  const playing = !code && (passive ? visible && (automatic || requested) : requested);
+  const playing = !code && requested;
   const active = playing && stage !== 'error';
   const ref = `${chapter}/${example.slug}`;
   const meta: Example = { ...example, backend: example.backend === 'webgpu' ? 'webgpu' : 'core', section: chapter };
   const missing = stage === 'error' ? getMissingCapabilities(example.capabilities ?? []) : null;
   const hardware = example.capabilities?.filter(cap => ['gamepad', 'audio', 'touch', 'webgpu'].includes(cap));
-  let label = passive || hardware?.includes('audio') ? 'Play' : 'Interact';
 
-  if (active) {
-    label = passive ? 'Stop' : 'Done';
-  } else if (stage === 'error') {
-    label = 'Retry';
-  }
+  const launch = (event: React.MouseEvent<HTMLButtonElement>): void => {
+    if (!event.isTrusted || !ready || active) {
+      return;
+    }
+
+    document.dispatchEvent(new Event('guide-activate'));
+
+    if (stage === 'error') {
+      setSource('');
+    }
+
+    setStage('loading');
+    setRequested(true);
+    requestAnimationFrame(() => stopRef.current?.focus({ preventScroll: true }));
+  };
 
   useEffect(() => {
     configureUrlsFromLocation(baseUrl);
@@ -79,35 +86,22 @@ export const GuideExamplePreview = ({
 
   const stop = (): void => {
     setRequested(false);
-    setAutomatic(false);
+
     setStage('paused');
   };
 
   useEffect(() => {
     const field = sceneRef.current!;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let intersects = false;
+    let intersects = true;
 
     const visibility = (): void => {
-      setVisible(!document.hidden && intersects);
-
-      if (passive && (document.hidden || !intersects)) {
-        setStage(previous => (previous === 'running' ? 'paused' : previous));
-      }
-
-      if (document.hidden && !passive) {
+      if (document.hidden || (passive && !intersects)) {
         stop();
       }
     };
 
-    const hide = (): void => {
-      setVisible(false);
-      setStage('paused');
-
-      if (!passive) {
-        stop();
-      }
-    };
+    const hide = stop;
 
     const preference = (): void => {
       if (passive && motion.matches) {
@@ -141,7 +135,7 @@ export const GuideExamplePreview = ({
   // A click is intentional. Focus changes, keyboard resize and touch scrolling
   // are not evidence that the reader has left a scene.
   useEffect(() => {
-    if (passive || !requested) {
+    if (!requested) {
       return;
     }
 
@@ -154,11 +148,14 @@ export const GuideExamplePreview = ({
     const escape = (event: KeyboardEvent): void => {
       if (event.key === 'Escape' && !event.isComposing && !event.defaultPrevented) {
         stop();
-        runRef.current?.focus({ preventScroll: true });
+        requestAnimationFrame(() => runRef.current?.focus({ preventScroll: true }));
       }
     };
 
-    document.addEventListener('click', outside, true);
+    if (!passive) {
+      document.addEventListener('click', outside, true);
+    }
+
     document.addEventListener('keydown', escape);
     document.addEventListener('guide-activate', stop);
 
@@ -170,10 +167,7 @@ export const GuideExamplePreview = ({
   }, [passive, requested]);
 
   useEffect(() => {
-    // Hydration starts near the viewport. Only prepare source until the stage is visible.
-    const warm = prepared && !code && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if ((!active && !warm) || source || stage === 'error') {
+    if (!active || source || stage === 'error') {
       return;
     }
 
@@ -206,7 +200,7 @@ export const GuideExamplePreview = ({
       });
 
     return () => controller.abort();
-  }, [active, baseUrl, code, example.path, prepared, source, stage]);
+  }, [active, baseUrl, example.path, source, stage]);
 
   useEffect(() => {
     if (!active || stage === 'running') {
@@ -302,42 +296,25 @@ export const GuideExamplePreview = ({
             </button>
           ))}
         </div>
-        <button
-          ref={runRef}
-          type="button"
-          className={styles.control}
-          data-running={active && stage === 'running'}
-          disabled={!ready || code}
-          onClick={event => {
-            if (!event.isTrusted) {
-              return;
-            }
-
-            if (active) {
+        {active && (
+          <button
+            type="button"
+            ref={stopRef}
+            data-running={stage === 'running'}
+            onClick={() => {
               stop();
-
-              return;
-            }
-
-            if (!passive) {
-              document.dispatchEvent(new Event('guide-activate'));
-            }
-
-            setStage('loading');
-
-            if (stage === 'error') {
-              setSource('');
-            }
-
-            setRequested(true);
-          }}
-        >
-          {label}
-        </button>
+              requestAnimationFrame(() => runRef.current?.focus({ preventScroll: true }));
+            }}
+          >
+            Stop
+          </button>
+        )}
+        <a className={styles.edit} href={playgroundHref}>
+          Open in Playground ↗
+        </a>
         <details ref={menuRef} className={styles.menu} onKeyDown={closeMenu}>
           <summary aria-label="Example options">•••</summary>
           <div>
-            <a href={playgroundHref}>Edit in Playground</a>
             <button type="button" onClick={() => void copy()}>
               {entryOnly ? 'Copy entry file' : 'Copy full source'}
             </button>
@@ -363,7 +340,7 @@ export const GuideExamplePreview = ({
                   ? undefined
                   : () => {
                       stop();
-                      runRef.current?.focus({ preventScroll: true });
+                      requestAnimationFrame(() => runRef.current?.focus({ preventScroll: true }));
                     }
               }
               exampleMeta={meta}
@@ -375,21 +352,31 @@ export const GuideExamplePreview = ({
           {(!active || stage !== 'running') && (
             <div className={styles.poster}>
               <img src={`${baseUrl}guide-posters/${ref}.webp`} loading="lazy" alt="" width="960" height="540" />
-              {stage !== 'error' && <span role="status">{active ? 'Loading scene...' : 'Paused'}</span>}
+              {stage === 'paused' && (
+                <button type="button" disabled={!ready} onClick={launch} aria-label={`Start preview of ${example.title}`}>
+                  <span>Preview · Paused</span>
+                </button>
+              )}
+              {active && <span role="status">Loading scene...</span>}
             </div>
           )}
         </div>
-        <div className={styles.launch}>
-          {stage === 'error' ? (
-            <span role="alert">
-              {missing?.length
-                ? `This scene needs ${missing.join(', ')} support.`
-                : 'Could not start this scene. Check your connection or open the Playground for details.'}
-            </span>
-          ) : (
-            example.description
-          )}
-        </div>
+        {!active && (
+          <div className={styles.launch}>
+            <button type="button" ref={runRef} disabled={!ready} className={styles.control} onClick={launch}>
+              {stage === 'error' ? 'Retry' : 'Run scene'}
+            </button>
+            {stage === 'error' ? (
+              <span role="alert">
+                {missing?.length
+                  ? `This scene needs ${missing.join(', ')} support.`
+                  : 'Could not start this scene. Check your connection or open the Playground for details.'}
+              </span>
+            ) : (
+              <span>{example.description}</span>
+            )}
+          </div>
+        )}
       </div>
       <div role="tabpanel" hidden={!code} id={`${ref}Code`} aria-labelledby={`${ref}CodeTab`} data-pagefind-ignore>
         <div className="guide-code" data-expanded={expanded}>
@@ -399,7 +386,11 @@ export const GuideExamplePreview = ({
               Copy
             </button>
           </div>
-          {entryOnly && <div className="code-context">This entry file needs other files. Download the project from Example options.</div>}
+          <div className="code-context">
+            {entryOnly
+              ? 'Playground source · requires Playground runtime. Download the project from Example options.'
+              : 'Example source · use the matching ExoJS version.'}
+          </div>
           <div className={styles.listing} role="region" aria-label="Example source" tabIndex={0}>
             {children}
           </div>

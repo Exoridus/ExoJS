@@ -12,6 +12,10 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 This chapter builds on [Physics basics](/ExoJS/guide/physics/physics-basics/) — a [`PhysicsWorld`](/ExoJS/api/physics-world/) registered as a scene system, which the application's fixed step drives, with static and dynamic bodies. Here we connect those bodies with **joints**, let bodies at rest **sleep**, and stop fast bodies from **tunnelling** with continuous collision.
 
+<ExamplePreview chapter="guide-fixtures" slug="plank-bridge" />
+
+Drag one of the orange planks, then release it. Tap the title to weld the joints at their current angles. Pull again and compare how much each plank can turn. For a motor driving one arm, try [joint-driven shadows](/ExoJS/playground/?version=current&example=physics/joint-driven-shadows).
+
 ## Joints
 
 A [`Joint`](/ExoJS/api/joint/) is a constraint between two bodies, solved alongside contacts in the sub-step loop. The pattern is always the same: construct the joint, then register it with `world.addJoint(...)`. Remove it with `world.removeJoint(joint)`, which wakes both bodies so they respond to the lost constraint.
@@ -251,5 +255,3 @@ A heavy body resting on a light one degrades gradually. What decides whether it 
 - **Start here:** [Physics basics](/ExoJS/guide/physics/physics-basics/) covers worlds, bodies, colliders, stepping and sprite binding.
 
 Drag the end of the arm. Watch which point stays fixed as the arm swings.
-
-<ExamplePreview chapter="physics" slug="joint-driven-shadows" />

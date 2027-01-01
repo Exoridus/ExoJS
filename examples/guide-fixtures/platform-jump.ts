@@ -56,10 +56,33 @@ class PlatformScene extends Scene {
     );
     // #endregion guide:layers
 
+    // Use the outer thirds to walk. The middle queues one jump for the next physics step.
+    let direction = 0;
+    let tapJump = false;
+    let tapDrop = false;
+    this.track(
+      this.app.input.onPointerDown.subscribe(({ x, y }) => {
+        direction = x < this.app.width / 3 ? -1 : x > (this.app.width * 2) / 3 ? 1 : 0;
+        if (!direction) {
+          if (y > this.app.height * 0.8) {
+            tapDrop = true;
+          } else {
+            tapJump = true;
+          }
+        }
+      }),
+    );
+    const release = () => {
+      direction = 0;
+    };
+    this.track(this.app.input.onPointerUp.subscribe(release));
+    this.track(this.app.input.onPointerCancel.subscribe(release));
+    this.track(this.app.input.onPointerLeave.subscribe(release));
+
     // #region guide:controls
     class PlayerControls extends BehaviorComponent {
       public override fixedUpdate(): void {
-        character.move(walk.value);
+        character.move(walk.value || direction);
       }
     }
 
@@ -76,10 +99,11 @@ class PlatformScene extends Scene {
           this.airJumps = 1;
         }
 
-        if (!jump.tick.pressed) {
+        if (!jump.tick.pressed && !tapJump) {
           return;
         }
 
+        tapJump = false;
         if (character.grounded) {
           character.launch({ x: 0, y: -520 });
         } else if (this.airJumps > 0) {
@@ -123,7 +147,9 @@ class PlatformScene extends Scene {
       public override update(): void {
         const platform = character.groundCollider;
 
-        if (drop.pressed && platform?.filter.category === ONE_WAY) {
+        const dropping = drop.pressed || tapDrop;
+        tapDrop = false;
+        if (dropping && platform?.filter.category === ONE_WAY) {
           this.collider.filter.mask &= ~ONE_WAY;
           this.platformBottom = platform.aabb.maxY;
         }

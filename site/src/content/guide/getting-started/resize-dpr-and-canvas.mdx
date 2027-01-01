@@ -12,6 +12,10 @@ import TryIt from '../../../components/TryIt.astro';
 
 Your first scene rendered into a fixed 800×600 canvas. Real apps run in a window the player can resize, on a phone in portrait or landscape, and on high-DPI ("Retina") displays where one CSS pixel covers several physical pixels. This chapter covers the three things that turn a fixed demo into something that fills its container and stays sharp.
 
+<ExamplePreview chapter="getting-started" slug="resize-and-dpr" />
+
+Drag the window edges: the canvas fills the viewport, the sprite stays centered, and the overlay reports the live canvas size and device pixel ratio.
+
 ## Fixed vs. responsive
 
 By default the `Application` uses the `canvas.width` and `canvas.height` you pass — a fixed-size surface. That is the right choice for a pixel-art game with a locked resolution, or any layout designed around exact dimensions.
@@ -187,10 +191,6 @@ The three document-based policies need a canvas element in a document and reject
 </Callout>
 
 ## Example
-
-<ExamplePreview chapter="getting-started" slug="resize-and-dpr" />
-
-Drag the window edges: the canvas fills the viewport, the sprite stays centered, and the overlay reports the live canvas size and device pixel ratio.
 
 <TryIt
   examples={['getting-started/resize-and-dpr']}

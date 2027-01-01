@@ -91,7 +91,7 @@ export const GUIDE_PROJECTS: readonly GuideProject[] = [
         id: 'steer',
         title: 'Steer the player',
         change:
-          'Bind WASD to a vector. Multiply speed by elapsed seconds and clamp the center one radius inside the arena. Hold D, then add W.',
+          'Bind WASD to a vector. Multiply speed by elapsed seconds and clamp the center one radius inside the arena. Tap a destination or hold D, then add W.',
         check: 'The blue circle travels diagonally and stops fully inside the top right corner.',
         example: 'guide-fixtures/first-movement',
         chapters: ['input/keyboard-and-actions', 'rendering/graphics'],
@@ -117,11 +117,22 @@ export const GUIDE_PROJECTS: readonly GuideProject[] = [
         chapters: ['rendering/text', 'runtime/ui-and-widgets', 'audio/audio-basics', 'effects/particles'],
       },
       {
+        id: 'orbs',
+        title: 'Send pickups across the field',
+        change:
+          'Spawn one green circle every 1.2 seconds. Keep each circle in a list until you collect it or it passes the left edge. Walk the list backwards so removing a circle leaves the next index intact.',
+        check:
+          'Stand still to catch the middle row. Tap the lower lane or hold S to intercept the next circle. Each catch adds exactly one.',
+        example: 'guide-fixtures/moving-orbs',
+        snippet: { source: 'examples/guide-fixtures/moving-orbs.ts', region: 'orbs' },
+        chapters: ['runtime/components', 'recipes/gameplay-collision'],
+      },
+      {
         id: 'round',
         title: 'Survive and restart',
         change:
-          'Replace the single target with moving orbs on a larger field. Remove green hits. Pass the final score and elapsed time to GameOverScene on red. This version draws the score after the world in draw(). Follow the full round in the linked walkthrough.',
-        check: 'Catch green, touch red and compare the final score. Press R or Space. A fresh round starts at zero.',
+          'Keep the timer and contact test. On a larger field, choose a random edge and aim each orb toward the center. Red stars now end the round. Remove green hits. Pass the final score and elapsed time to GameOverScene on red. This version draws the score after the world in draw(). Follow the full round in the linked walkthrough.',
+        check: 'Catch green, touch red and compare the final score. Tap or press R or Space. A fresh round starts at zero.',
         example: 'showcase/collect-survive',
         chapters: ['recipes/build-orb-dodge', 'runtime/scenes-and-lifecycle'],
       },
@@ -156,7 +167,8 @@ export const GUIDE_PROJECTS: readonly GuideProject[] = [
       {
         id: 'depth',
         title: 'Reveal the second box',
-        change: 'Return to width 2. Share the geometry with an orange box farther along negative Z. Press Space to orbit around both.',
+        change:
+          'Return to width 2. Share the geometry with an orange box farther along negative Z. Tap the left half or press Space to orbit around both.',
         snippet: { source: 'examples/guide-fixtures/spatial-depth.ts', region: 'orbit' },
         check: 'The green box hides part of the orange one. The second angle reveals both. Space restores the first view.',
         example: 'guide-fixtures/spatial-depth',
@@ -167,7 +179,7 @@ export const GUIDE_PROJECTS: readonly GuideProject[] = [
         reuse: 'depth',
         title: 'Light the materials',
         change:
-          'In the two-box scene, choose the side view with Space and press L twice. Both meshes use LitMaterial3D. A single sun lights them together. Try a glTF model later if you want an animated courier.',
+          'In the two-box scene, choose the side view with Space and tap the right half or press L twice. Both meshes use LitMaterial3D. A single sun lights them together. Try a glTF model later if you want an animated courier.',
         snippet: { source: 'examples/guide-fixtures/spatial-depth.ts', region: 'sun' },
         check: 'Side faces change brightness, then recover. Neither silhouette moves.',
         chapters: ['rendering/native-spatial', 'rendering/gltf-character'],
@@ -176,28 +188,28 @@ export const GUIDE_PROJECTS: readonly GuideProject[] = [
         id: 'controller',
         title: 'Walk on the pier',
         change:
-          'Stretch boxes into piers and give them matching static colliders. Move a CharacterController3D capsule in fixedUpdate and copy its position to the parcel. Use W or S to step off the blue pier.',
-        snippet: { source: 'examples/guide-fixtures/ferry-crossing.ts', region: 'walk' },
+          'Stretch the box into a pier and match its collider to its dimensions. Move a CharacterController3D capsule in fixedUpdate and copy its position to the parcel. Hold either side or use W or S to step off the blue pier.',
+        snippet: { source: 'examples/guide-fixtures/pier-walk.ts', region: 'walk' },
         check: 'The parcel falls and returns to the start. Walk a short distance with D and release. It stays on the pier.',
-        example: 'guide-fixtures/ferry-crossing',
+        example: 'guide-fixtures/pier-walk',
         chapters: ['input/keyboard-and-actions', 'physics/physics-basics'],
       },
       {
         id: 'ferry',
-        reuse: 'controller',
+        example: 'guide-fixtures/ferry-crossing',
         title: 'Ride to the goal',
         change:
-          'Use the crossing above. Hold D until the prompt changes, then release. The kinematic deck moves before the controller step. Once docked, walk right onto green. Explore render targets to add a hybrid map inset.',
+          'Add the second pier and a kinematic deck. Hold the right half or D until the prompt changes, then release. The kinematic deck moves before the controller step. Once docked, walk right onto green. Explore render targets to add a hybrid map inset.',
         snippet: { source: 'examples/guide-fixtures/ferry-crossing.ts', region: 'cross' },
         check: 'The deck carries the parcel without input. Delivered appears only after landing on the green pier.',
         chapters: ['rendering/render-targets', 'runtime/ui-and-widgets'],
       },
       {
         id: 'replay',
-        reuse: 'controller',
+        reuse: 'ferry',
         title: 'Test a fresh crossing',
         change:
-          'Press R after delivery. Download the crossing, run npm install and npm run dev. Reload mid-trip. Compare the small crossing with the larger Tide Runner showcase in Playground.',
+          'Tap or press R after delivery. Download the crossing, run npm install and npm run dev. Reload mid-trip. Compare the small crossing with the larger Tide Runner showcase in Playground.',
         check: 'The parcel returns to blue and the ferry docks on the left. Cross again to verify movement still works.',
         chapters: ['debugging/debugging-and-inspection'],
       },

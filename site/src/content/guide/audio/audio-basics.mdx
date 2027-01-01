@@ -16,6 +16,11 @@ Try the [sound pads](#play-sound) first. Start the preview, then tap a pad to un
 
 ## Sound, Music and AudioStream
 
+<a id="play-sound"></a>
+<ExamplePreview chapter="audio-basics" slug="play-sound" />
+
+Strike glass, brass and wood with a tap or keys 1, 2 and 3. Each impact creates a voice on the same bus. The waveform shows their combined signal. M mutes the bus.
+
 | | Sound | Music | AudioStream |
 |---|---|---|---|
 | Backing | Decoded `AudioBuffer` | `HTMLAudioElement` (streamed) | `HTMLAudioElement` (streamed) |
@@ -156,6 +161,11 @@ Move native Web Audio connections out of early setup: wait until the scene is ac
 
 ## Volume and fading
 
+<a id="crossfade-tracks"></a>
+<ExamplePreview chapter="audio-basics" slug="crossfade-tracks" />
+
+Start the tracks, then crossfade. Listen to the overlap during the ramp: the outgoing track should recede as the other comes forward. A zero-volume looping voice can keep its playhead advancing if you will fade back to it.
+
 Voice volume is linear gain in the range `[0, 1]`, where 1 is "as authored". The bus the voice routes through can amplify beyond that (bus volume is 0..2), so a quiet voice on a hot bus can still be loud. dB conversion is up to you.
 
 `fade(to, duration)` ramps a voice's volume without stopping it; `stop(fade)` ramps to zero and then releases the voice:
@@ -233,16 +243,6 @@ A malformed sheet — not an object, a non-clip entry, a non-finite time, or a w
 `sound.sprite(name)` is the named counterpart of `sound.clip(offset, duration)` — both return a `Sound` sharing the parent's decoded buffer, so they play through `app.audio.play()` like any other sound and carry their own voice pool and playback defaults (a sprite's `loop` flag becomes the sub-sound's `loop`). The sub-sound is memoized per name, so the pool really is shared across every play of that sprite. It is discarded when the name is redefined or removed. Looking up a name that was never defined throws.
 
 ## Examples
-
-<a id="play-sound"></a>
-<ExamplePreview chapter="audio-basics" slug="play-sound" />
-
-Strike glass, brass and wood with a tap or keys 1, 2 and 3. Each impact creates a voice on the same bus. The waveform shows their combined signal. M mutes the bus.
-
-<a id="crossfade-tracks"></a>
-<ExamplePreview chapter="audio-basics" slug="crossfade-tracks" />
-
-Start the tracks, then crossfade. Listen to the overlap during the ramp: the outgoing track should recede as the other comes forward. A zero-volume looping voice can keep its playhead advancing if you will fade back to it.
 
 <TryIt
   examples={['audio-basics/play-sound', 'audio-basics/crossfade-tracks']}

@@ -50,6 +50,8 @@ export const checkGuideInteraction = async (browser: Browser, base: string): Pro
     await page.goto(`${base}guide/runtime/components/`);
     const motion = scene('component-motion');
     await motion.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    assert.equal(await motion.locator('iframe').count(), 0);
+    await motion.getByRole('button', { name: /Start preview of/u }).click();
     await running(motion);
     assert(await motion.locator('iframe').evaluate(el => el instanceof HTMLIFrameElement && el.inert && document.activeElement !== el));
     const rect = await motion.locator('iframe').boundingBox();
@@ -62,9 +64,9 @@ export const checkGuideInteraction = async (browser: Browser, base: string): Pro
     await released(motion);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await motion.scrollIntoViewIfNeeded();
-    await motion.getByRole('button', { name: 'Play', exact: true }).waitFor();
+    await motion.getByRole('button', { name: 'Run scene', exact: true }).waitFor();
     assert.equal(await motion.locator('iframe').count(), 0);
-    await motion.getByRole('button', { name: 'Play', exact: true }).click();
+    await motion.getByRole('button', { name: 'Run scene', exact: true }).click();
     await running(motion);
     await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
     await released(motion);
@@ -73,11 +75,11 @@ export const checkGuideInteraction = async (browser: Browser, base: string): Pro
     await page.goto(`${base}guide/runtime/scene-graph/`);
     const pivot = scene('pivot-and-anchor');
     await pivot.scrollIntoViewIfNeeded();
-    const start = pivot.getByRole('button', { name: 'Interact', disabled: false });
-    const width = await start.evaluate(el => el.clientWidth);
+    const start = pivot.getByRole('button', { name: 'Run scene', disabled: false });
+    const width = await pivot.evaluate(el => el.clientWidth);
     await start.tap();
     await running(pivot);
-    assert.equal(await pivot.getByRole('button', { name: 'Done' }).evaluate(el => el.clientWidth), width);
+    assert.equal(await pivot.evaluate(el => el.clientWidth), width);
     await pivot.frameLocator('iframe').locator('canvas').tap();
     await page.waitForFunction(() => !window.guideProbe.scenes.currentScene.playing);
     const angle = await page.evaluate(() => window.guideProbe.scenes.currentScene.angle);
@@ -90,7 +92,7 @@ export const checkGuideInteraction = async (browser: Browser, base: string): Pro
     await running(pivot);
     const other = scene('nested-transforms');
     await other.scrollIntoViewIfNeeded();
-    await other.getByRole('button', { name: 'Interact', disabled: false }).tap();
+    await other.getByRole('button', { name: 'Run scene', disabled: false }).tap();
     await released(pivot);
     await running(other);
     await page.locator('h1').first().tap();
@@ -99,7 +101,7 @@ export const checkGuideInteraction = async (browser: Browser, base: string): Pro
     await page.goto(`${base}guide/runtime/ui-and-widgets/`);
     const text = scene('text-entry-and-scrolling');
     await text.scrollIntoViewIfNeeded();
-    await text.getByRole('button', { name: 'Interact', disabled: false }).tap();
+    await text.getByRole('button', { name: 'Run scene', disabled: false }).tap();
     await running(text);
     await text.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     const [x, y] = await page.evaluate(() => {
@@ -121,13 +123,13 @@ export const checkGuideInteraction = async (browser: Browser, base: string): Pro
     await session.send('Input.insertText', { text: '花' });
     await page.waitForFunction(() => window.guideProbe.scenes.currentScene.name.value === 'Ada花');
     await page.setViewportSize({ width: 390, height: 844 });
-    await text.getByRole('button', { name: 'Done' }).click();
+    await text.getByRole('button', { name: 'Stop' }).click();
     await released(text);
 
     await page.goto(`${base}guide/audio/audio-basics/`);
     const sound = scene('play-sound');
     await sound.scrollIntoViewIfNeeded();
-    const play = sound.getByRole('button', { name: 'Play', exact: true, disabled: false });
+    const play = sound.getByRole('button', { name: 'Run scene', exact: true, disabled: false });
     await play.evaluate(el => (el as HTMLButtonElement).click());
     assert.equal(await sound.locator('iframe').count(), 0);
     await play.tap();

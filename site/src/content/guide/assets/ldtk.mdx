@@ -19,6 +19,8 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 Because each LDtk level becomes a generic `TileMap`, you render LDtk worlds with the same tilemap node used everywhere else in the engine — there is no LDtk-specific renderer.
 
+<ExamplePreview chapter="tilemap" slug="ldtk-world-import" />
+
 ## Put a level on screen
 
 Save a project to `public/levels/world.ldtk` with a level named `Level_Harbor` and a visible tile layer. Keep the exported tilesets and any external level files at the paths LDtk recorded. This complete module loads the project before activation and adds one level to the scene:
@@ -203,5 +205,3 @@ For a map you constructed and own yourself, `LdtkMap.destroy()` destroys its run
 - **Loading model:** [Loading & resources](/ExoJS/guide/assets/loading-and-resources/) covers the asset pipeline the loader plugs into.
 
 Switch levels, then toggle the IntGrid overlay. Compare the marked cells with the visible terrain.
-
-<ExamplePreview chapter="tilemap" slug="ldtk-world-import" />

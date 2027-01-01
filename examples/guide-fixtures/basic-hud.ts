@@ -5,8 +5,8 @@ import { Button, Label, ProgressBar } from '@codexo/exojs/ui';
 class HudScene extends Scene {
   override init(): void {
     const score = new Label('Score: 0', { fontSize: 24 });
-    const health = new ProgressBar({ width: 220, height: 16, value: 1 });
-    const damage = new Button({ label: 'Take damage', width: 180, height: 44 });
+    const health = new ProgressBar({ width: 310, height: 28, value: 1 });
+    const damage = new Button({ label: 'Take damage', width: 240, height: 88, fontSize: 28 });
 
     score.anchorIn(this.ui, 'top-left', 20, 20);
     health.anchorIn(this.ui, 'top-left', 20, 56);
@@ -20,7 +20,7 @@ class HudScene extends Scene {
 
 const app = new Application({
   scenes: { HudScene },
-  canvas: { width: 800, height: 600, mount: 'body' },
+  canvas: { width: 800, height: 450, mount: 'body' },
   clearColor: new Color(20, 24, 32),
 });
 

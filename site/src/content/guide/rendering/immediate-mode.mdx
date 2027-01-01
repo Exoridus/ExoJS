@@ -15,6 +15,8 @@ Immediate-mode rendering is the opposite. You hand a [`Geometry`](/ExoJS/api/geo
 - [`drawGeometry`](/ExoJS/api/rendering-context/) — draw **one** geometry with a raw transform. One draw call per call.
 - [`drawBatch`](/ExoJS/api/rendering-context/) — draw a [`RenderBatch`](/ExoJS/api/render-batch/) of **N** instances of one geometry as a **single** instanced draw call.
 
+<ExamplePreview chapter="geometry-graphics" slug="immediate-mode-rendering" />
+
 ## When to use it
 
 Reach for immediate mode when wrapping each item in a node would be wasteful and the data already lives in a plain array:
@@ -202,8 +204,6 @@ The payoff is visible in the per-frame counters. `context.stats.drawCalls` repor
 ## Worked example
 
 The example draws procedural gears with one `drawGeometry` call each and a field of 2,400 sparks as a single `RenderBatch` draw. Toggle the spark field between the instanced batch and one `drawGeometry` per spark and watch the live `drawCalls` readout jump from a handful to thousands — the whole reason the batch exists.
-
-<ExamplePreview chapter="geometry-graphics" slug="immediate-mode-rendering" />
 
 ## Where to go next
 

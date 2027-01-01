@@ -15,6 +15,12 @@ The building blocks — `RenderTexture` and `Filter` — are covered in their ow
 
 ## A single post-process pass
 
+<a id="post-processing-chain"></a>
+<a id="render-pipeline"></a>
+<ExamplePreview chapter="render-targets" slug="render-pipeline" />
+
+A composable frame built once from a `RenderPipeline`: the world renders off-screen, a manually toggleable blur pass can be bypassed, a custom callback draws procedural geometry, and a nested UI pipeline overlays a HUD in screen space.
+
 To soften an entire scene, draw its content into a color texture, then run a filter over the image. Build the pipeline once in `init`, then run it each frame with `pipeline.execute(context)`:
 
 <SourceSnippet
@@ -134,15 +140,9 @@ Cost depends on the capture area, filter implementation, intermediate sizes and 
 
 ## Examples
 
-<ExamplePreview chapter="filters" slug="bloom-filter" />
+[Open bloom filter in the Playground](/ExoJS/playground/?version=current&example=filters/bloom-filter)
 
 A built-in bloom filter that adds a blurred glow around bright content.
-
-<a id="post-processing-chain"></a>
-<a id="render-pipeline"></a>
-<ExamplePreview chapter="render-targets" slug="render-pipeline" />
-
-A composable frame built once from a `RenderPipeline`: the world renders off-screen, a manually toggleable blur pass can be bypassed, a custom callback draws procedural geometry, and a nested UI pipeline overlays a HUD in screen space.
 
 ## Where to go next
 

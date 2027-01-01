@@ -26,6 +26,7 @@ class PlayScene extends Scene {
   private orbs: OrbData[] = [];
   private px = CANVAS_WIDTH / 2;
   private py = CANVAS_HEIGHT / 2;
+  private target?: { x: number; y: number };
   private readonly actions = new ActionMap({
     move: new VectorAction([
       {
@@ -52,6 +53,11 @@ class PlayScene extends Scene {
     this.spawnTimer = 0;
     this.orbs = [];
     this.inputs.attach(this.actions);
+    this.track(
+      this.app.input.onPointerDown.subscribe(({ x, y }) => {
+        this.target = { x, y };
+      }),
+    );
 
     this.world = new Container();
 
@@ -61,11 +67,11 @@ class PlayScene extends Scene {
     this.player.setPosition(this.px, this.py);
     this.world.addChild(this.player);
 
-    this.scoreText = this.track(new Text('Score: 0', { fillColor: Color.white, fontSize: 20 }));
+    this.scoreText = this.track(new Text('Score: 0', { fillColor: Color.white, fontSize: 30 }));
     this.scoreText.setPosition(16, 14);
 
-    this.timeText = this.track(new Text('0.0 s', { fillColor: Color.white, fontSize: 20 }));
-    this.timeText.setPosition(CANVAS_WIDTH - 90, 14);
+    this.timeText = this.track(new Text('0.0 s', { fillColor: Color.white, fontSize: 30 }));
+    this.timeText.setPosition(CANVAS_WIDTH - 145, 14);
   }
 
   // #endregion guide:play-init
@@ -126,7 +132,16 @@ class PlayScene extends Scene {
       this.spawnOrb();
     }
 
-    const { x, y } = this.actions.move.value;
+    let { x, y } = this.actions.move.value;
+    if (x || y) {
+      this.target = undefined;
+    } else if (this.target) {
+      const dx = this.target.x - this.px;
+      const dy = this.target.y - this.py;
+      const length = Math.max(Math.hypot(dx, dy), PLAYER_SPEED * delta, 1);
+      x = dx / length;
+      y = dy / length;
+    }
     const mag = Math.max(1, Math.hypot(x, y));
 
     if (x !== 0 || y !== 0) {
@@ -247,10 +262,10 @@ class GameOverScene extends Scene<GameOverData> {
     this.stats.setAnchor(0.5);
     this.stats.setPosition(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
 
-    this.hint = new Text('Press Space or R to play again', {
+    this.hint = new Text('Tap or press Space or R to play again', {
       align: 'center',
       fillColor: new Color(160, 160, 160),
-      fontSize: 18,
+      fontSize: 30,
     });
     this.hint.setAnchor(0.5);
     this.hint.setPosition(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 70);
@@ -263,6 +278,7 @@ class GameOverScene extends Scene<GameOverData> {
       void app.scenes.change(PlayScene);
     };
 
+    this.track(app.input.onPointerTap.subscribe(restart));
     this.inputs.onTrigger(Keyboard.Space, restart);
     this.inputs.onTrigger(Keyboard.R, restart);
   }

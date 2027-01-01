@@ -13,6 +13,11 @@ Parallax means layers at different depths move at different rates relative to th
 
 ## Camera follow
 
+<a id="parallax-starfield"></a>
+<ExamplePreview chapter="scene-graph" slug="parallax-starfield" />
+
+Clouds, hills and ground scroll at different factors as the hero moves or the landscape is dragged - depth from motion alone.
+
 A `Camera2D` controls what portion of the world is visible. A `View` combines that camera with a viewport, root and optional destination. Use `camera.follow(node)`, or the forwarding `view.follow(node)`, for immediate tracking of a SceneNode's transformed local origin, including its full parent chain. A node's anchor can make that origin different from its position pivot. A parent node with a zero pivot is useful when that parent is the intended target. The first example retains the positional View constructor, which creates and owns its camera, and renders the world through that same View:
 
 <Callout type="hint" title="Lerp the camera centre for a smooth follow">
@@ -116,12 +121,7 @@ Parallax layers need to be wider than the viewport, or you see edges when the ca
   title="Tiling a parallax layer"
 />
 
-## Examples
-
-<a id="parallax-starfield"></a>
-<ExamplePreview chapter="scene-graph" slug="parallax-starfield" />
-
-Clouds, hills and ground scroll at different factors as the hero moves or the landscape is dragged - depth from motion alone.
+<a id="examples"></a>
 
 ## Where to go next
 

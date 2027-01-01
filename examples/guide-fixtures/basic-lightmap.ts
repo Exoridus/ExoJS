@@ -33,7 +33,7 @@ class LightingScene extends Scene {
 
 const app = new Application({
   scenes: { LightingScene },
-  canvas: { width: 800, height: 600, mount: 'body' },
+  canvas: { width: 800, height: 450, mount: 'body' },
   clearColor: Color.black,
 });
 

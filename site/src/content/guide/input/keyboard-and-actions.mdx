@@ -77,6 +77,10 @@ These are raw — no threshold, no auto-disposal. Use them for global shortcuts 
 
 ## Key rebinding
 
+<ExamplePreview chapter="input" slug="key-rebinding" />
+
+Press J to enter rebind mode, then press the key that should jump from now on. Escape cancels. J and R are reserved.
+
 The `onKeyDown` signal accepts a callback that receives the raw channel number. This is the mechanism for letting the player remap controls at runtime:
 
 <SourceSnippet
@@ -314,13 +318,9 @@ Choose a listener when an edge should call a handler during the input phase, bef
 ## Examples
 
 <a id="keyboard"></a>
-<ExamplePreview chapter="input" slug="keyboard" />
+[Open keyboard in the Playground](/ExoJS/playground/?version=current&example=input/keyboard)
 
 WASD movement with `onActive`/`onStop`.
-
-<ExamplePreview chapter="input" slug="key-rebinding" />
-
-Press J to enter rebind mode, then press the key that should jump from now on. Escape cancels. J and R are reserved.
 
 <TryIt
   examples={['input/keyboard', 'input/key-rebinding', 'input/action-mapping']}
@@ -416,7 +416,6 @@ A `ChannelEventBatch` is one atomic platform event — every channel it wrote ar
 `maxGap` (default `600`ms) bounds the time between two consecutive accepted steps; `timeout` (default `3000`ms) bounds the whole pattern from its first accepted step to its last. Both are checked against the source events' monotonic timestamps when the next relevant input event arrives — they do not schedule timers and do not wake an otherwise idle frame.
 
 By default (`resetOnMismatch: true`), an unrelated tracked channel entering resets progress to the start. The very same batch can still restart the pattern on its first step if that step's own channels are the only thing it touched. Set `resetOnMismatch: false` to ignore an out-of-order channel instead of discarding progress — the pattern simply keeps waiting for its actual next step.
-
 
 ## Where to go next
 

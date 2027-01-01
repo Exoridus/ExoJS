@@ -3,12 +3,21 @@ title: 'JSX construction'
 description: 'Build scene graphs and UI with TSX. JSX constructs ordinary ExoJS objects once, through their own constructors, and then gets out of the way.'
 ---
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # JSX construction
 
 JSX is another way to write the constructors you already use. `<Button label="Continue" onClick={resume} />` calls `new Button({ label: 'Continue' })` and adds `resume` to `button.onClick`. The tag returns that button. The compiler constructs the button once. A literal label stays fixed. An observable handle or reader keeps updating that same button through a binding. After construction, a node built with JSX is indistinguishable from one built with `new`. The renderer, layout, input, lifecycle and ownership rules stay exactly as they are.
+
+## See the same controls
+
+<ExamplePreview chapter="ui" slug="player-stats" />
+
+Press **Take hit**. The imperative HUD binds its health bar to a value between zero and one. The same binding in TSX reads the same observable player. Compare the two declarations with the running source.
+
+<SourceSnippet source="examples/guides/jsx/health.tsx" region="health" language="tsx" title="Two ways to construct one health bar" />
 
 ## Setup
 

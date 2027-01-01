@@ -15,6 +15,11 @@ This is the foundation of multi-pass rendering in ExoJS: render-to-texture for c
 
 ## Creating a RenderTexture
 
+<a id="render-to-texture"></a>
+<ExamplePreview chapter="render-targets" slug="render-to-texture" />
+
+A group of moving sprites feeds one live `RenderTexture` and one frozen snapshot. Click to recapture the snapshot after the source texture is ready.
+
 A `RenderTexture` has pixel dimensions and optional sampler parameters:
 
 ```ts
@@ -121,6 +126,11 @@ rt.setView(customView);
 The `setSize()` method changes the texture dimensions. `powerOfTwo` reports whether both dimensions are powers of two — relevant for some mipmap and tiling scenarios.
 
 ## Use cases
+
+<a id="mini-map"></a>
+<ExamplePreview chapter="render-targets" slug="mini-map" />
+
+A second view of the world rendered into a small `RenderTexture` and displayed through a circular mask in the corner.
 
 **Cached layers.** Render a complex, static container once into a `RenderTexture`, then display the result as a sprite. Subsequent frames skip the container's render tree entirely — one texture draw instead of N child draws:
 
@@ -300,17 +310,7 @@ A one-shot result belongs to the caller. A standing reader's result belongs to i
 
 `RenderTexture` owns GPU resources. Call `destroy()` when the texture is no longer needed to release the backing framebuffer and texture. The engine does not garbage-collect GPU objects automatically. Destroying a `MultiRenderTarget` destroys its attachments too, so do not `destroy()` one of those separately.
 
-## Examples
-
-<a id="render-to-texture"></a>
-<ExamplePreview chapter="render-targets" slug="render-to-texture" />
-
-A group of moving sprites feeds one live `RenderTexture` and one frozen snapshot. Click to recapture the snapshot after the source texture is ready.
-
-<a id="mini-map"></a>
-<ExamplePreview chapter="render-targets" slug="mini-map" />
-
-A second view of the world rendered into a small `RenderTexture` and displayed through a circular mask in the corner.
+<a id="examples"></a>
 
 ## Where to go next
 

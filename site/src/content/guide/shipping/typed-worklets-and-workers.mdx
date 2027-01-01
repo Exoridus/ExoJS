@@ -6,8 +6,6 @@ description: 'Author AudioWorklet processors and Web Workers as real TypeScript 
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
-import ExamplePreview from '../../../components/ExamplePreview.astro';
-
 # Typed Worklets and Workers
 
 Use an AudioWorklet for code that must run on the audio rendering thread, and a Web Worker for background jobs such as procedural data generation. Both run in their own global scope and load code from a URL. `@codexo/exojs-build` bundles a TypeScript entry and its imports into a source string. At runtime ExoJS can create a short-lived Blob URL from that string for the platform to load.
@@ -121,4 +119,4 @@ The import query selects the transform. Import `./dsp` and `./shared` normally i
 
 Move beyond the starting tiles. Open the project to see which work runs in the terrain worker and which stays on the main thread.
 
-<ExamplePreview chapter="tilemap" slug="worker-streamed-terrain" />
+[Open worker streamed terrain in the Playground](/ExoJS/playground/?version=current&example=tilemap/worker-streamed-terrain)

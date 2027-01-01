@@ -85,7 +85,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
           'Separate scene setup, time-based updates, and the default world draw',
         ],
         prerequisites: ['getting-started/setup'],
-        examples: ['getting-started/hello-world'],
+        examples: ['guide-fixtures/first-scene'],
         apiLinks: ['application', 'scene', 'sprite', 'texture', 'loader'],
       },
       {
@@ -205,7 +205,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       {
         path: 'input/mouse-and-pointer',
         kind: 'concept',
-        level: 'intro',
+        level: 'intermediate',
         learningGoals: [
           'Convert pointer coordinates through the intended view',
           'Handle capture, gestures, cancellation, and pointer lifetime',
@@ -360,7 +360,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       {
         path: 'rendering/sprites',
         kind: 'concept',
-        level: 'intro',
+        level: 'intermediate',
         learningGoals: [
           'Place a texture-backed drawable with intentional anchor and sampling',
           'Distinguish image data, atlas frames, and shared texture lifetime',
@@ -378,7 +378,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       {
         path: 'rendering/text',
         kind: 'concept',
-        level: 'intro',
+        level: 'intermediate',
         learningGoals: [
           'Choose text rendering and load the required font',
           'Distinguish layout, ink bounds, wrapping, and shaping constraints',
@@ -703,7 +703,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       {
         path: 'audio/audio-basics',
         kind: 'concept',
-        level: 'intro',
+        level: 'intermediate',
         learningGoals: ['Distinguish a loaded audio asset from a playing voice', 'Unlock playback and choose the voice and bus lifetime'],
         prerequisites: ['assets/loading-and-resources'],
         examples: [
@@ -774,7 +774,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       {
         path: 'recipes/gameplay-collision',
         kind: 'recipe',
-        level: 'advanced',
+        level: 'intermediate',
         learningGoals: [
           'Choose hit tests, overlaps, sweeps, or a physics world',
           'Keep coordinate space and continuous-motion limitations explicit',
@@ -1275,6 +1275,7 @@ export const GUIDE_LEARNING_PATHS: ReadonlyArray<GuideLearningPath> = [
         example: 'showcase/collect-survive',
       },
       { path: 'assets/loading-and-resources', goal: 'Load player art and sound through the scene that needs them.' },
+      { path: 'rendering/sprites', goal: 'Set the sprite anchor at the center of the collision circle.' },
       {
         path: 'rendering/animation',
         goal: 'Add sprite or tween feedback with an intentional pause policy.',
@@ -1286,6 +1287,7 @@ export const GUIDE_LEARNING_PATHS: ReadonlyArray<GuideLearningPath> = [
         example: 'audio-basics/play-sound',
       },
       { path: 'recipes/pause-menu', goal: 'Keep the menu interactive while gameplay waits.', example: 'showcase/pause-blur' },
+      { path: 'physics/physics-basics', goal: 'Attach a body and keep its lifetime tied to the scene.' },
       { path: 'physics/character-movement', goal: 'Use a kinematic character when grounded motion and slide response are needed.' },
       { path: 'assets/tiled-maps', goal: 'Replace a hand-built arena with authored tiles and object data.' },
       { path: 'assets/worlds-and-spawning', goal: 'Give streamed levels and spawned entities independent lifetimes.' },

@@ -12,6 +12,11 @@ ExoJS separates three questions that are easy to blur together: what a sample **
 
 The working space is linear light with premultiplied alpha. Colour you author or load is decoded into it, everything is composed there, and a single output transform encodes the result for the display once.
 
+<a id="color-pipeline"></a>
+<ExamplePreview chapter="render-targets" slug="color-pipeline" />
+
+Colour against data, linear against encoded blending, alpha edges, normal-map interpretation, raw against display readback, and an optional HDR value mapped to SDR.
+
 ## Colour and data
 
 Every texture sample is one of three things, and `colorSpace` says which:
@@ -98,11 +103,6 @@ The linear-light pipeline is the only path. There is no switch to restore the pr
 - KTX2 loading is strict. A missing or malformed descriptor, unsupported primaries or transfer, a transfer that contradicts the format, and inconsistent level data now throw an `AssetDecodeError`. Raw RGBA8 payloads keep every supplied mip level and no longer pass through a browser image decode.
 
 ## Examples
-
-<a id="color-pipeline"></a>
-<ExamplePreview chapter="render-targets" slug="color-pipeline" />
-
-Colour against data, linear against encoded blending, alpha edges, normal-map interpretation, raw against display readback, and an optional HDR value mapped to SDR.
 
 <TryIt examples={['render-targets/color-pipeline', 'sprites-textures/blendmodes']} api={['texture', 'render-texture', 'color']} />
 

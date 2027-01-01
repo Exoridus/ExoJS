@@ -17,6 +17,8 @@ A menu and a level can share one canvas. Give each its own [`Scene`](/ExoJS/api/
 
 ## From construction to activation
 
+<ExamplePreview chapter="application-scenes" slug="multiple-scenes" />
+
 Register scene classes in `ApplicationOptions.scenes` and await `app.start(YourScene)`. The director constructs scene instances. Do not pass a constructed instance in place of its class.
 
 | Phase | Put this work here |
@@ -117,8 +119,6 @@ Ordinary pause stops scene updates and scene systems while allowing the scene to
 Use the exported `SceneAvailability` enum in TypeScript. `Active` runs only during play, `Paused` only during ordinary pause, and `Always` in both. None makes a preparing or retained scene active. Audio availability can only hold voices with pause support; unsupported voices keep playing and development builds warn. Register an `AnimatedSprite` with `this.animations.add(sprite, { when: SceneAvailability.Active })` when scene-owned gameplay pause must stop it.
 
 A policy applies from the moment a tween, animation, sound or coroutine starts: an active-only tween started while the scene is paused waits for resume, and a paused-only one started during play waits for the next pause. The scene's availability is kept apart from your own playback calls, so a tween you pause yourself stays paused when the scene resumes, and one you resume yourself during a pause still waits for the scene. Retention suspension is a separate boundary: it suspends scene-bound activity until restoration.
-
-<ExamplePreview chapter="application-scenes" slug="multiple-scenes" />
 
 ## Finding the current scene safely
 

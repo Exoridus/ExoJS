@@ -11,6 +11,10 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 Import spatial classes from the optional subpath. Existing `Sprite`, `Container`, `Camera2D`, transforms, physics and UI keep their 2D semantics. A `Node3D` accepts spatial children. A 2D node accepts 2D children. Render textures provide explicit composition across that boundary.
 
+## Your first 3D scene
+
+Start with the box below. Geometry gives it a shape, the material gives it a surface, and the camera decides which faces you see. [Move the camera and turn the sun](/ExoJS/guide/projects/first-3d-game/#depth) before adding physics. When you need a model instead of a box, follow [the glTF character walkthrough](/ExoJS/guide/rendering/gltf-character/).
+
 ## A spatial world inside an ordinary Scene
 
 Choose Copy full source in Example options to try the complete program in the minimal starter. Look for a green box beneath a white label. Change the first argument of `createBox3D` from `2` to `4`. The box widens while the label stays in place.
@@ -137,8 +141,8 @@ Occlusion is off by default. Set `view.occlusion = null` to turn it off. Only op
 
 WebGL2 uses CPU selection. With `gpuSpatialVisibility`, eligible WebGPU populations perform the same tests during indirect compaction without a depth prepass or readback. Measure with and without occlusion on the target device, including a view where the props are exposed.
 
-<ExamplePreview chapter="spatial" slug="retained-archipelago" />
-<ExamplePreview chapter="spatial" slug="gpu-crystal-dunes" />
+[Open retained archipelago in the Playground](/ExoJS/playground/?version=current&example=spatial/retained-archipelago)
+[Open gpu crystal dunes in the Playground](/ExoJS/playground/?version=current&example=spatial/gpu-crystal-dunes)
 
 WebGL2 uses persistent float-texture storage and native indexed instanced draws. WebGPU uses storage buffers and native indexed instanced draws. Both use a 96-byte spatial instance record; existing 2D transforms remain their original compact layout. Visibility uses conservative frustum tests, including nonuniform scales and sheared hierarchies. Removal leaves a reusable hole; growth preserves active slot identities.
 
@@ -218,10 +222,10 @@ A mesh can draw while its animation stays frozen. [Load and schedule a glTF acto
 
 **Lantern Vale** demonstrates animated spatial sprites, native terrain/buildings, a bridge with upper and lower traversal, lighting, fog and native controls.
 
-<ExamplePreview chapter="spatial" slug="native-environment" />
+[Open native environment in the Playground](/ExoJS/playground/?version=current&example=spatial/native-environment)
 
 **The Aster Conservatory** combines indexed geometry, 4,096 persistent array-textured instances, transparency, picking, two shared-scene cameras and a native 2D screen in the world.
 
-<ExamplePreview chapter="spatial" slug="physics-vfx-arena" />
+[Open physics vfx arena in the Playground](/ExoJS/playground/?version=current&example=spatial/physics-vfx-arena)
 
 **The Aether Foundry** combines an explicitly planar PhysicsWorld, moving fluid obstacles, an attached source, live GPU field/material sharing and existing native particles. It checks renderable/filterable RGBA16F support at startup.

@@ -16,6 +16,10 @@ This chapter is that contract, in order, with a complete transition built agains
 
 ## When you only need a loading screen
 
+<ExamplePreview chapter="application-scenes" slug="transition-gallery" />
+
+Compare fade, crossfade, all three slide modes, a circular mask, a shader dissolve, and a drifting outgoing snapshot. The same harbor and observatory scenes run behind each effect. The moving light and scene clock make the frozen outgoing frame easy to distinguish from the live incoming scene. The custom effects request `outgoingFrame: 'snapshot'` with `currentFrame: 'direct'`, commit immediately, and animate only after `committed` becomes true. Their sprites, masks, and filters belong to each session. The snapshot remains borrowed from the director.
+
 If the goal is to cover a scene change while the incoming scene loads, use [`LoadingSceneTransition`](/ExoJS/api/loading-scene-transition/) instead of writing a session. It shows an overlay immediately, hands it the incoming scene's loading progress, and removes it the moment the switch commits, with no fixed delay. The overlay is a render tree you build per navigation:
 
 <SourceSnippet source="examples/guides/model-b-plus/transition.ts" region="loading-transition" language="ts" title="A progress bar overlay" />
@@ -66,6 +70,10 @@ Both fields are required. Ask for the least you need: `'texture'` costs a full-s
 `frame.current` is the outgoing scene before the commit and the incoming scene after it — the same field, a different scene. The textures are borrowed: draw from them, never retain or destroy them.
 
 ## A complete transition
+
+<ExamplePreview chapter="application-scenes" slug="custom-transition" />
+
+The bar wipe from this chapter, running: press Space or tap the scene to switch between menu and game.
 
 Two bars close in from the top and bottom edges, the scene switches behind them, then they open again. It draws over the live surface, so it needs no texture and no snapshot:
 
@@ -312,15 +320,7 @@ await game.scenes.change(MenuScene, { transition: shared });
 
 ## Examples
 
-<ExamplePreview chapter="application-scenes" slug="transition-gallery" />
-
-Compare fade, crossfade, all three slide modes, a circular mask, a shader dissolve, and a drifting outgoing snapshot. The same harbor and observatory scenes run behind each effect. The moving light and scene clock make the frozen outgoing frame easy to distinguish from the live incoming scene. The custom effects request `outgoingFrame: 'snapshot'` with `currentFrame: 'direct'`, commit immediately, and animate only after `committed` becomes true. Their sprites, masks, and filters belong to each session. The snapshot remains borrowed from the director.
-
-<ExamplePreview chapter="application-scenes" slug="custom-transition" />
-
-The bar wipe from this chapter, running: press Space or tap the scene to switch between menu and game.
-
-<ExamplePreview chapter="application-scenes" slug="multiple-scenes" />
+[Open multiple scenes in the Playground](/ExoJS/playground/?version=current&example=application-scenes/multiple-scenes)
 
 Press Space or tap to switch scenes through a fade. The readout lists each lifecycle hook as it runs.
 

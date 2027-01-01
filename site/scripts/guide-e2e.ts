@@ -80,10 +80,10 @@ export const runGuideChecks = async (browser: Browser, baseUrl: string): Promise
     await page.goto(`${baseUrl}guide/recipes/pause-menu/`);
     // Previews hydrate when they come into view.
     await page.locator('.example-preview').first().scrollIntoViewIfNeeded();
-    const start = page.getByRole('button', { name: /Interact/u, disabled: false }).first();
+    const start = page.getByRole('button', { name: 'Run scene', disabled: false }).first();
     await start.focus();
     await page.keyboard.press('Enter');
-    const stop = page.getByRole('button', { name: 'Done', exact: true });
+    const stop = page.getByRole('button', { name: 'Stop', exact: true });
     await stop.focus();
     await page.keyboard.press('Enter');
     await start.waitFor();
@@ -102,12 +102,12 @@ export const runGuideChecks = async (browser: Browser, baseUrl: string): Promise
     const codeTab = preview.getByRole('tab', { name: 'Code' });
     const request = '**/guide-fixtures/pause-scene.js';
     await page.route(request, route => route.abort());
-    // A quick first request may have completed before Done. Remount to test a cold fetch.
+    // A quick first request may have completed before Stop. Remount to test a cold fetch.
     await page.reload();
     await preview.scrollIntoViewIfNeeded();
     await start.click();
     await preview.getByRole('alert').waitFor();
-    assert.equal(await preview.getByText('Paused', { exact: true }).count(), 0);
+    assert.equal(await preview.getByText('Preview · Paused', { exact: true }).count(), 0);
     await sceneTab.focus();
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowLeft');

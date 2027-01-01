@@ -9,12 +9,18 @@ class CollectScene extends Scene {
   private readonly orb = new Graphics();
   private readonly counter = new Text('Score: 0', { fillColor: Color.white, fontSize: 24 });
   private score = 0;
+  private target?: { x: number; y: number };
   private readonly controls = new ActionMap({
     move: new VectorAction({ left: Keyboard.A, right: Keyboard.D, up: Keyboard.W, down: Keyboard.S }),
   });
 
   override init(): void {
     this.inputs.attach(this.controls);
+    this.track(
+      this.app.input.onPointerDown.subscribe(({ x, y }) => {
+        this.target = { x, y };
+      }),
+    );
     this.player.fillColor = new Color(80, 160, 255);
     this.player.drawCircle(0, 0, radius);
     this.player.setPosition(this.app.width / 2, this.app.height / 2);
@@ -29,7 +35,16 @@ class CollectScene extends Scene {
   }
 
   override update(delta: Seconds): void {
-    const { x, y } = this.controls.move.value;
+    let { x, y } = this.controls.move.value;
+    if (x || y) {
+      this.target = undefined;
+    } else if (this.target) {
+      const dx = this.target.x - this.player.x;
+      const dy = this.target.y - this.player.y;
+      const length = Math.max(Math.hypot(dx, dy), 260 * delta, 1);
+      x = dx / length;
+      y = dy / length;
+    }
     const distance = 260 * delta;
 
     this.player.setPosition(

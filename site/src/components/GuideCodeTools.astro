@@ -8,12 +8,14 @@
     const header = document.createElement('div');
     header.className = 'code-tools';
     const title = document.createElement('span');
-    title.textContent = pre.dataset.language ?? 'Pattern';
+    title.textContent = pre.dataset.language ?? 'Code';
+    const badge = document.createElement('b');
+    badge.textContent = 'Pattern';
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.dataset.copy = '';
     copy.textContent = 'Copy';
-    header.append(title, copy);
+    header.append(title, badge, copy);
     pre.before(box);
     box.append(header, pre);
   }

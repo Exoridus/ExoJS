@@ -15,6 +15,11 @@ Use `Graphics` when you need shapes that are defined in code rather than loaded 
 
 ## Fill, stroke, and the active color
 
+<a id="graphics-primitives"></a>
+<ExamplePreview chapter="geometry-graphics" slug="graphics-gradient" />
+
+Drag gradient handle A or B, or focus it and use the arrow keys. The color transition follows the line between the handles while the shape outline stays fixed. This example redraws when the controls change; stationary shapes need no per-frame rebuild.
+
 `Graphics` holds a `fillColor` and a `lineColor`, both `Color` instances. When you call a fill shape method (`drawRectangle`, `drawCircle`, `drawPolygon`, `drawStar`, `drawEllipse`), the shape is filled with the current `fillColor`. When `lineWidth` is greater than zero, the shape is also outlined with the current `lineColor`.
 
 ```ts
@@ -46,6 +51,10 @@ g.drawRectangle(40, -20, 60, 40);
 ```
 
 ## Stroke widths and contour styling
+
+<ExamplePreview chapter="geometry-graphics" slug="graphics-stroke-lab" />
+
+Open Controls to change the stroke experiment. Close it to inspect the full board. Compare local and screen widths at two zoom levels.
 
 Set `strokeOptions` for subsequent draws. Assignment copies the options and dash array; changing a caller-owned array later does not change an existing drawing. `clear()` restores the default options as well as the existing pen state.
 
@@ -281,6 +290,10 @@ Because `Graphics` extends `Container`, it inherits position, rotation, scale, a
 
 ## Automatic rendering and quality
 
+<ExamplePreview chapter="geometry-graphics" slug="graphics-quality-lab" />
+
+Move across the compasses or press Space. Both drawings use the same paths. The right compass is cached at one pixel per unit, so magnification reveals the limits of the raster capture.
+
 Ordinary Graphics chooses its internal rendering representation automatically. Suitable solid circles and ellipses use a four-vertex analytic fill. Rounded rectangles use a 16-vertex grid that shares the same coverage shader across dimensions and corner radii. Curves, outlines, gradients, and other geometry use native triangles, with additional curve detail when projected size requires it. Detail levels are bounded and cached with hysteresis: panning does not rebuild an unchanged curve, and small zoom changes reuse the current level.
 
 This changes the rendering approximation, not the authored shape. Public `Mesh` children, authored vertex/index arrays, local transforms, picking, and public bounds remain available. Rendering uses a separate conservative envelope for culling and effect capture so a smoother outline is not cropped by the authored polygon's bounds. Reading a child's mutable `vertices`, `indices`, `uvs`, or `colors` selects the ordinary mutable Mesh path for that child; subsequent edits keep working, including `recomputeLocalBounds()` after vertex deformation. Reading `vertexCount`, `indexCount`, or the child list does not expose those arrays.
@@ -313,21 +326,8 @@ This reduces draw submission and repeated vertex/index uploads for suitable runs
 
 ## Examples
 
-<ExamplePreview chapter="geometry-graphics" slug="graphics-stroke-lab" />
-
-The Graphics Stroke Laboratory contains five deterministic scenes: width and zoom, caps and joins, dash continuity, gradient contours, and an adaptive grid. Use the timeline, width policy, backend and target controls to compare movement, target density and supported MSAA settings. The target-based preview labels its widths in texels; root-canvas DPR behavior is covered separately by the native rendering tests.
-
-<ExamplePreview chapter="geometry-graphics" slug="graphics-quality-lab" />
-
-Move across the compasses or press Space. Both drawings use the same paths. The right compass is cached at one pixel per unit, so magnification reveals the limits of the raster capture.
-
-<a id="graphics-primitives"></a>
-<ExamplePreview chapter="geometry-graphics" slug="graphics-gradient" />
-
-Drag gradient handle A or B, or focus it and use the arrow keys. The color transition follows the line between the handles while the shape outline stays fixed. This example redraws when the controls change; stationary shapes need no per-frame rebuild.
-
 <a id="mesh-deformed-grid"></a>
-<ExamplePreview chapter="geometry-graphics" slug="mesh-deformed-grid" />
+[Open mesh deformed grid in the Playground](/ExoJS/playground/?version=current&example=geometry-graphics/mesh-deformed-grid)
 
 Animated vertex deformation on a `Mesh` — the lower-level primitive `Graphics` builds on.
 

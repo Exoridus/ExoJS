@@ -22,6 +22,8 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 There is no `extensions: [...]` entry. Nothing in this package renders, loads or registers anything, and importing it has no side effects.
 </Callout>
 
+<ExamplePreview chapter="pathfinding" slug="grid-navigation" />
+
 ## A grid is a window of costs
 
 [`GridSpace`](/ExoJS/api/grid-space/) is a rectangular window of cells. Each cell carries a **cost**: `0` blocks it, `1` is ordinary ground, and anything larger is terrain an actor will walk around when the detour is cheaper than crossing it.
@@ -140,5 +142,3 @@ A grid cannot express "jump across this gap". [Waypoint graphs](/ExoJS/guide/pat
 </Callout>
 
 Choose a destination. Change the diagonal rule and compare the route to that same cell.
-
-<ExamplePreview chapter="pathfinding" slug="grid-navigation" />

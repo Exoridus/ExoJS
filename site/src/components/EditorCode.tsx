@@ -1,4 +1,3 @@
-import { defineEditorTheme } from '../lib/editor-theme';
 import 'monaco-editor/min/vs/editor/editor.main.css';
 
 import MonacoReactEditor, { loader, type OnMount } from '@monaco-editor/react';
@@ -20,6 +19,7 @@ import {
   useState,
 } from 'react';
 
+import { defineEditorTheme } from '../lib/editor-theme';
 import { findExampleCompanions } from '../lib/example-companions';
 import { findFootgunCandidates, footgunMessage, type QuickInfoResponse, returnsPromise } from '../lib/footgun-diagnostics';
 import TsWorker from '../lib/package.worker?worker';

@@ -2,8 +2,9 @@
 import { Code } from 'astro:components';
 
 import { SHIKI_THEMES } from '../lib/shiki-theme';
+import { siteBuild } from '../lib/site-build-info';
 import { describeListing, describeSnippet, type SnippetContext } from '../lib/snippet-context';
-import { extractSnippetRegion } from '../lib/source-snippets';
+import { extractSnippetRegion, readSnippetSource, snippetRegionLines } from '../lib/source-snippets';
 
 /** The syntax-highlighting language union accepted by Astro's <Code> component. */
 type CodeLang = NonNullable<Parameters<typeof Code>[0]['lang']>;
@@ -34,6 +35,9 @@ try {
   });
 }
 
+const lines = snippetRegionLines(readSnippetSource(source), source, region);
+const range = `L${lines.first + 1}-L${lines.last + 1}`;
+const href = `https://github.com/Exoridus/ExoJS/blob/${siteBuild.sourceSha}/${source}#${range}`;
 const { label, local, assets } = describeListing(code, context);
 ---
 
@@ -41,18 +45,25 @@ const { label, local, assets } = describeListing(code, context);
   <figcaption class="code-tools">
     <span>{title ?? source.split('/').pop()}</span>
     <b data-complete={label === 'Complete'}>{label}</b>
+    <a href={href}>Full source · {range} ↗</a>
     <button type="button" data-copy>
       Copy
     </button>
   </figcaption>
   <Code code={code} lang={language} themes={SHIKI_THEMES} />
-  {(local || assets || context.needsExampleProject) && (
+  {(context.enclosing || local || assets || context.needsExampleProject || context.declaredElsewhere.length > 0) && (
     <div class="code-context" data-pagefind-ignore>
-      {context.needsExampleProject
-        ? 'Requires the example project.'
-        : local
-          ? 'Keep the imported files together.'
-          : 'Use the asset paths shown.'}
+      {[
+        context.enclosing && `Inside ${context.enclosing}`,
+        context.declaredElsewhere.length > 0 && `Uses ${context.declaredElsewhere.slice(0, 3).join(', ')} from ${source.split('/').pop()}`,
+        context.needsExampleProject
+          ? 'Requires Playground runtime'
+          : local
+            ? 'Keep the imported files together'
+            : assets && 'Use the asset paths shown',
+      ]
+        .filter(Boolean)
+        .join(' · ')}
     </div>
   )}
 </figure>

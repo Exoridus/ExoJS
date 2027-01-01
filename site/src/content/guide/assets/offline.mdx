@@ -14,6 +14,8 @@ A cache makes a second session faster. It only makes an application _work offlin
 
 Both are explicit. Nothing here happens by itself.
 
+<ExamplePreview chapter="application-scenes" slug="cached-assets-offline" />
+
 ## The shape of it
 
 ```ts
@@ -148,5 +150,3 @@ That is deliberate: a half-finished transfer being cancelled by an event it neve
 This is a cache policy, not a service worker. The application still has to be loaded from somewhere: `Connectivity` and `cacheSource` cover the assets an already-running application needs, and say nothing about the document, the bundle, or a request your own code makes with `fetch`.
 
 Warm one set of prompts, then enable offline mode. Compare a cached request with a request for the other set.
-
-<ExamplePreview chapter="application-scenes" slug="cached-assets-offline" />

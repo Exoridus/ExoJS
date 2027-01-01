@@ -19,7 +19,7 @@ class MainScene extends Scene {
 
 const app = new Application({
   scenes: { MainScene },
-  canvas: { width: 800, height: 600, mount: 'body' },
+  canvas: { width: 800, height: 450, mount: 'body' },
   clearColor: new Color(0x6495ed),
 });
 

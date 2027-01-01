@@ -17,6 +17,8 @@ A custom look is two objects. A [`Shader`](/ExoJS/api/shader/) holds the immutab
 Shaders compile lazily on first draw, and if the active backend has no source for its language the renderer throws — it does not fall back to the default shader. A mesh that works in WebGL2 hard-fails on WebGPU unless you supply both `glsl` and `wgsl`.
 </Callout>
 
+<ExamplePreview chapter="geometry-graphics" slug="mesh-typed-uniforms" />
+
 ## When to use a mesh material vs. a filter
 
 A custom [`ShaderFilter`](/ExoJS/api/shader-filter/) applies a post-processing effect to a drawable's final rendered output — it works in screen space on the full viewport or on the drawable's rendered texture. A `MeshMaterial` replaces the drawable's vertex and fragment stages entirely. The distinction matters:
@@ -132,8 +134,6 @@ Declare `uniformBlockSchema` instead of `uniformSchema` for several named blocks
 <Callout type="warning" title="A declared source has no `setUniform`">
 With `uniformSchema`, `material.uniforms` becomes the accessor namespace and `material.setUniform` is gone from the type. A source without a declaration keeps the record and both languages' declarations stay yours to write.
 </Callout>
-
-<ExamplePreview chapter="geometry-graphics" slug="mesh-typed-uniforms" />
 
 ## Attaching to a Mesh
 

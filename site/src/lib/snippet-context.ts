@@ -2,6 +2,15 @@ import ts from 'typescript';
 
 import { readSnippetSource, snippetRegionLines } from './source-snippets';
 
+const EXAMPLE_ONLY_MODULES = new Set(['@codexo/exojs-assets', '@examples/runtime']);
+
+const exampleDependency = (name: string): boolean =>
+  EXAMPLE_ONLY_MODULES.has(name) || name.startsWith('@examples/') || name.startsWith('@codexo/exojs-assets/');
+
+export const requiresPlayground = (text: string): boolean =>
+  /(?:vendor\/|guide-art\/)/u.test(text) ||
+  ts.preProcessFile(text, true, true).importedFiles.some(({ fileName }) => exampleDependency(fileName) || fileName.startsWith('.'));
+
 /** What a listing needs besides the lines it shows. */
 export interface SnippetContext {
   /** `program` starts an application on its own, `module` is complete, `excerpt` depends on the rest of its file. */
@@ -199,7 +208,7 @@ export const describeSnippetText = (text: string, filePath: string, region: stri
     imports,
     declaredElsewhere: [...elsewhere],
     enclosing,
-    needsExampleProject: [...modules].some(name => name.startsWith('@examples/') || name === '@codexo/exojs-assets'),
+    needsExampleProject: [...modules].some(exampleDependency),
   };
 };
 

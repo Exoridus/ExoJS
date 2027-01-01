@@ -481,16 +481,21 @@ class StrokeLab extends Scene {
     const viewport = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
     const k = viewport.scale;
     const availableWidth = Math.max(1, (viewport.width - 32) * k);
-    const availableHeight = Math.max(1, (viewport.contentHeight - 106) * k);
+    const short = viewport.height < 330;
+    const inset = short ? (document.body.hasAttribute('data-guide') ? 48 : 6) : 96;
+    this.caption.visible = !short;
+    this.heading.visible = !short;
+    const availableHeight = Math.max(1, (viewport.contentHeight - inset - 6) * k);
 
-    if (this.compact !== viewport.compact) {
-      this.compact = viewport.compact;
+    const stacked = viewport.compact && viewport.height > viewport.width;
+    if (this.compact !== stacked) {
+      this.compact = stacked;
       this.boardHeight = this.compact ? height * 2 : height;
       this.dirty = true;
     }
 
     const previewScale = Math.min(availableWidth / width, availableHeight / this.boardHeight);
-    this.preview.setPosition((viewport.width * k - width * previewScale) / 2, 96 * k);
+    this.preview.setPosition((viewport.width * k - width * previewScale) / 2, inset * k);
     this.preview.width = width * previewScale;
     this.preview.height = this.boardHeight * previewScale;
     this.heading.setPosition(16 * k, 10 * k);

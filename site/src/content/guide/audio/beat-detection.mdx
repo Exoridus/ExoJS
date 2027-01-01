@@ -15,6 +15,11 @@ The first half of this page covers the detector and its events. The second half 
 
 ## Connecting a source
 
+<a id="beat-sync-pulse"></a>
+<ExamplePreview chapter="beat-detection" slug="beat-sync-pulse" />
+
+Click or press a key to start the music. The beat callback can flash the sprite and reset the burst while the tempo label still says "Listening for tempo...". A provisional beat is already useful for a flash; wait for lock before displaying a BPM.
+
 The detector taps a live audio source — an `AudioBus`, a `Voice`, an `AudioNode`, or a `MediaStream` — as a parallel branch that does not affect the source's main signal chain. It does not accept a `Sound`, `Music` or `AudioStream` descriptor; tap the bus the audio plays through (e.g. `app.audio.music`) or the individual `Voice` you got back from `play()`:
 
 <SourceSnippet source="examples/guides/beat-detection/recipes.ts" region="detect-mix" title="Detect mix" />
@@ -129,7 +134,6 @@ Provide explicit context when the intended cycle is already known:
 
 The origin is `manual`, so this does not claim an acoustic downbeat. Integers from 1 through 32 are accepted as cycle lengths; phase must be within that cycle, and an optional denominator must be a power of two from 1 through 128. Invalid values throw before changing analysis. The setter snapshots its input; changing context resets history and predictions. Source changes and `reset()` preserve configuration but establish a new phase anchor. Reapplying identical context preserves continuity. With a long cycle, the next downbeat may lie outside the eight-entry forecast and return 0 while a valid `barPulse` can still describe the last boundary.
 
-
 ## Worklet processor
 
 `BeatDetector` uses an `AudioWorkletProcessor` that runs entirely in the Web Audio rendering thread. It applies a Hann window, runs a radix-2 FFT, computes mel-band energies, detects onsets via spectral flux, builds a tempogram with autocorrelation, and tracks beat phase with a bounded phase-locked loop (PLL). All of this is internal — the public API is the events and getters listed above.
@@ -159,15 +163,14 @@ If the visual belongs to one scene, track the detector there and tap the bus car
 
 ## Examples
 
-<a id="beat-sync-pulse"></a>
-<ExamplePreview chapter="beat-detection" slug="beat-sync-pulse" />
-
-Click or press a key to start the music. The beat callback can flash the sprite and reset the burst while the tempo label still says "Listening for tempo...". A provisional beat is already useful for a flash; wait for lock before displaying a BPM.
-
 <a id="tempo-tracking"></a>
 The beat and tempo example also demonstrates the `tempo`, `confidence`, and `onsetStrength` getters.
 
 ## Draw the spectrum and the beat
+
+<ExamplePreview chapter="showcase" slug="audio-visualisation" />
+
+Tap the upper plot for a sine sweep and follow the narrow peak. Tap the lower plot for noise and watch many bands respond together. Tap the same plot again to pause.
 
 An audio-reactive scene maps a live signal to a visual property. Use an `AudioAnalyser` for amplitude and spectrum, and a `BeatDetector` when the visual needs an estimated rhythmic grid. Start with a sound that already plays reliably through the intended bus or voice; analysis does not replace loading, playback, or audio unlock.
 
@@ -233,12 +236,6 @@ The analyser reflects an audio analysis window, not a buffer synchronized exactl
 
 Keep playback ownership, analysis ownership, and rendering ownership explicit. Start from [Audio basics](/ExoJS/guide/audio/audio-basics/), add one analyser, then map one bounded visual property. Add beat-driven bursts only after the continuous response and its timing are understood.
 
-<ExamplePreview chapter="showcase" slug="audio-visualisation" />
-
-Tap the upper plot for a sine sweep and follow the narrow peak. Tap the lower plot for noise and watch many bands respond together. Tap the same plot again to pause.
-
-
-
-<ExamplePreview chapter="showcase" slug="audio-reactive-particles" />
+[Open audio reactive particles in the Playground](/ExoJS/playground/?version=current&example=showcase/audio-reactive-particles)
 
 The examples demonstrate display and effect mappings. They are not calibrated loudness meters, authoritative rhythm timelines, or equal-work CPU/GPU benchmarks. See [Particles](/ExoJS/guide/effects/particles/) or [Filters](/ExoJS/guide/effects/filters/) for the visual mechanism rather than duplicating its setup inside every audio recipe.

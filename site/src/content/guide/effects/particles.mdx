@@ -30,12 +30,15 @@ The normal emitter produces about 160 concurrent particles at steady state befor
 
 ## Choose a space and units
 
+<ExamplePreview chapter="particles" slug="emitter-basics" />
+
+Set Rate / s to zero without pausing the example. The main flame thins and disappears over the configured lifetime. The separate spark system keeps emitting. Restore the rate, then lengthen Lifetime / s while holding the rate fixed to see more flame particles coexist.
+
 Particle positions are local to the system. Position the system in the scene, then emit relative to its origin. Supplying world coordinates for every particle while also translating the system applies that placement twice.
 
 Velocity and acceleration follow your scene's coordinate units per second and per second squared. Direction modules such as `ConeDirection` use radians. Do not pass a scene node's degree rotation without converting it. In a y-down scene, an angle of `-Math.PI / 2` points upward.
 
 A system's ordinary bounds do not describe the whole moving cloud, so particle culling is disabled by default. Enable it only when you can maintain a valid world-space `cullArea` that covers the effect. Pixel snapping on the system does not snap each independently simulated particle.
-
 
 ## Migrating from extension registration
 
@@ -92,11 +95,7 @@ Register the system with the scope that should update it. A scene-owned registry
 
 Count, lifetime, module complexity, fill area, blend mode, readback, and target resolution all contribute to cost. Use `slotUpperBound` as the exclusive upper bound for particle indices. The range can contain holes. With host ownership, `aliveCount` reports live occupancy. With device ownership it reports the latest requested snapshot, or zero until `readGpuDiagnostics()` completes.
 
-<ExamplePreview chapter="particles" slug="emitter-basics" />
-
-Set Rate / s to zero without pausing the example. The main flame thins and disappears over the configured lifetime. The separate spark system keeps emitting. Restore the rate, then lengthen Lifetime / s while holding the rate fixed to see more flame particles coexist.
-
-<ExamplePreview chapter="particles" slug="gpu-particles" />
+[Open gpu particles in the Playground](/ExoJS/playground/?version=current&example=particles/gpu-particles)
 
 The GPU demonstration reports the selected simulation backend and frame interval. Its chosen particle budgets are illustrative, not benchmark results. See [Performance](/ExoJS/guide/debugging/performance/) for controlled comparisons and the [`ParticleSystem` reference](/ExoJS/api/particle-system/) for exact module and lifetime contracts.
 

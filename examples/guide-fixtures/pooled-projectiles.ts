@@ -69,7 +69,7 @@ export class Projectile extends Component<Sprite> {
     this.hitIds.clear();
     this.node.rotation = 0;
     this.node.setTint(Color.white);
-    this.node.scale.set(6, 6);
+    this.node.scale.set(1, 1);
   }
 
   /** Cancel only work owned by this checkout; forget it before calling user code. */
@@ -527,7 +527,7 @@ export class PooledProjectileScene extends Scene {
         const angle = this.angle + (index * Math.PI) / 6;
         const item = this.projectiles.acquire({
           x: 400,
-          y: 300,
+          y: 225,
           velocityX: Math.cos(angle) * 180,
           velocityY: Math.sin(angle) * 180,
           lifetime: 1.8,
@@ -548,7 +548,7 @@ export class PooledProjectileScene extends Scene {
 // #region guide:projectile-bootstrap
 const app = new Application({
   scenes: [PooledProjectileScene],
-  canvas: { width: 800, height: 600, mount: 'body' },
+  canvas: { width: 800, height: 450, mount: 'body' },
   fixedTimeStep: 1 / 120,
   clearColor: new Color(16, 24, 36),
 });

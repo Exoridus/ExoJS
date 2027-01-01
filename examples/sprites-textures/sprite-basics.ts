@@ -18,6 +18,13 @@ class SpriteBasicsScene extends Scene {
     this.ship.setScale(3);
     this.ship.setTint(this.tint);
     this.root.addChild(this.ship);
+    let centered = true;
+    this.track(
+      app.input.onPointerDown.subscribe(() => {
+        centered = !centered;
+        this.ship.setAnchor(centered ? 0.5 : 0);
+      }),
+    );
   }
 
   override update(delta: Seconds): void {

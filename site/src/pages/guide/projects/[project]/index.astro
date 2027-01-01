@@ -59,9 +59,9 @@ const titleOf = (path: string): string => {
     )}
     {project.finish && (
       <p>
-        New to ExoJS? Start with <a href={`${base}guide/projects/foundations/`}>Foundations</a>. Use a keyboard for these tasks. Focus the
-        running canvas to play. In Example options, choose Copy full source to replace src/main.ts, or Download project for a complete
-        checkpoint.
+        New to ExoJS? Start with <a href={`${base}guide/projects/foundations/`}>Foundations</a>. Tap a destination in 2D. In 3D, hold the
+        left or right half to walk. You can also focus the canvas and use the keyboard. In Example options, choose Copy full source to
+        replace src/main.ts, or Download project for a complete checkpoint.
       </p>
     )}
     {project.finish && (
@@ -114,11 +114,20 @@ const titleOf = (path: string): string => {
           </nav>
           <nav class="tasks" aria-label={`Tasks around ${task.title}`} data-pagefind-ignore>
             {previous ? <a href={`#${previous.id}`}>← Previous task · {previous.title}</a> : <a href={`${base}guide/`}>Guide index</a>}
-            {next ? <a href={`#${next.id}`}>Next task · {next.title} →</a> : <a href={`${base}guide/#topics`}>Finish · Browse topics →</a>}
+            {next ? (
+              <a href={`#${next.id}`}>Next task · {next.title} →</a>
+            ) : project.id === 'first-2d-game' ? (
+              <a href={`${base}guide/projects/first-3d-game/`}>First 3D Game →</a>
+            ) : project.id === 'first-3d-game' ? (
+              <a href={`${base}guide/rendering/native-spatial/`}>Explore spatial rendering →</a>
+            ) : (
+              <a href={`${base}guide/projects/first-2d-game/`}>First 2D Game →</a>
+            )}
           </nav>
         </section>
       );
     })}
+    {project.id === 'first-2d-game' && <a href={`${base}guide/#path-2d-games`}>Extend Collect &amp; Survive</a>}
     {project.id === 'foundations' && (
       <nav class="dive" aria-label="Choose a game">
         {GUIDE_PROJECTS.filter(other => other.id !== project.id).map(other => (

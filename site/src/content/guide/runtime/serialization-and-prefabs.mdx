@@ -14,6 +14,10 @@ ExoJS can turn a scene-graph subtree into plain JSON and rebuild it later. The s
 
 Use it for level/scene layouts, reusable prefabs, the structural half of save games, editor save/load, and snapshot tests.
 
+<ExamplePreview chapter="scene-graph" slug="prefab-format-3" />
+
+Tap to park the left ship. Tap again to save, then remove it and rebuild it. The restored ship returns to the saved spot. The right ship stays in place for comparison.
+
 ## Serializing a scene
 
 [`Scene.serialize()`](/ExoJS/api/scene/) returns a JSON-able descriptor; [`Scene.deserialize()`](/ExoJS/api/scene/) rebuilds the scene's `root` (and `ui` layer, if present) from one. Saved references name resources rather than embedding their bytes. Readiness is a per-serializer contract: a Sprite with a typed texture reference can attach and load lazily, while BitmapText and several other rendering types require resident assets. Use the [matrix below](#asset-readiness-by-serializer) before choosing when to restore.
@@ -113,5 +117,3 @@ The format deliberately stops at structure:
 Every value the serializer writes is JSON-serialisable; caches, matrices, and dirty flags never appear in the output.
 
 Compare the copy made from the live node with the copy loaded from a saved document.
-
-<ExamplePreview chapter="scene-graph" slug="prefab-format-3" />

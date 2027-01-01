@@ -3,7 +3,6 @@ title: 'Application'
 description: 'How the application owns canvas, render backend, resources, input, scene management, and the frame loop.'
 ---
 
-import ExamplePreview from '../../../components/ExamplePreview.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 import Callout from '../../../components/Callout.astro';
 
@@ -240,11 +239,11 @@ With the `auto` backend, the switch from WebGPU to WebGL2 happens only while the
 
 ## Examples
 
-<ExamplePreview chapter="getting-started" slug="hello-world" />
+[Open hello world in the Playground](/ExoJS/playground/?version=current&example=getting-started/hello-world)
 
-The minimum complete application: construct, start one scene, draw a single sprite.
+The animated key loads an atlas, responds to taps and changes tint. The [rotating square](/ExoJS/guide/getting-started/your-first-scene/) needs no assets.
 
-<ExamplePreview chapter="getting-started" slug="resize-and-dpr" />
+[Open resize and dpr in the Playground](/ExoJS/playground/?version=current&example=getting-started/resize-and-dpr)
 
 Same shape, with the canvas auto-resizing to the window and rendering at the device's pixel ratio for sharp output on high-DPI displays.
 

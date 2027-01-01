@@ -42,6 +42,10 @@ Nodes can be added, removed, and moved between compatible parents at any time. N
 
 ## Transforms cascade
 
+<ExamplePreview chapter="scene-graph" slug="nested-transforms" />
+
+Compare the changing world positions with the fixed local offsets. Why does the moon move even when its local coordinates stay the same?
+
 The player starts at (100, 50). Its weapon sits 20 units to the right in local coordinates.
 
 <SourceSnippet
@@ -63,6 +67,10 @@ For a parent with a zero pivot at `(100, 50)`, a child at local `(20, 0)` is at 
 <GuideLab kind="pivot" client:visible />
 
 ## Shear
+
+<ExamplePreview chapter="scene-graph" slug="pivot-and-anchor" />
+
+The red crosses mark the pivots. Follow a corner of each cyan outline through one rotation.
 
 Shear changes the directions of the local basis axes. ExoJS preserves its existing tangent-angle mathematics under explicit names:
 
@@ -135,6 +143,10 @@ Filters, clipping, masks and texture caching remain independent effects. A deep 
 
 ## Masks
 
+<ExamplePreview chapter="scene-graph" slug="masks" />
+
+Move the pointer to carry the mask across the picture. Tap or press Space to switch between a circle, rectangle, ellipse and polygon. Only the rectangle uses a `Rectangle` mask. The others are drawn with `Graphics`.
+
 Each render node has a `mask` property that clips its rendering to a shape. The mask source can be a `Rectangle`, a `Texture`, another `RenderNode`, or `null` (no mask). Masks are applied during render, not during transform — children of a masked container are still positioned normally, but only the visible region is drawn.
 
 <SourceSnippet source="examples/guides/scene-graph/layers.ts" region="mask" title="Clip the world to a viewport" />
@@ -143,29 +155,17 @@ This pattern is useful for HUD windows, minimaps, and any area where you want to
 
 ## Examples
 
-<ExamplePreview chapter="scene-graph" slug="character-workshop" />
+[Open character workshop in the Playground](/ExoJS/playground/?version=current&example=scene-graph/character-workshop)
 
 Equip and stow the animated character's weapon, then compare inherited alpha with composed opacity. The character directly owns its equipment and the native controls exercise tint, clipping and filters.
 
-<ExamplePreview chapter="scene-graph" slug="transform-bounds-lab" />
+[Open transform bounds lab in the Playground](/ExoJS/playground/?version=current&example=scene-graph/transform-bounds-lab)
 
 Compare transformed corners against an independent scalar reference while changing shear, reflection, pivot and retained grouping.
 
-<ExamplePreview chapter="scene-graph" slug="nested-transforms" />
-
-Compare the changing world positions with the fixed local offsets. Why does the moon move even when its local coordinates stay the same?
-
-<ExamplePreview chapter="scene-graph" slug="pivot-and-anchor" />
-
-The red crosses mark the pivots. Follow a corner of each cyan outline through one rotation.
-
-<ExamplePreview chapter="debug-layer" slug="pointer-and-hittest" />
+[Open pointer and hittest in the Playground](/ExoJS/playground/?version=current&example=debug-layer/pointer-and-hittest)
 
 Press 1, 2, or 3 to bring a draggable sprite to the front and inspect its `zIndex` and hit target.
-
-<ExamplePreview chapter="scene-graph" slug="masks" />
-
-Move the pointer to carry the mask across the picture. Tap or press Space to switch between a circle, rectangle, ellipse and polygon. Only the rectangle uses a `Rectangle` mask. The others are drawn with `Graphics`.
 
 ## Where to go next
 

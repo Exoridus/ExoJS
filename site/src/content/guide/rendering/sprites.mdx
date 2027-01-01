@@ -13,6 +13,11 @@ A [`Sprite`](/ExoJS/api/sprite/) is the primary drawable for textured quads — 
 
 ## From texture to screen
 
+<a id="sprite-basics"></a>
+<ExamplePreview chapter="sprites-textures" slug="sprite-basics" />
+
+Tap to switch the anchor from the center to the top-left corner. The same figure-eight path now carries the corner while the ship swings around it. Tap again to center the anchor.
+
 A sprite needs a texture. The shortest path from file to visible quad:
 
 <SourceSnippet
@@ -61,6 +66,10 @@ A sprite's position places its anchor point in the parent's coordinate space. By
 A tint is an authored sRGB `Color` like any other: it is converted to linear light once and multiplied with the texture sample there, and its alpha scales coverage. The [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/) chapter covers the full color contract.
 
 ## Texture frames
+
+<ExamplePreview chapter="getting-started" slug="hello-world" />
+
+Tap the key to pause rotation and change its tint. Look for the frame name in the atlas lookup.
 
 A sprite can display a sub-region of its texture through `textureFrame`. This is the mechanism behind spritesheet frame selection:
 
@@ -181,13 +190,8 @@ Collision helpers — `sprite.contains(x, y)` for point tests and `sprite.getBou
 
 ## Examples
 
-<a id="sprite-basics"></a>
-<ExamplePreview chapter="sprites-textures" slug="sprite-basics" />
-
-Watch a rotation around the centred anchor. In the scene above, change the anchor to (0, 0) and rotate the sprite: the top-left corner now stays at the same parent-local position while the opposite corner swings around it.
-
 <a id="spritesheet-frames"></a>
-<ExamplePreview chapter="tweens-animation" slug="frame-animation" />
+[Open frame animation in the Playground](/ExoJS/playground/?version=current&example=tweens-animation/frame-animation)
 
 Playing named spritesheet clips with `AnimatedSprite`.
 

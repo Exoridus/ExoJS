@@ -18,10 +18,11 @@ class Crossing extends Scene {
   });
   private readonly target = new Vector3();
   private readonly displacement = new Vector3();
-  private readonly prompt = new Label('', { fontSize: 24, fillColor: Color.white });
+  private readonly prompt = new Label('', { fontSize: 32, fillColor: Color.white });
   private ferry!: PhysicsBinding3D;
   private pilot!: CharacterController3D;
   private player!: Mesh3D;
+  private direction = 0;
   private velocity = 0;
   private deckX = -2;
   private sailing = false;
@@ -44,6 +45,23 @@ class Crossing extends Scene {
     this.ui.addChild(this.prompt);
     this.inputs.attach(this.controls);
     this.inputs.onStart(Keyboard.R, () => this.restart());
+    this.track(
+      this.app.input.onPointerDown.subscribe(({ x }) => {
+        if (this.won) {
+          this.restart();
+        } else {
+          this.direction = x < this.app.width / 2 ? -1 : 1;
+        }
+      }),
+    );
+    const release = () => {
+      this.direction = 0;
+    };
+    this.track(this.app.input.onPointerUp.subscribe(release));
+    this.track(this.app.input.onPointerCancel.subscribe(release));
+    this.track(this.app.input.onPointerLeave.subscribe(release));
+    window.addEventListener('blur', release);
+    this.track({ destroy: () => window.removeEventListener('blur', release) });
 
     // A single size and position describe both the visible slab and its collider.
     for (const x of [-5, 5, -2]) {
@@ -77,6 +95,7 @@ class Crossing extends Scene {
   }
 
   private restart(): void {
+    this.direction = 0;
     this.pilot.teleport(spawn);
     this.velocity = 0;
     this.sailing = false;
@@ -100,7 +119,7 @@ class Crossing extends Scene {
     // #region guide:walk
     const move = this.controls.move.value;
     this.velocity = this.pilot.grounded ? 0 : this.velocity - 13 * dt;
-    this.pilot.move(this.displacement.set(move.x * 4 * dt, this.velocity * dt, move.y * 4 * dt), dt);
+    this.pilot.move(this.displacement.set((this.direction || move.x) * 4 * dt, this.velocity * dt, move.y * 4 * dt), dt);
     // #endregion guide:walk
 
     // #region guide:cross
@@ -118,11 +137,11 @@ class Crossing extends Scene {
     // #endregion guide:cross
     this.player.position.copy(this.pilot.position);
     this.prompt.text = this.won
-      ? 'Delivered!   R to restart'
+      ? 'Delivered!   Tap or R to restart'
       : !this.sailing
-        ? 'WASD   Board the orange ferry'
+        ? 'Hold right or D to board'
         : this.deckX < 2
-          ? 'Release the keys and ride'
+          ? 'Release and ride'
           : 'Walk onto the green pier';
   }
 

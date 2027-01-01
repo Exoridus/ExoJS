@@ -18,6 +18,8 @@ Core includes the JSON importer at `@codexo/exojs/tiled`, the XML importer at `@
 Loading a map gives you layer grids and tileset textures — it is not a `Drawable`, so adding it to the scene puts nothing on screen. Load with `{ type: TiledTileMapAssetType, source: path }` or call `toTileMap()`, then render the runtime through `TileMapNode`.
 </Callout>
 
+<ExamplePreview chapter="tilemap" slug="tiled-map-import" />
+
 ## Put a level on screen
 
 Export a finite orthogonal map to `public/levels/forest.tmj` with at least one visible tile layer. Copy its tilesets and images with their relative folder layout intact. This complete module waits for the map and its dependencies, then lets the scene's normal draw render its node:
@@ -362,5 +364,3 @@ An object placed from a template stores only its id, its position, and the field
 A map built from data without the Loader keeps its templates unresolved, and `toTileMap()` rejects it rather than producing objects that lack their template's fields.
 
 Switch between the TMX and TMJ maps. Check that the tiles stay in the same cells.
-
-<ExamplePreview chapter="tilemap" slug="tiled-map-import" />

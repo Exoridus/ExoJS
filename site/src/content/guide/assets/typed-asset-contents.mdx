@@ -6,8 +6,6 @@ description: 'Group resources by owner and catch misspelled clip, layer and obje
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
-import ExamplePreview from '../../../components/ExamplePreview.astro';
-
 # From asset catalogs to typed names
 
 Most asset lookups are by name: a sound sprite, an animation tag, a map layer, an object type, a skeleton bone. ExoJS types those names when it can see them, so a misspelled `'atack'` is a compile error instead of an `undefined` at runtime. The names come from data written inline in TypeScript, or from the authored files, read at build time.
@@ -269,4 +267,4 @@ A schema is a promise about the files as they were analyzed, not a runtime check
 
 Follow the keys from the two catalogs to their loaded textures. Change a key in the Playground and check the type error.
 
-<ExamplePreview chapter="sprites-textures" slug="asset-catalogs" />
+[Open asset catalogs in the Playground](/ExoJS/playground/?version=current&example=sprites-textures/asset-catalogs)

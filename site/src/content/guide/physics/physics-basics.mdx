@@ -28,6 +28,10 @@ Do not also call `world.step()` from `update` or `fixedUpdate` in this setup. A 
 
 ## A sprite with collision-aware movement
 
+<ExamplePreview chapter="physics" slug="sprite-follows-body" />
+
+Grab a dynamic body at the pointer with MouseJoint, drag and release to throw; world.attach keeps the sprite on its rotating, colliding body. Press C for colliders. The joint holds the original grab point, so pulling a corner also rotates the body. A line connects that point to the pointer. Its maximum force is proportional to body mass, keeping dragging subject to collisions. The final pointer target reaches a fixed step before release, preserving the body's simulated throw velocity. Collider outlines follow visible silhouettes rather than transparent atlas padding. Releasing outside the canvas, cancelling the pointer or losing window focus releases the joint. The Playground Run action restarts the scene. See [Joints and contact behavior](/ExoJS/guide/physics/joints-and-dynamics/) for constrained motion and fast-body limitations.
+
 This complete program awaits the demo ball texture, fits a circle to its visible 70 x 70 artwork, and moves it against a visible static circle. The scene owns the world. Each PhysicsBodyComponent owns its node's body membership and destruction. All bound nodes are direct children of an untransformed scene root.
 
 <SourceSnippet source="examples/guides/physics-basics/sprite-movement.ts" region="sprite-movement" language="ts" title="Ready artwork, a component-owned collider, and fixed-step movement" />
@@ -112,7 +116,7 @@ The example attaches the sensor directly to a fixed-clock rig's BoneSocket on a 
 
 <SourceSnippet source="examples/guide-fixtures/kinematic-sensor-pose.ts" region="kinematic-sensor-pose-detail" language="ts" title="A fixed-clock arm with a scene-owned sensor attachment" />
 
-<ExamplePreview chapter="guide-fixtures" slug="kinematic-sensor-pose" />
+[Open kinematic sensor pose in the Playground](/ExoJS/playground/?version=current&example=guide-fixtures/kinematic-sensor-pose)
 
 Click the canvas and use M to mirror, T to teleport, and P to pause. The amber outline marks the sensor. Red fill reports overlap with the blue target at a sampled physics step.
 
@@ -151,7 +155,3 @@ Shape casts reject segment/chain inputs because those do not enclose area. They 
 `@codexo/exojs/tilemap/physics` connects authored tile geometry to static bodies and streamed chunk lifetimes. Rendering a tilemap does not automatically create collision. Keep the physics bridge synchronized before the corresponding simulation step and release streamed colliders with their level owner.
 
 When the scene ends, its system registry destroys the registered world and its scene graph destroys the visible nodes. External listeners, application-owned worlds, or raw references retained by another subsystem still need their own lifetime decision. Do not keep a scene-owned body as a valid gameplay handle after its world has ended.
-
-<ExamplePreview chapter="physics" slug="sprite-follows-body" />
-
-Grab a dynamic body at the pointer with MouseJoint, drag and release to throw; world.attach keeps the sprite on its rotating, colliding body. Press C for colliders. The joint holds the original grab point, so pulling a corner also rotates the body. A line connects that point to the pointer. Its maximum force is proportional to body mass, keeping dragging subject to collisions. The final pointer target reaches a fixed step before release, preserving the body's simulated throw velocity. Collider outlines follow visible silhouettes rather than transparent atlas padding. Releasing outside the canvas, cancelling the pointer or losing window focus releases the joint. The Playground Run action restarts the scene. See [Joints and contact behavior](/ExoJS/guide/physics/joints-and-dynamics/) for constrained motion and fast-body limitations.

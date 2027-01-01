@@ -11,6 +11,11 @@ import Callout from '../../../components/Callout.astro';
 
 A cinematic (or cutscene) is a choreographed sequence where the camera moves, dialogue appears, characters animate, music swells, and the player's input is temporarily suspended, all driven by timing. ExoJS provides tweens and `TweenSequencer` for animation timing, `View` for camera movement, scene-owned audio for music, and `app.scenes.change(...)` for transitioning between game states. This recipe coordinates a short sequence with independent tweens and delays.
 
+<a id="boss-intro-cinematic"></a>
+<ExamplePreview chapter="showcase" slug="boss-intro-cinematic" />
+
+A boss-intro cutscene: shutter bars open, camera pans, boss scales up, title reveals character-by-character, music swells. All driven by parallel tweens with staggered delays.
+
 ## Approach
 
 A cinematic is a scene. Tweens drive its camera pan, title reveal, character entrance, and music fade. Create them through `this.tweens` and play music through `this.audio` so they stop when the scene ends. Keep references to the sequence's own tweens so skip can stop them without interrupting animation elsewhere in the application. `CinematicScene` below implements the visuals; `CutsceneFlowScene` extends it with skip input and a return to gameplay.
@@ -134,13 +139,8 @@ For a single boss intro, one scene with delayed tweens is sufficient. For sequen
 
 ## Examples
 
-<a id="boss-intro-cinematic"></a>
-<ExamplePreview chapter="showcase" slug="boss-intro-cinematic" />
-
-A boss-intro cutscene: shutter bars open, camera pans, boss scales up, title reveals character-by-character, music swells. All driven by parallel tweens with staggered delays.
-
 <a id="boss-intro-sequence"></a>
-<ExamplePreview chapter="showcase" slug="boss-intro-sequence" />
+[Open boss intro sequence in the Playground](/ExoJS/playground/?version=current&example=showcase/boss-intro-sequence)
 
 An in-game boss introduction written as one sequence: it takes over input and camera while the world keeps moving, pans to the boss, plays a spatial roar with a shake, waits for a confirming press and hands control back. Skip, pause, replay and scene replacement each leave nothing behind.
 

@@ -32,6 +32,6 @@ class SpatialScene extends Scene {
 
 const app = new Application({
   scenes: { SpatialScene },
-  canvas: { width: 960, height: 600, mount: document.body },
+  canvas: { width: 960, height: 540, mount: document.body },
 });
 await app.start(SpatialScene);

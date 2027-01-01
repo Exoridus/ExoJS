@@ -13,6 +13,10 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 A platformer character is a kinematic body that should behave as if it had weight: it stands on the ground, walks up gentle slopes and over small steps, falls when there is nothing below it, and rides whatever it stands on. [`CharacterMovementComponent`](/ExoJS/api/character-movement-component/) in `@codexo/exojs/physics/2d` provides that physical behavior. What the character is _allowed_ to do — when it may jump, how often, whether it can drop through a platform — stays in your game code.
 
+<ExamplePreview chapter="guide-fixtures" slug="platform-jump" />
+
+Hold either side to walk (A/D). Tap the center twice (Space) to reach the green ledge. Tap the bottom center (S) to drop through it. The scene uses simple shapes to show contacts. The next example adds animation and allows only one jump.
+
 ## Idle, walk, and jump in one scene
 
 This complete application loads the shipped character atlas, mounts the canvas, and composes the existing body, motor, and character components. Click or tab to the canvas, walk with A/D, and jump with Space or gamepad South.
@@ -120,9 +124,5 @@ Coyote time is the same pattern: remember the last fixed step on which `grounded
 - A platform that moves into a character from the side, or squeezes it against a ceiling, is not resolved: kinematic bodies do not push each other.
 - Rounded shapes ride over steps lower than `radius × (1 − cos(maxSlopeAngle))` even with `maxStepHeight` at `0`, as a ball would roll over them.
 - A `NavigationAgentComponent` drives a `KinematicMovementComponent` directly and cannot steer one that a character drives. A route through a `WaypointGraph` may contain edges whose `kind` is `'jump'`; finding such a route does not make it executable — turning those edges into launches is game code.
-
-Press Space twice to reach the green ledge from the floor. Land on it and press S to drop through it. Compare the velocity and surface rules in Code.
-
-<ExamplePreview chapter="guide-fixtures" slug="platform-jump" />
 
 <TryIt examples={['physics/character-movement']} api={['character-movement-component', 'character-movement-options', 'kinematic-movement-component', 'physics-body-component', 'chain-shape']} />

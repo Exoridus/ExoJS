@@ -64,6 +64,9 @@ interface TocHeading {
   text: string;
 }
 const { Content, headings } = await render(entry);
+// The MDX title supplies the historical fragment. The layout renders it above the metadata.
+const titleId = (headings as TocHeading[]).find(heading => heading.depth === 1)?.slug;
+const omitTitle = () => null;
 const tocItems = (headings as TocHeading[]).filter((heading: TocHeading) => heading.depth >= 2 && heading.depth <= 3);
 const primaryExample = chapterMeta.examples[0] ?? null;
 const partTitle = chapterMeta.partTitle;
@@ -138,7 +141,7 @@ const relatedApi = chapterMeta.apiLinks.map(slug => {
       </span>
       <span>{chapterTitle}</span>
     </div>
-    <h1>{chapterTitle}</h1>
+    <h1 id={titleId}>{chapterTitle}</h1>
     <p class="lead">{entry.data.description}</p>
 
     <GuideConnections chapter={chapterPath} titleOf={titleByPath} />
@@ -151,7 +154,7 @@ const relatedApi = chapterMeta.apiLinks.map(slug => {
     />
 
     <div class="chapter-content">
-      <Content />
+      <Content components={{ h1: omitTitle }} />
       {chapterSources(entry.body ?? '').length > 0 && (
         <p data-pagefind-ignore>
           <a href={`${guideHref(chapterPath)}sources.zip`} download={`${chapterSlug}-sources.zip`}>
@@ -302,12 +305,6 @@ const relatedApi = chapterMeta.apiLinks.map(slug => {
     color: var(--fg-muted);
     line-height: 1.55;
     text-wrap: pretty;
-  }
-
-  /* The MDX body repeats the title as a leading H1; the layout already renders
-     the title above, so hide the in-content one. */
-  .chapter-prose :global(.chapter-content > h1:first-child) {
-    display: none;
   }
 
   /* Typographic rules are scoped to .chapter-content (the rendered MDX body),

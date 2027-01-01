@@ -67,7 +67,7 @@ Keep it current when the object moves or reserve it for fixed placement. Pan acr
 
 <ExamplePreview chapter="performance" slug="backend-comparison" />
 
-<ExamplePreview chapter="particles" slug="gpu-particles" />
+[Open gpu particles in the Playground](/ExoJS/playground/?version=current&example=particles/gpu-particles)
 
 Use these demonstrations to understand a mechanism, then profile the application that will ship. Record the changed workload and environment alongside any performance claim. A faster benchmark cell is not evidence for unrelated gameplay.
 
@@ -134,7 +134,5 @@ For an SDK renderer, implement repeatable `connect` and `disconnect` behavior ra
 ### Test the deployment you intend to ship
 
 Exercise startup failure, the fallback you intend to support, resize, hidden-tab return, and device loss where the test environment permits it. Test the production bundle on representative hardware, not just a development tab on the fastest machine available. Avoid silently enabling an effect whose required shader or format is absent.
-
-
 
 Keep **Sprites** and **Textures** fixed while you switch the backend. The example recreates the app with the same workload. Compare the counters after the new app starts, then repeat on your actual scene before relying on the result.

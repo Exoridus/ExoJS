@@ -1,8 +1,8 @@
-import { defineEditorTheme } from '../lib/editor-theme';
 import MonacoReactEditor, { type OnMount } from '@monaco-editor/react';
 import * as monaco from 'monaco-editor';
 import { type RefObject, useCallback, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 
+import { defineEditorTheme } from '../lib/editor-theme';
 import { compileProjectSources, isProjectSourcePath } from '../lib/playground-compiler';
 import { PlaygroundCompileError } from '../lib/PlaygroundCompileError';
 import { type ProjectRunSnapshot, sameProjectRunSnapshot } from '../lib/project-run-snapshot';

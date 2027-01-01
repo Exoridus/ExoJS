@@ -15,6 +15,11 @@ Effects on `app.audio.music` affect every voice routed to that bus. Create a sep
 
 ## The filter chain
 
+<a id="reverb-and-delay"></a>
+<ExamplePreview chapter="audio-fx" slug="reverb-and-delay" />
+
+One short sound through room, hall and echo presets on a bus, with a bypass toggle that keeps the source level unchanged for a dry/wet comparison.
+
 A bus processes each [`AudioEffect`](/ExoJS/api/audio-effect/) in the order you add it, before panning and output. A compressor before a reverb reduces the peaks that enter the reverb. Put it last to compress the reverb tail too.
 
 <SourceSnippet source="examples/guides/audio-effects/recipes.ts" region="connect-effects" title="Compress the master mix and delay sound effects" />
@@ -26,6 +31,11 @@ Source, emitter and per-play lists copy effect definitions. Each voice owns the 
 </Callout>
 
 ## CompressorEffect
+
+<a id="compressor"></a>
+<ExamplePreview chapter="audio-fx" slug="compressor" />
+
+Interactive compressor with live gain-reduction meter — drag sliders to adjust threshold, ratio, attack, and release.
 
 Reduce peaks above the threshold to keep loud effects closer to the rest of the mix.
 
@@ -189,18 +199,8 @@ Call `playWind` once and keep its cleanup function. Calling that function stops 
 
 ## Examples
 
-<a id="compressor"></a>
-<ExamplePreview chapter="audio-fx" slug="compressor" />
-
-Interactive compressor with live gain-reduction meter — drag sliders to adjust threshold, ratio, attack, and release.
-
-<a id="reverb-and-delay"></a>
-<ExamplePreview chapter="audio-fx" slug="reverb-and-delay" />
-
-One short sound through room, hall and echo presets on a bus, with a bypass toggle that keeps the source level unchanged for a dry/wet comparison.
-
 <a id="signal-graph"></a>
-<ExamplePreview chapter="audio-fx" slug="signal-graph" />
+[Open signal graph in the Playground](/ExoJS/playground/?version=current&example=audio-fx/signal-graph)
 
 The whole routing as a graph: a music and an effects lane, each with its own bus effects, both feeding a master bus with a limiter. Select a node to change its parameters or bypass it, and read each bus output on its meter.
 

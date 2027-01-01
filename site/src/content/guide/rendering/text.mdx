@@ -15,6 +15,12 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 ## Choose a font path
 
+<a id="basic-text"></a>
+<a id="typographic-styling"></a>
+<ExamplePreview chapter="text-fonts" slug="typographic-styling" />
+
+Drag the wrap boundary narrower while keeping the font fixed. The line breaks change while the glyphs stay the same size. Then change the font at the same width: its advances change the fit. Use a width constraint for a reflowing paragraph and a node transform when you want to scale the whole label.
+
 `Text` and `BitmapText` already share `AbstractText`, layout concepts, and renderer infrastructure. `BmFont` is a resource containing metrics and atlas pages, not another text node.
 
 | Path | Construction and size | Layout and style capabilities | Readiness and lifetime |
@@ -27,6 +33,8 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 BitmapText's font comes from its second constructor argument. Inherited `font`, `fontFamily`, `fontWeight`, `fontStyle`, and `fontVariant` style fields do not replace the baked font or synthesize glyph variants. Use `scale`/`fontScale` for baked metrics rather than treating them as a new runtime font size. Text's `outlineWidth` remains a normalized distance threshold (0 to 0.5), not a pixel width. The same numeric threshold can look different across atlases, scales, and distance ranges. Shadow offsets are logical pixels and `shadowBlur` is a normalized softness value.
 
 ## System, web, and bitmap fonts in one scene
+
+<ExamplePreview chapter="guide-fixtures" slug="bitmap-layout" />
 
 The complete program below loads a web font and an ordinary RGBA bitmap font from `@codexo/exojs-assets`, mounts its canvas, and builds the nodes only after readiness. The web-font title uses gradient, outline, and shadow. The bitmap score uses the effects its atlas supports.
 
@@ -118,6 +126,8 @@ Read the preserved encoding from `font.fontData.distanceField`. `padding` follow
 Use the RGB-MSDF loading example above only with compatible atlas data. Import tests that preserve an MTSDF channel establish data integrity, not support for every distance-field effect. These import capabilities do not change TextStyle units.
 
 ## Style properties
+
+<ExamplePreview chapter="guide-fixtures" slug="text-styles" />
 
 The visual appearance comes from [`TextStyleOptions`](/ExoJS/api/text-style-options/). All properties are optional:
 
@@ -532,24 +542,14 @@ Antialiasing is not part of this decision. The shader derives its edge width fro
 
 ## Examples
 
-<a id="basic-text"></a>
-<a id="typographic-styling"></a>
-<ExamplePreview chapter="text-fonts" slug="typographic-styling" />
-
-Drag the wrap boundary narrower while keeping the font fixed. The line breaks change while the glyphs stay the same size. Then change the font at the same width: its advances change the fit. Use a width constraint for a reflowing paragraph and a node transform when you want to scale the whole label.
-
 <a id="multiline-and-wrap"></a>
-<ExamplePreview chapter="text-fonts" slug="multiline-and-wrap" />
+[Open multiline and wrap in the Playground](/ExoJS/playground/?version=current&example=text-fonts/multiline-and-wrap)
 
 Compare word wrapping, long-token breaking and deliberate no-wrap overflow. Alignment, line height and underline are described above.
 
 ### Font layout and decorations
 
 The compact Text Layout and Bitmap Text examples focus on one comparison at a time. The recipes below retain loaded-font comparison, underline, gradient, outline, shadow, atlas glyphs, kerning and bitmap wrapping. Alignment and line-height recipes remain in the sections above.
-
-<ExamplePreview chapter="guide-fixtures" slug="text-styles" />
-
-<ExamplePreview chapter="guide-fixtures" slug="bitmap-layout" />
 
 ## Where to go next
 

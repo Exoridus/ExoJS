@@ -17,7 +17,7 @@ class FallingBoxScene extends Scene {
 
     world.attach(floor, {
       type: 'static',
-      position: { x: 400, y: 560 },
+      position: { x: 400, y: 410 },
       shape: new BoxShape(700, 32),
     });
     world.attach(box, {
@@ -32,7 +32,7 @@ class FallingBoxScene extends Scene {
 
 const app = new Application({
   scenes: { FallingBoxScene },
-  canvas: { width: 800, height: 600, mount: 'body' },
+  canvas: { width: 800, height: 450, mount: 'body' },
   clearColor: new Color(20, 24, 32),
 });
 

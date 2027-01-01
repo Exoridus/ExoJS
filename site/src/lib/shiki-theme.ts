@@ -2,15 +2,18 @@ import { readFileSync } from 'node:fs';
 
 // Shiki resolves TextMate colors at build time, before CSS can resolve variables.
 const tokens = readFileSync(new URL('../styles/tokens.scss', import.meta.url), 'utf8');
+
 const color = (name: string): string => {
-  const value = tokens.split('--' + name + ': ')[1]?.split(';')[0];
+  const value = tokens.split(`--${name}: `)[1]?.split(';')[0];
+
   if (!value?.startsWith('#')) {
-    throw new Error('Missing syntax color ' + name);
+    throw new Error(`Missing syntax color ${name}`);
   }
+
   return value;
 };
 
-const rule = (name: string, ...scope: string[]) => ({ scope, settings: { foreground: color('code-' + name) } });
+const rule = (name: string, ...scope: string[]) => ({ scope, settings: { foreground: color(`code-${name}`) } });
 const sundial = {
   name: 'sundial',
   type: 'dark' as const,

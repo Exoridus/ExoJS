@@ -24,6 +24,10 @@ A position needs a coordinate space. Most placement and camera bugs come from pa
 
 ## A camera describes the shot; a view presents it
 
+<ExamplePreview chapter="application-scenes" slug="world-vs-screen-coords" />
+
+Move a target with WASD, arrows or a stick while View follows it. Press F for free-camera dragging, zoom at the pointer and compare screen/world coordinates. The wheel and + / - zoom around the pointer, including while following: the view keeps the resulting offset from the target. Press F again to return to centered follow. The small pointer readout uses both `screenToWorld()` and `worldToScreen()`. It does not place markers. Movement requires a keyboard or controller; free-camera dragging also accepts touch.
+
 [`Camera2D`](/ExoJS/api/camera2-d/) owns center, size, rotation, zoom and the orthographic projection. It has no canvas or output target. A [`View`](/ExoJS/api/view/) combines a camera with a render root, a normalized viewport and an optional RenderTexture destination. Two Views can borrow the same camera while presenting it in different regions or targets.
 
 With center `(400, 300)` and size `(800, 600)`, an unrotated, unzoomed full-canvas view shows world coordinates from `(0, 0)` to `(800, 600)`. Move its center to scroll. Change its zoom to show more or less world. `setZoom(2)` shows half the world extent at twice the apparent scale.
@@ -64,10 +68,6 @@ For a full-canvas camera whose design size matches the logical canvas, the two-a
 
 Do not multiply pointer coordinates by DPR to repair a camera mismatch. The input system already supplies logical canvas coordinates; backing pixels are a rendering detail.
 
-<ExamplePreview chapter="application-scenes" slug="world-vs-screen-coords" />
-
-Move a target with WASD, arrows or a stick while View follows it. Press F for free-camera dragging, zoom at the pointer and compare screen/world coordinates. The wheel and + / - zoom around the pointer, including while following: the view keeps the resulting offset from the target. Press F again to return to centered follow. The small pointer readout uses both `screenToWorld()` and `worldToScreen()`. It does not place markers. Movement requires a keyboard or controller; free-camera dragging also accepts touch.
-
 This example uses `view.follow(target)` with its default immediate tracking. The optional `lerp` is a factor per rendered frame, so the same value gives different smoothing at 60 and 144 Hz. For smoothing measured in seconds, use a rig's damping behavior or the explicit exponential target described above.
 
 ## Draw one world through multiple views
@@ -88,7 +88,7 @@ Cameras shared by several Views advance legacy follow/shake once per RenderingCo
 
 The canonical example assigns WASD or the first controller to one player, and arrows or the second controller to the other. Controller slots are runtime input assignments, not permanent physical-controller identities.
 
-<ExamplePreview chapter="showcase" slug="orbital-survey" />
+[Open orbital survey in the Playground](/ExoJS/playground/?version=current&example=showcase/orbital-survey)
 
 Orbital Survey uses the Camera2D/View options API to switch between two and four cameras over one fleet simulation. Click a world viewport to give that craft a waypoint. Its native UI stays in one screen space while the hangar preview uses a separate offscreen camera and target.
 

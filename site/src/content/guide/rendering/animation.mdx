@@ -26,6 +26,11 @@ Click or tab to the canvas, then press P to pause and resume. `this.animations.a
 
 ## Tweens
 
+<a id="tween-basics"></a>
+<ExamplePreview chapter="tweens-animation" slug="tween-basics" />
+
+Tap a destination in the left field. Tap the curve to change easing and its heading to choose a roundtrip or chained route. Space pauses and resumes.
+
 A [`Tween`](/ExoJS/api/tween/) interpolates numeric properties on any target object from their current value to configured end values over a duration in seconds. For a scene object, use `this.tweens.create(target, { when: SceneAvailability.Active })`. Gameplay pause withholds time, retention freezes the tween and permanent teardown stops it. The default scene policy also runs during gameplay pause, useful for animating the pause menu. Use `app.tweens` for motion with an application-wide lifetime.
 
 <SourceSnippet
@@ -137,6 +142,11 @@ Tween interpolation is purely numeric. Attempting to tween a non-number property
 
 ## Animated sprites
 
+<a id="frame-animation"></a>
+<ExamplePreview chapter="tweens-animation" slug="frame-animation" />
+
+Tap the walker or press Space to pause and resume. Edit the frame rate in the walk clip to see how quickly the two poses alternate.
+
 [`AnimatedSprite`](/ExoJS/api/animated-sprite/) extends `Sprite` with frame-based animation playback from named clips. Each clip is a sequence of texture-frame rectangles with a playback speed and repeat count.
 
 ### Defining clips
@@ -220,17 +230,7 @@ The application advances registered tweens each frame. You never call `update` o
 
 Frame-loop animation — the `update(delta)` pattern where you read `delta` and multiply transforms — is the right choice for continuous motion that doesn't have a defined endpoint: character movement, physics, any state that evolves based on input or simulation. Tweens are the right choice for motion with a clear start and end: UI transitions, camera pans, scripted sequences, one-shot effects.
 
-## Examples
-
-<a id="tween-basics"></a>
-<ExamplePreview chapter="tweens-animation" slug="tween-basics" />
-
-Tap a destination in the left field. Tap the curve to change easing and its heading to choose a roundtrip or chained route. Space pauses and resumes.
-
-<a id="frame-animation"></a>
-<ExamplePreview chapter="tweens-animation" slug="frame-animation" />
-
-Tap the walker or press Space to pause and resume. Edit the frame rate in the walk clip to see how quickly the two poses alternate.
+<a id="examples"></a>
 
 ## Where to go next
 

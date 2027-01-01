@@ -16,6 +16,7 @@ class EnemySensorScene extends Scene {
   private enemyTexture!: Texture;
   private movement!: KinematicMovementComponent;
   private health = 3;
+  private steer = 0;
 
   override async load(): Promise<void> {
     const textures = await this.assets.load({
@@ -36,7 +37,18 @@ class EnemySensorScene extends Scene {
         colliders: [{ shape: new CircleShape(this.playerTexture.width / 2), filter: { category: Layer.player, mask: Layer.enemy } }],
       }),
     );
-    const status = new Label('Health: 3. Click the canvas and use WASD to touch the metal enemies.');
+    const status = new Label('Health: 3. Hold either side or use WASD.', { fontSize: 26 });
+    this.track(
+      this.app.input.onPointerDown.subscribe(({ x }) => {
+        this.steer = x < this.app.width / 2 ? -1 : 1;
+      }),
+    );
+    const release = () => {
+      this.steer = 0;
+    };
+    this.track(this.app.input.onPointerUp.subscribe(release));
+    this.track(this.app.input.onPointerLeave.subscribe(release));
+    this.track(this.app.input.onPointerCancel.subscribe(release));
 
     this.movement = player.addComponent(new KinematicMovementComponent(physics, { maxSpeed: 220 }));
     this.inputs.attach(this.controls);
@@ -84,7 +96,7 @@ class EnemySensorScene extends Scene {
   }
 
   override fixedUpdate(): void {
-    this.movement.move(this.controls.move.value);
+    this.movement.move(this.steer ? { x: this.steer, y: 0 } : this.controls.move.value);
   }
 
   override destroy(): void {

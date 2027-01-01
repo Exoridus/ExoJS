@@ -34,7 +34,7 @@
 | Character with Idle/Walk/Jump         | [animated-character.ts](guides/character-movement/animated-character.ts) |
 | Button, text field, and shared submit | [name-form.ts](guide-fixtures/name-form.ts)                              |
 | Preload, transition, and scene audio  | [scene-navigation.ts](guides/model-b-plus/scene-navigation.ts)           |
-| Enemies, filters, and sensor cleanup  | [enemy-sensors.ts](guides/gameplay-collision/enemy-sensors.ts)           |
+| Enemies, filters, and sensor cleanup  | [enemy-sensors.ts](guide-fixtures/enemy-sensors.ts)                      |
 | Camera, parallax, and world picking   | [parallax-scene.ts](guide-fixtures/parallax-scene.ts)                    |
 | System, web, and bitmap fonts         | [font-types.ts](guides/text/font-types.ts)                               |
 

@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, Prefab, Scene } from '@codexo/exojs';
-import { Sprite, Text, Texture } from '@codexo/exojs/rendering';
+import { Graphics, Sprite, Text, Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 
@@ -26,15 +26,45 @@ class PrefabScene extends Scene {
     const current = Prefab.from(template, this.app.loader).toJSON();
 
     // Both the captured and saved document instantiate the same way.
-    const fromCurrent = Prefab.fromJSON(current).instantiate(this.app.loader) as Sprite;
+    let fromCurrent = Prefab.fromJSON(current).instantiate(this.app.loader) as Sprite;
     const fromSaved = Prefab.fromJSON(savedDocument).instantiate(this.app.loader) as Sprite;
     // #endregion guide:prefab-format-3
 
-    fromCurrent.setPosition(this.app.width * 0.3, 580);
-    fromSaved.setPosition(this.app.width * 0.7, 580);
-    this.status.setPosition(60, 40);
-    this.status.text = `Saved document, version ${current.version}:\n${JSON.stringify(current.root, null, 1)}\n\nLeft: instantiated from it.   Right: from a saved format 4 document.`;
-    this.root.addChild(fromCurrent, fromSaved, this.status);
+    template.destroy();
+    const bay = new Graphics();
+    bay.fillColor = new Color(40, 61, 87);
+    bay.drawRectangle(60, 120, 1160, 464);
+    bay.fillColor = new Color(103, 158, 191);
+    for (let x = 120; x < 1180; x += 96) {
+      bay.drawRectangle(x, 346, 48, 12);
+    }
+    fromCurrent.setPosition(352, 350).setScale(2);
+    fromSaved.setPosition(928, 350).setScale(2);
+    this.status.setPosition(64, 42);
+    this.status.style.fontSize = 38;
+    this.status.text = 'Tap the bay to park the left ship.';
+    this.root.addChild(bay, fromCurrent, fromSaved, this.status);
+    let snapshot = current;
+    let phase = 0;
+    this.track(
+      this.app.input.onPointerDown.subscribe(({ x, y }) => {
+        if (phase === 0) {
+          fromCurrent.setPosition(Math.max(160, Math.min(720, x)), Math.max(220, Math.min(484, y)));
+          this.status.text = 'Tap to save the new position.';
+        } else if (phase === 1) {
+          snapshot = Prefab.from(fromCurrent, this.app.loader).toJSON();
+          this.status.text = 'Saved. Tap to remove the ship.';
+        } else if (phase === 2) {
+          fromCurrent.destroy();
+          this.status.text = 'Tap to rebuild from the saved prefab.';
+        } else {
+          fromCurrent = Prefab.fromJSON(snapshot).instantiate(this.app.loader) as Sprite;
+          this.root.addChild(fromCurrent);
+          this.status.text = 'Restored. Tap to park somewhere else.';
+        }
+        phase = (phase + 1) % 4;
+      }),
+    );
   }
 }
 

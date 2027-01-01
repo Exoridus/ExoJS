@@ -14,6 +14,8 @@ A grid answers "which cells may I stand on". That is the whole question in a top
 
 [`WaypointGraph`](/ExoJS/api/waypoint-graph/) models that directly: nodes you place, edges you type, and a path that tells you which kind of move each step was.
 
+<ExamplePreview chapter="pathfinding" slug="otter-post" />
+
 ## Nodes and typed edges
 
 <SourceSnippet
@@ -121,5 +123,3 @@ Two contracts matter:
 `nodeToPoint`, `pointToNode`, `nearestNode`, `describeEdge`, `smoothPath` and `pruning` are the optional extras: implement the ones your world can answer, and the queries that need the rest degrade rather than break.
 
 Raise the ferry cost until the courier prefers the bridge. The endpoints stay the same.
-
-<ExamplePreview chapter="pathfinding" slug="otter-post" />

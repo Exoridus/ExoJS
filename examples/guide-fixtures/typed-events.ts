@@ -73,7 +73,7 @@ class TypedEventsScene extends Scene {
   private attackPlayback: AnimationPlayback | null = null;
 
   override init(): void {
-    const rig = new Skeleton(data, { clock: 'fixed' }).setPosition(320, 220);
+    const rig = new Skeleton(data, { clock: 'fixed' }).setPosition(384, 220);
     const body = new Graphics();
     const arm = new Graphics();
     const hitWindow = new Graphics();
@@ -160,7 +160,7 @@ class TypedEventsScene extends Scene {
 
 const app = new Application({
   scenes: { TypedEventsScene },
-  canvas: { width: 640, height: 430, mount: document.body, tabIndex: 0 },
+  canvas: { width: 768, height: 432, mount: document.body, tabIndex: 0 },
   clearColor: new Color(24, 31, 42),
 });
 
