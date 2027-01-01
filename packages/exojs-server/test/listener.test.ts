@@ -143,3 +143,18 @@ test('draining after CONNECT observes both native handshake rejections', async (
   expect(host.connections).toBe(0);
   stop();
 });
+
+test('releases the native listener when startup fails', async () => {
+  const host = new DedicatedServer({ authenticate: () => undefined });
+  const listener = {
+    setRequestCallback: vi.fn(),
+    sessionStream: () => new ReadableStream<unknown>(),
+    startServer: vi.fn(),
+    stopServer: vi.fn(),
+    ready: Promise.reject(new Error('Bind failed')),
+  };
+  await expect(listenBrowserTransport(host, listener, 'https://test.invalid/session', 'https://game.invalid', vi.fn())).rejects.toThrow(
+    'Bind failed',
+  );
+  expect(listener.stopServer).toHaveBeenCalledOnce();
+});

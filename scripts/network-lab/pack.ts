@@ -18,12 +18,14 @@ for (const voice of [false, true]) {
   rmSync(stage, { recursive: true, force: true });
   mkdirSync(stage);
   const result = runTypeScriptCompiler(['-p', 'tsconfig.pack.json', '--outDir', stage], { cwd: dir });
-  if (result.status !== 0) throw new Error('Cannot compile ' + name);
+  if (result.status !== 0) {
+    throw new Error(`Cannot compile ${name}`);
+  }
   for (const file of readdirSync(stage).filter(f => f.endsWith('.d.ts'))) {
     const path = join(stage, file);
     writeFileSync(path, readFileSync(path, 'utf8').replace(/(['"]\.\/?[^'"]+)\.ts(['"])/g, '$1.js$2'));
   }
-  const entry = (stem: string) => ({ types: './' + stem + '.d.ts', import: './' + stem + '.js' });
+  const entry = (stem: string) => ({ types: `./${stem}.d.ts`, import: `./${stem}.js` });
   const pkg = {
     name,
     version: core.version,
@@ -43,10 +45,12 @@ for (const voice of [false, true]) {
     },
     ...(voice ? { peerDependenciesMeta: { mediasoup: { optional: true }, ws: { optional: true } } } : {}),
   };
-  writeFileSync(join(stage, 'package.json'), JSON.stringify(pkg, null, 2) + '\n');
+  writeFileSync(join(stage, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`);
   copyFileSync(join(root, 'LICENSE'), join(stage, 'LICENSE'));
   copyFileSync(join(dir, 'README.md'), join(stage, 'README.md'));
-  if (!voice) copyFileSync(join(dir, 'DEPLOYMENT.md'), join(stage, 'DEPLOYMENT.md'));
+  if (!voice) {
+    copyFileSync(join(dir, 'DEPLOYMENT.md'), join(stage, 'DEPLOYMENT.md'));
+  }
   const [pack] = JSON.parse(
     execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', output], {
       cwd: stage,
@@ -55,7 +59,9 @@ for (const voice of [false, true]) {
     }),
   );
   const budget = voice ? 20000 : 26000;
-  if (pack.size > budget) throw new Error(name + ' exceeds tarball budget of ' + budget + ' bytes');
+  if (pack.size > budget) {
+    throw new Error(`${name} exceeds tarball budget of ${budget} bytes`);
+  }
   console.log(pack.filename, pack.size, 'bytes packed,', pack.unpackedSize, 'unpacked');
 }
 
@@ -69,8 +75,23 @@ if (process.argv.includes('--verify')) {
   try {
     const [base] = JSON.parse(npm(['pack', '--json', '--ignore-scripts', '--pack-destination', output], root));
     writeFileSync(join(home, 'package.json'), JSON.stringify({ name: 'rescue-consumer', type: 'module', private: true }));
-    const archives = [base.filename, ...['server', 'voice'].map(name => 'codexo-exojs-' + name + '-' + core.version + '.tgz')];
-    npm(['install', '--no-fund', '--ignore-scripts', '--no-audit', ...archives.map(file => join(output, file))], home);
+    const peers = manifest(join(root, 'tools/voice-lab'));
+    const archives = ['server', 'voice'].map(name => `codexo-exojs-${name}-${core.version}.tgz`);
+    npm(
+      [
+        'install',
+        '--no-fund',
+        '--ignore-scripts',
+        '--no-audit',
+        join(output, base.filename),
+        ...archives.map(file => join(output, file)),
+        `mediasoup@${peers.dependencies.mediasoup}`,
+        `ws@${peers.dependencies.ws}`,
+        `@webgpu/types@${peers.devDependencies['@webgpu/types']}`,
+        `@types/node@${peers.devDependencies['@types/node']}`,
+      ],
+      home,
+    );
     const app = join(home, 'client.ts');
     writeFileSync(
       app,
@@ -84,16 +105,17 @@ export { SessionClient, connect, VoiceSession, NetworkPrediction };`,
       host,
       `import { DedicatedServer } from '@codexo/exojs-server';
 import { listenWebSocket } from '@codexo/exojs-server/node';
-import { Forwarding, VoiceTickets } from '@codexo/exojs-voice/node';
+import type { types as rtc } from 'mediasoup';
+import { Forwarding, VoiceTickets, type VoiceAccess } from '@codexo/exojs-voice/node';
+export const hostVoice = (router: rtc.Router, access: VoiceAccess) => new Forwarding(router, access);
 if (!listenWebSocket || !Forwarding || !VoiceTickets) throw Error('Missing exports');
 new DedicatedServer({authenticate:()=>undefined}).stop();`,
     );
     execFileSync(process.execPath, [host], { cwd: home });
-    const result = runTypeScriptCompiler(
-      ['--noEmit', '--strict', '--skipLibCheck', '--target', 'es2022', '--module', 'nodenext', app, host],
-      { cwd: home },
-    );
-    if (result.status !== 0) throw new Error('Consumer typecheck failed');
+    const result = runTypeScriptCompiler(['--noEmit', '--strict', '--target', 'es2022', '--module', 'nodenext', app, host], { cwd: home });
+    if (result.status !== 0) {
+      throw new Error('Consumer typecheck failed');
+    }
     const bundle = await build({
       entryPoints: [app],
       bundle: true,
@@ -103,8 +125,9 @@ new DedicatedServer({authenticate:()=>undefined}).stop();`,
       write: false,
       metafile: true,
     });
-    if (Object.keys(bundle.metafile.inputs).some(path => /node_modules\/(ws|mediasoup)\//.test(path)))
+    if (Object.keys(bundle.metafile.inputs).some(path => /node_modules\/(ws|mediasoup)\//.test(path))) {
       throw new Error('Server import in browser output');
+    }
     console.log('External consumer', bundle.outputFiles[0]!.contents.length, 'minified browser bytes including Core and voice');
   } finally {
     rmSync(home, { recursive: true, force: true });

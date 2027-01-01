@@ -38,7 +38,7 @@ const timed = async <T>(promise: Promise<T>, ms: number, signal?: AbortSignal): 
       promise,
       new Promise<never>((_, reject) => {
         cancel = () => reject(new Error('Connection cancelled'));
-        if (signal?.aborted) {
+        if (signal?.aborted === true) {
           cancel();
           return;
         }
@@ -308,12 +308,25 @@ export class SessionClient<Intent, Sample, View> {
       this.revision = b;
       this.view = this._schema.view.decode(c);
       this.onView?.(this.view, lane);
-    } else if (kind === 'snapshot' && lane === 'latest' && frame.length === 3 && counter(a)) {
-      if (a <= this._snapshot || this.tick - a > this.tickRate) return;
+    } else if (lane === 'latest') {
+      this._latest(frame);
+    } else if (lane === 'ordered') {
+      this._ordered(frame);
+    } else {
+      throw new Error('Unexpected lane');
+    }
+  }
+
+  private _latest(frame: unknown[]): void {
+    const [kind, a, b, c] = frame;
+    if (kind === 'snapshot' && frame.length === 3 && counter(a)) {
+      if (a <= this._snapshot || this.tick - a > this.tickRate) {
+        return;
+      }
       this._snapshot = a;
       this._clock(a);
       this.onSnapshot?.(this._schema.sample.decode(b), a);
-    } else if (kind === 'sample' && lane === 'latest' && typeof a === 'string' && counter(b)) {
+    } else if (kind === 'sample' && typeof a === 'string' && counter(b)) {
       if (this.tick - b > this.tickRate || b <= (this._seen.get(a) ?? -1)) {
         return;
       }
@@ -328,10 +341,8 @@ export class SessionClient<Intent, Sample, View> {
 
       this._seen.set(a, b);
       this.onSample?.(a, this._schema.sample.decode(c), b);
-    } else if (lane === 'ordered') {
-      this._ordered(frame);
     } else {
-      throw new Error('Unexpected lane');
+      throw new Error('Invalid sample');
     }
   }
 

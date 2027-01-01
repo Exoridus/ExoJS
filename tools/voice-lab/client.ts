@@ -228,7 +228,8 @@ function disconnected() {
   delete document.body.dataset.profile;
   clearTimeout(retry);
   if (lifetime.signal.aborted) return;
-  if (resume && attempts < 6) {
+  // An unclean loss can leave the old peer active for the full 15 s host idle timeout.
+  if (resume && attempts < 11) {
     display('network', 'Reconnecting');
     retry = window.setTimeout(() => void joinGame().catch(disconnected), Math.min(2500, 250 * 2 ** attempts++) + Math.random() * 150);
   } else {

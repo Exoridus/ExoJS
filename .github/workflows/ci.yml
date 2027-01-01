@@ -93,6 +93,7 @@ jobs:
             prototype_labs:
               - 'packages/exojs-server/**'
               - 'tools/voice-lab/**'
+              - 'scripts/network-lab/pack.ts'
               - 'scripts/devtools/**'
               - 'scripts/flow-lab/**'
               - 'test/qualification/flow.test.ts'

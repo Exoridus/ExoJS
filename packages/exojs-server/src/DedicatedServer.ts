@@ -203,12 +203,12 @@ export class DedicatedServer {
       kind !== 'join' ||
       version !== 2 ||
       frame.length !== 8 ||
-      epoch !== (token ? room.epoch : '') ||
       room.version !== schema ||
       profile !== wire.profile ||
       !validCredential(credential) ||
       typeof token !== 'string' ||
-      token.length > 128
+      token.length > 128 ||
+      epoch !== (token.length > 0 ? room.epoch : '')
     ) {
       throw new Error('Invalid hello');
     }

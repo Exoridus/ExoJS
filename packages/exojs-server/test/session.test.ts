@@ -453,7 +453,9 @@ test('rotates equal priority sources even if arrival order changes', async () =>
   const seen: string[] = [];
   a.onSample = id => seen.push(id);
   for (let i = 0; i < 8; i++) {
-    for (const peer of i % 2 ? [b, c] : [c, b]) peer.sample(1);
+    for (const peer of i % 2 ? [b, c] : [c, b]) {
+      peer.sample(1);
+    }
     await setImmediate();
     host.advance(34);
     await setImmediate();
@@ -533,5 +535,66 @@ test('cancelled authentication never attaches to the replacement room', async ()
   await setImmediate();
   expect(host.connections).toBe(0);
   expect(current.size).toBe(0);
+  host.stop();
+});
+
+test('rejects a normalized receipt that cannot survive a checkpoint before deciding', async () => {
+  const host = new DedicatedServer({ authenticate });
+  const rules = { ...options, schema: { ...schema, intent: { encode: (n: number) => n, decode: () => 1 } } };
+  const room = host.register('a', rules);
+  let token = '';
+  const outbound = new Wire(
+    'websocket',
+    async (_, text) => {
+      token = JSON.parse(text.slice(1))[5];
+    },
+    () => {},
+  );
+  host.accept(outbound);
+  outbound.read('O["join",2,"a",3,"websocket","pilot","",""]');
+  await setImmediate();
+  outbound.read(`O${JSON.stringify(['confirm', token])}`);
+  const payload = Array.from({ length: 900 }, () => '1e20').join(',');
+  outbound.read(`O["action",1,0,0,[${payload}]]`);
+  expect(outbound.reason).toBeDefined();
+  expect(room.state).toBe(0);
+  const next = new DedicatedServer({ authenticate });
+  expect(next.register('a', rules, host.stop()[0]).state).toBe(0);
+  next.stop();
+});
+
+test('a sample too large after adding the source ID cannot spend the fanout budget', async () => {
+  const host = new DedicatedServer({ authenticate });
+  const text = { encode: (s: string) => s, decode: (value: unknown) => String(value) };
+  const contract = { ...schema, sample: text };
+  const room = host.register('a', {
+    ...options,
+    schema: contract,
+    allowSample: () => true,
+    priority: (a, b) => (a.id === b.id ? undefined : 1),
+  });
+  const enter = (credential: string) => SessionClient.join(pair(host), contract, { session: 'a', credential });
+  const [a, b, c] = await Promise.all([enter('a'), enter('b'), enter('c')]);
+  const seen = vi.fn();
+  a.onSample = seen;
+  expect(b.sample('x'.repeat(980))).toBe(true);
+  c.sample('ok');
+  await setImmediate();
+  host.advance(34);
+  expect(seen).toHaveBeenCalledWith(c.id, 'ok', 1);
+  expect(room.stats.skipped).toBe(1);
+  host.stop();
+});
+
+test('a stale live connection blocks resume until idle timeout and then preserves the seat', async () => {
+  const { host } = start({ resumeMs: 15000 });
+  const first = await join(host, 'pilot');
+  const reconnect = () => SessionClient.join(pair(host), schema, { session: 'a', credential: 'pilot', resume: first.resume });
+  host.advance(14999);
+  await expect(reconnect()).rejects.toThrow();
+  host.advance(1);
+  expect(first.connection.state).toBe('closed');
+  const second = await reconnect();
+  expect(second.id).toBe(first.id);
   host.stop();
 });
