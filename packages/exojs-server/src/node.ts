@@ -84,8 +84,16 @@ export const listenBrowserTransport = async (
     return Promise.resolve({ status: allowed ? 200 : 403, path });
   });
   const sessions = listener.sessionStream(path, { noAutoPaths: true }).getReader();
-  listener.startServer();
-  await listener.ready;
+
+  try {
+    listener.startServer();
+    await listener.ready;
+  } catch (error) {
+    stopped = true;
+    listener.stopServer();
+
+    throw error;
+  }
 
   const finish = (session: WebTransport): boolean => {
     clearTimeout(pending.get(session));

@@ -1,3 +1,5 @@
+import { sail } from './mission.ts';
+import { VoiceTickets } from './VoiceTickets.ts';
 import { none } from './session.ts';
 import { randomUUID } from 'node:crypto';
 import { NetworkAuthority, NetworkServer } from '@codexo/exojs/network';
@@ -30,8 +32,7 @@ export class World implements VoiceAccess {
   private ids = new Map<string, number>();
   private owners = new Map<string, string>();
   private targets = new Map<string, Point>();
-  private tickets = new Map<string, { key: string; until: number }>();
-
+  private tickets = new VoiceTickets(key => this.read(key));
   spawn(name: string, team: string, x: number, y: number, owner?: string) {
     const key = randomUUID();
     const beacon = owner !== undefined;
@@ -44,24 +45,11 @@ export class World implements VoiceAccess {
     return key;
   }
 
-  private permitted(key: string) {
-    const pilot = this.read(key);
-    return pilot && !pilot.hidden && (pilot.publish || pilot.listen);
-  }
-
   issue(key: string) {
-    if (!this.permitted(key)) throw new Error('Expired grant');
-    for (const [id, ticket] of this.tickets) if (ticket.key === key) this.tickets.delete(id);
-    const id = randomUUID();
-    this.tickets.set(id, { key, until: performance.now() + 8000 });
-    return id;
+    return this.tickets.issue(key);
   }
-
   redeem(id: string) {
-    const ticket = this.tickets.get(id);
-    this.tickets.delete(id);
-    if (ticket && ticket.until > performance.now() && this.permitted(ticket.key)) return ticket.key;
-    return undefined;
+    return this.tickets.redeem(id);
   }
 
   remove(key: string) {
@@ -69,7 +57,7 @@ export class World implements VoiceAccess {
     this.ids.delete(key);
     this.owners.delete(key);
     this.targets.delete(key);
-    for (const [id, ticket] of this.tickets) if (ticket.key === key) this.tickets.delete(id);
+    this.tickets.revoke(key);
   }
 
   private stateOf(key: string) {
@@ -93,7 +81,7 @@ export class World implements VoiceAccess {
     if (!p) return;
     this.objects.set(this.ids.get(key)!, { ...p, ...patch });
     if ('hidden' in patch || 'publish' in patch || 'listen' in patch || 'room' in patch) {
-      for (const [id, ticket] of this.tickets) if (!this.permitted(ticket.key)) this.tickets.delete(id);
+      this.tickets.prune();
     }
   }
 
@@ -111,11 +99,9 @@ export class World implements VoiceAccess {
     this.clock.advance(ms, () => {
       for (const [key, target] of this.targets) {
         const p = this.read(key)!;
-        const x = target.x - p.x,
-          y = target.y - p.y;
-        const step = Math.min(1, 8 / Math.hypot(x, y));
-        this.set(key, { x: p.x + x * step, y: p.y + y * step });
-        if (step === 1) this.targets.delete(key);
+        const next = sail(p, target);
+        this.set(key, next);
+        if (next.x === target.x && next.y === target.y) this.targets.delete(key);
       }
       return null;
     });

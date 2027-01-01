@@ -1,5 +1,4 @@
 import { chromium } from 'playwright';
-import { start } from './server.ts';
 
 export const launch = (headless: boolean, fakeCapture = false) =>
   chromium.launch({
@@ -19,7 +18,8 @@ export const launch = (headless: boolean, fakeCapture = false) =>
 if (import.meta.main) {
   const browser = await launch(false);
   try {
-    const lab = await start();
+    const { start, expedition } = await import('./server.ts');
+    const lab = process.argv.includes('--rescue') ? await expedition(0, { audio: true }) : await start();
     browser.once('disconnected', lab.close);
     const count = Math.max(1, Math.min(4, Number(process.argv[2]) || 1));
     for (const url of lab.links.slice(0, count)) {

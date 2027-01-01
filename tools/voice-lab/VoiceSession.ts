@@ -6,6 +6,7 @@ export interface VoiceAdmission {
   url: string;
   /** Return null for a definitive denial, reject on temporary unavailability. */
   ticket: () => Promise<string | null>;
+  iceTransportPolicy?: RTCIceTransportPolicy;
   iceServers?: RTCIceServer[];
 }
 
@@ -55,8 +56,8 @@ export class VoiceSession {
       const ticket = await this.admission.ticket();
       if (this.generation !== epoch) return;
       if (!ticket) return lost(4003);
-      const link = (this.link = new VoiceLink(this.admission.url, this.mixer, lost));
-      await link.connect(ticket, this.admission.iceServers ?? []);
+      const link = (this.link = new VoiceLink(this.admission.url, this.mixer, lost, () => this.stop()));
+      await link.connect(ticket, this.admission.iceServers ?? [], this.admission.iceTransportPolicy);
       if (this.generation !== epoch) return;
       this.state = 'online';
       this.attempts = 0;

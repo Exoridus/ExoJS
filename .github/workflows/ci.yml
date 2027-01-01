@@ -93,6 +93,7 @@ jobs:
             prototype_labs:
               - 'packages/exojs-server/**'
               - 'tools/voice-lab/**'
+              - 'scripts/network-lab/pack.ts'
               - 'scripts/devtools/**'
               - 'scripts/flow-lab/**'
               - 'test/qualification/flow.test.ts'
@@ -559,6 +560,8 @@ jobs:
         run: |
           pnpm --filter @codexo/exojs-server handover
           pnpm --filter @codexo/exojs-server browser
+          pnpm --filter exojs-voice-lab coop
+          pnpm network:pack --verify
       - name: Exercise the inspector and unpacked extension
         run: |
           node --conditions=@codexo/exojs-source --import tsx --test scripts/devtools/checks.ts

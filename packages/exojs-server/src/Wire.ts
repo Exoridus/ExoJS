@@ -5,7 +5,7 @@ export type Profile = 'h3' | 'websocket';
 
 export const frameBytes = 16384;
 const highWater = 65536;
-const datagramBytes = 1024;
+export const datagramBytes = 1024;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
 const tag = { ordered: 'O', independent: 'I', latest: 'D' };

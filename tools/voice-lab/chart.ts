@@ -1,3 +1,4 @@
+import { routes, radius, type Mission } from './mission.ts';
 import type { Pilot } from './world.ts';
 import { type Point, range } from './relevance.ts';
 
@@ -194,7 +195,7 @@ export function chart(canvas: HTMLCanvasElement, move: (p: Point) => void) {
   });
   window.addEventListener('keyup', e => keys.delete(e.key));
   window.addEventListener('blur', () => keys.clear());
-  return (pilots: Pilot[], key: string, level: (key: string) => number) => {
+  return (pilots: Pilot[], key: string, level: (key: string) => number, mission: Mission | undefined, listening: boolean) => {
     const self = pilots.find(p => p.key === key);
     const w = canvas.clientWidth,
       h = canvas.clientHeight,
@@ -235,13 +236,83 @@ export function chart(canvas: HTMLCanvasElement, move: (p: Point) => void) {
       g.lineWidth = width / scale;
       g.stroke();
     }
-    g.setLineDash([4 / scale, 7 / scale]);
-    circle(range.exit, '#befff792');
-    g.setLineDash([]);
-    circle(range.enter, '#87ffe6', 1.8);
-    g.fillStyle = '#4cf7cc13';
-    g.fill();
-    circle((range.enter * (t % 3)) / 3, '#acfadd35');
+    if (listening) {
+      g.setLineDash([4 / scale, 7 / scale]);
+      circle(range.exit, '#befff792');
+      g.setLineDash([]);
+      circle(range.enter, '#87ffe6', 1.8);
+      g.fillStyle = '#4cf7cc13';
+      g.fill();
+      circle((range.enter * (t % 3)) / 3, '#acfadd35');
+    }
+    const route = mission && routes[mission.stage];
+    if (route && mission) {
+      const role = mission.lead === key ? 0 : 1;
+      for (const [i, p] of route.entries()) {
+        const color = mission.lit[i] ? '#8cffb8' : i ? '#86deff' : '#ffce61';
+        const selected = role === i;
+        const x = p.x * scale + left,
+          y = p.y * scale + top;
+        const cx = Math.max(37, Math.min(w - 37, x)),
+          cy = Math.max(52, Math.min(h - 70, y));
+        g.save();
+        if (x !== cx || y !== cy) {
+          if (selected) {
+            g.translate((cx - left) / scale, (cy - top) / scale);
+            g.scale(1 / scale, 1 / scale);
+            g.rotate(Math.atan2(y - cy, x - cx));
+            g.fillStyle = color;
+            g.beginPath();
+            g.moveTo(12, 0);
+            g.lineTo(-8, -10);
+            g.lineTo(-3, 0);
+            g.lineTo(-8, 10);
+            g.fill();
+          }
+          g.restore();
+          continue;
+        }
+        g.translate(p.x, p.y);
+        g.fillStyle = color + '24';
+        g.strokeStyle = color;
+        g.lineWidth = (selected ? 3 : 1.6) / scale;
+        g.setLineDash(selected ? [] : [5, 5]);
+        g.beginPath();
+        g.arc(0, 0, radius, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+        g.setLineDash([]);
+        g.lineWidth = 1 / scale;
+        g.globalAlpha = 0.55;
+        g.beginPath();
+        g.arc(0, 0, radius + 5 + 3 * Math.sin(t * 4), 0, Math.PI * 2);
+        g.stroke();
+        g.globalAlpha = 1;
+        if (!mission.lit[i]) {
+          g.scale(1 / scale, 1 / scale);
+          g.fillStyle = color;
+          g.beginPath();
+          g.moveTo(0, -14);
+          g.lineTo(9, 0);
+          g.lineTo(0, 14);
+          g.lineTo(-9, 0);
+          g.fill();
+          g.fillStyle = '#15364a';
+          g.fillRect(-2, -4, 4, 8);
+          g.font = 'bold 11px system-ui';
+          g.textAlign = 'center';
+          g.fillStyle = color;
+          g.fillText(i ? 'WING' : 'LEAD', 0, -radius * scale - 15);
+        }
+        g.restore();
+      }
+    }
+    if (mission && !route) {
+      for (let i = 0; i < 60; i++) {
+        g.fillStyle = i % 2 ? '#ffcd68' : '#74ffde';
+        g.fillRect((i * 71) % 1000, (i * 143 + t * 39) % 520, 4, 6);
+      }
+    }
     if (target && Math.hypot(target.x - self.x, target.y - self.y) > 12) {
       g.setLineDash([2, 6]);
       g.lineWidth = 2;

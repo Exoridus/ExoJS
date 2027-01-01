@@ -1,29 +1,27 @@
 # Dedicated sessions
 
-Run a game, an editor or another shared state machine on one authoritative writer per session. This private TypeScript workspace package keeps server dependencies out of the browser engine. Its three local entry points are private to the workspace. Only the client entry belongs in a browser bundle. The existing `@codexo/exojs/network` exports and wire protocol stay unchanged.
+Run a game, an editor or another shared state machine on one authoritative writer per session. The optional server package ships ESM and declarations. Core has no server dependency. Only the client entry belongs in a browser bundle. The existing `@codexo/exojs/network` exports and wire protocol stay unchanged.
+
+## Install from a checkout
+
+Use Node 24, npm 11 or 12 and the pinned pnpm. Run `pnpm bootstrap`, `pnpm build` and `pnpm network:pack --verify` at the repository root. The last command builds two optional archives, packs the matching Core, installs the three tarballs with scripts disabled in a temporary project and checks Node imports, TypeScript and a browser bundle. For your own project, pass the matching Core and server .tgz paths in `.workspace/network/` to `npm install`. Add the voice archive only if needed. These are local candidates for next. The generated manifest uses the checkout's Core version, which can still match an older release number before versioning. Use the actual matching tarballs together.
+
+Import DedicatedServer from `@codexo/exojs-server`, listeners from `@codexo/exojs-server/node` and browser code from `@codexo/exojs-server/client`. The workspace authoring manifests stay private until a release explicitly includes the staged packages. WebSocket uses ws. Supply your HTTP/3 binding separately.
 
 ## Try it locally
 
-Use Node 24, the repository's pinned pnpm and OpenSSL 3 on PATH. From the repository root run
-
-```sh
-pnpm bootstrap
-pnpm network:server
-```
-
-Open [Night Signal](http://127.0.0.1:8794/) and [the same game over WebSocket](http://127.0.0.1:8794/?ws) side by side. Take turns tapping the gold star. Both views follow the confirmed path. Tap again after seven lights to reset. Open [the mosaic](http://127.0.0.1:8794/board) and [a second editor](http://127.0.0.1:8794/board?ws) to paint together. Move a pointer to see remote cursors. The arrow keys and Enter also work. Both examples use the same [client](test/lab/app.ts) and [registration API](test/lab/schema.ts). The game and mosaic have separate clocks, capacity and state.
-
-The lab binds TCP and UDP on loopback. It generates an ephemeral certificate and issues disposable one-hour guest credentials. Keep this setup local. Use `pnpm --filter @codexo/exojs-server lab --ws` without OpenSSL or the optional native binding. Set PORT to move the listeners.
+Run `pnpm network:play` for [Icebound](../../tools/voice-lab/README.md). Open two private links to play together. Use `pnpm network:server` for the smaller [Night Signal and mosaic fixtures](test/lab/serve.ts) on loopback. Both commands require OpenSSL 3 for local HTTP/3. Use `pnpm network:play --ws` for WebSocket alone.
 
 ## Register a session
 
 Use application-owned validating codecs. Each decoder must reject invalid types, ranges and unexpected structure. A projection is the complete view permitted for its recipient. Keep private state and authorization data out of it. In this example a stable subject comes from a verified ticket, and only a member with edit access can change the total.
 
+Save the shared codec in `schema.ts`.
+
 ```ts
-import { DedicatedServer } from '@codexo/exojs-server';
 import type { NetworkCodec } from '@codexo/exojs/network';
 
-const count: NetworkCodec<number> = {
+export const count: NetworkCodec<number> = {
   encode: n => n,
   decode(value) {
     if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0 || value > 10000) {
@@ -34,6 +32,14 @@ const count: NetworkCodec<number> = {
 };
 
 export const schema = { version: 1, intent: count, view: count, sample: count };
+```
+
+Save the host in `host.ts`. Only the server imports DedicatedServer.
+
+```ts
+import { DedicatedServer } from '@codexo/exojs-server';
+import { count, schema } from './schema.js';
+
 export const createHost = (
   verify: (ticket: string, room: string, signal: AbortSignal) => Promise<string | undefined>,
   mayEdit: (subject: string) => boolean,
@@ -52,11 +58,11 @@ export const createHost = (
 };
 ```
 
-Share just the schema with the browser. Pass an explicit WebSocket endpoint to permit fallback. Omit it to require HTTP/3. A connection error before sending credentials can select the secondary transport. A failed application handshake always fails the join.
+Save the browser entry in `client.ts`. Pass an explicit WebSocket endpoint to permit fallback. Omit it to require HTTP/3. A connection error before sending credentials can select the secondary transport. A failed application handshake always fails the join.
 
 ```ts
 import { connect, SessionClient } from '@codexo/exojs-server/client';
-import { schema } from './schema.ts';
+import { schema } from './schema.js';
 
 export const openCounter = async (credential: string) => {
   const wire = await connect({
@@ -74,7 +80,7 @@ export const openCounter = async (credential: string) => {
 };
 ```
 
-Pump `host.advance(elapsedMs)` with a monotonic clock even during idle and drain. The [listener example](test/lab/serve.ts) uses an 8 ms timer. Each session runs its own fixed clock at 30 Hz by default, catches up at most five steps per pump and discards excess whole steps. A failed step stops that room. Use `host.retire(name)` to checkpoint and remove a single room. Close external simulations when retiring them. `host.metrics()` includes active and retired connections. Session counters track decisions, retries, received samples, filtering and fanout. Observe disconnect reasons through `observe` and avoid logging credentials, private state or complete frames.
+Pump `host.advance(elapsedMs)` with a monotonic clock even during idle and drain. The [listener example](test/lab/serve.ts) uses an 8 ms timer. Each session runs its own fixed clock at 30 Hz by default, catches up at most five steps per pump and discards excess whole steps. A thrown step, projection or priority callback during a pump retires that room. The optional `onSessionError(error, checkpoint)` handler runs after the other rooms advance. Protect the checkpoint like a credential. Restore it only after checking application state. Disconnect observers see `session failed`. Use `host.retire(name)` to checkpoint and remove a single room. Close external simulations when retiring them. `host.metrics()` includes active and retired connections. Session counters track decisions, retries, received samples, filtering and fanout. Observe disconnect reasons through `observe` and avoid logging credentials, private state or complete frames.
 
 ### Existing ExoJS simulations
 
@@ -90,11 +96,16 @@ In `connected`, return `simulation.accept(connection)` for a Core NetworkServer.
 
 A client drops samples more than one second behind its estimated server tick, even on first contact with a sender. It also ignores duplicate and older ticks from the same sender.
 
-The join names envelope version 1, one exact schema version, the session and the transport profile. Welcome confirms both versions and the profile. A mismatch fails closed. Bump schema version for incompatible codecs or rules. Streams carry UTF-8 JSON tuples with one lane byte and LF framing. Each stream has one lane for its lifetime. There is no cross-lane ordering guarantee. Reliable payloads including the lane byte have a 16 KiB bound. Datagrams use a conservative 1024-byte limit including the envelope. Each wire queues at most 64 writes and 64 KiB including reported socket buffers. Latest traffic gets at most half those limits. Unsent samples coalesce by source, with one write already in progress per lane. Reliable overflow closes the slow peer. A successful send means accepted for writing. The application cannot retract bytes in TCP or control internal QUIC congestion and receive windows.
+The join names envelope version 2, one exact schema version, the session and the transport profile. Welcome confirms both versions and the profile. A mismatch fails closed. Bump schema version for incompatible codecs or rules. Streams carry UTF-8 JSON tuples with one lane byte and LF framing. Each stream has one lane for its lifetime. There is no cross-lane ordering guarantee. Reliable payloads including the lane byte have a 16 KiB bound. Datagrams use a conservative 1024-byte limit including the envelope. Each wire queues at most 64 writes and 64 KiB including reported socket buffers. Latest traffic gets at most half those limits. Unsent samples coalesce by source, with one write already in progress per lane. Reliable overflow closes the slow peer. A successful send means accepted for writing. The application cannot retract bytes in TCP or control internal QUIC congestion and receive windows.
 
-The host defaults to 64 registered sessions, 256 connections, 32 pending joins, 64 admissions per second and per-wire token buckets of 120 messages and 128 KiB per second, each with a one-second burst. The WebSocket listener counts sockets awaiting a close handshake against its connection limit. Handshake timeout is 5 seconds and idle timeout is 15 seconds. Use cancellation-aware authentication with a real upstream deadline. Unsettled verifications retain their concurrency slot after disconnect. A session defaults to 32 seats including disconnected reservations. Internal state is capped at 1,048,576 serialized code units. Budget the worst case for retained receipts and views. Keep codecs and synchronous callbacks inexpensive. Per-recipient sample scoring scans active senders, then sorts eligible samples. It is quadratic for a full room before sorting. Select at most eight sources by default, in descending score order with insertion order breaking ties. Return undefined to exclude a sender. Revalidate permission in every decision. Treat pointer or position samples as untrusted hints and use `allowSample` for application limits.
+The host defaults to 64 registered sessions, 256 connections, 32 pending joins, 64 admissions per second and per-wire token buckets of 120 messages and 128 KiB per second, each with a one-second burst. The WebSocket listener counts sockets awaiting a close handshake against its connection limit. Handshake timeout is 5 seconds and idle timeout is 15 seconds. Use cancellation-aware authentication with a real upstream deadline. Unsettled verifications retain their concurrency slot after disconnect. A session defaults to 32 seats including disconnected reservations. Internal state is capped at 1,048,576 serialized code units. Budget the worst case for retained receipts and views. Keep codecs and synchronous callbacks inexpensive. Per-recipient sample scoring scans active senders, then sorts eligible samples. It is quadratic for a full room before sorting. Select at most eight sources by default, in descending score order with least recently served first among equal scores. Return undefined to exclude a sender. Revalidate permission in every decision. Treat pointer or position samples as untrusted hints and use `allowSample` for application limits.
+
+Use `session.snapshot(project)` after a simulation tick for disposable, per-recipient state. Return undefined to omit a recipient. The schema's sample codec covers both directions. Check direction, ownership and permission before acting on an inbound sample. A sender cannot invoke the snapshot channel. The client calls `onSnapshot(value, tick)` at most once per tick and discards stale updates. After host stalls, stale snapshots trigger at most one clock probe per second. Keep the periodic heartbeat for idle periods. Make each snapshot self-contained.
 
 ### Authority and recovery
+
+- Pass an AbortSignal as `signal` to connect and join to cancel pending work. Close the returned client to end an active connection. Revoke a live or disconnected seat with `session.revoke(subject)`. Deny future or outstanding logins in the authentication and admission policies.
+- A fresh session creates an epoch. Checkpoint format 2 preserves the epoch and receipt window across handover. Older private envelopes and checkpoints are incompatible. Drain before switching both endpoints. A new room with the same name rejects the old resume object.
 
 - The authenticated subject and room select one server-issued member ID. Validate ticket issuer, audience, session scope, expiry and revocation in `authenticate`. Authenticate again on every resume. Enforce room access in `admit`. A server can close a membership via its connection when permissions change. Origin checks alone cannot authenticate a player.
 - Intent sequence starts at one. Only the next sequence is eligible for a decision. A gap or a changed replay within the receipt window closes the connection. A pure synchronous decision receives a detached state and returns a replacement or undefined. The server checks its revision again for each successive request in arrival order. Default policy rejects stale writes. Set `allowRebase` only for operations safe to re-evaluate on current state. Views coalesce per pump. A result may arrive before the corresponding view.

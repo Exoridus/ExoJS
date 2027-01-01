@@ -9,6 +9,7 @@ export interface ConnectOptions {
   webSocket?: string;
   hashes?: WebTransportHash[];
   timeoutMs?: number;
+  signal?: AbortSignal;
   fallback?(reason: unknown): void;
 }
 
@@ -17,6 +18,7 @@ export interface JoinOptions {
   credential: string;
   resume?: Resume;
   timeoutMs?: number;
+  signal?: AbortSignal;
 }
 
 export interface IntentReceipt {
@@ -27,23 +29,36 @@ export interface IntentReceipt {
   readonly payload: unknown;
 }
 
-const timed = async <T>(promise: Promise<T>, ms: number): Promise<T> => {
+const timed = async <T>(promise: Promise<T>, ms: number, signal?: AbortSignal): Promise<T> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
+
+  let cancel: () => void = () => undefined;
 
   try {
     return await Promise.race([
       promise,
       new Promise<never>((_, reject) => {
+        cancel = () => reject(new Error('Connection cancelled'));
+
+        if (signal?.aborted === true) {
+          cancel();
+
+          return;
+        }
+
+        signal?.addEventListener('abort', cancel, { once: true });
         timer = setTimeout(() => reject(new Error('Connection timeout')), ms);
       }),
     ]);
   } finally {
+    signal?.removeEventListener('abort', cancel);
     clearTimeout(timer);
   }
 };
 
 /** Only negotiate fallback before transmitting credentials or session data. */
 export const connect = async (options: ConnectOptions): Promise<Wire> => {
+  options.signal?.throwIfAborted();
   const ms = options.timeoutMs ?? 3000;
 
   if (options.webTransport !== undefined) {
@@ -59,6 +74,7 @@ export const connect = async (options: ConnectOptions): Promise<Wire> => {
           }),
         ]),
         ms,
+        options.signal,
       );
 
       // Some Chromium versions honor requireUnreliable but expose no reliability property.
@@ -69,6 +85,7 @@ export const connect = async (options: ConnectOptions): Promise<Wire> => {
       return transportWire(session);
     } catch (error) {
       session?.close();
+      options.signal?.throwIfAborted();
 
       if (options.webSocket === undefined) {
         throw error;
@@ -97,6 +114,7 @@ export const connect = async (options: ConnectOptions): Promise<Wire> => {
         socket.onerror = () => reject(new Error('WebSocket unavailable'));
       }),
       ms,
+      options.signal,
     );
 
     return socketWire(socket);
@@ -120,6 +138,9 @@ export class SessionClient<Intent, Sample, View> {
   public draining = false;
   public onResult?: (sequence: number, result: Outcome, revision: number) => void;
   public onView?: (view: View, lane: Lane) => void;
+  public onSnapshot?: (value: Sample, tick: number) => void;
+  private _snapshot = -1;
+  private _nextProbe = 0;
   public onSample?: (id: string, value: Sample, tick: number) => void;
   public onDrain?: () => void;
   public onClose?: (reason: string) => void;
@@ -141,7 +162,9 @@ export class SessionClient<Intent, Sample, View> {
     const { session, resume, credential } = options;
 
     try {
-      if (resume && (resume.session !== session || resume.schema !== schema.version || resume.version !== 1)) {
+      options.signal?.throwIfAborted();
+
+      if (resume && (resume.session !== session || resume.schema !== schema.version || resume.version !== 2)) {
         throw new Error('Invalid resume');
       }
 
@@ -161,11 +184,14 @@ export class SessionClient<Intent, Sample, View> {
             }
           };
 
-          if (!wire.send('ordered', ['join', 1, session, schema.version, wire.profile, credential, resume?.token ?? ''])) {
+          if (
+            !wire.send('ordered', ['join', 2, session, schema.version, wire.profile, credential, resume?.token ?? '', resume?.epoch ?? ''])
+          ) {
             reject(new Error('Join failed'));
           }
         }),
         options.timeoutMs ?? 5000,
+        options.signal,
       );
 
       if (wire.reason !== undefined) {
@@ -242,11 +268,15 @@ export class SessionClient<Intent, Sample, View> {
   }
 
   private _welcome(options: JoinOptions, frame: unknown[]): void {
-    const [kind, version, schema, profile, id, token, resumed, last, rate, tick, revision, view] = frame;
+    const [kind, version, schema, profile, id, token, resumed, last, rate, tick, revision, view, epoch] = frame;
 
     if (
       kind !== 'welcome' ||
-      version !== 1 ||
+      version !== 2 ||
+      frame.length !== 13 ||
+      typeof epoch !== 'string' ||
+      epoch.length !== 36 ||
+      (options.resume !== undefined && options.resume.epoch !== epoch) ||
       profile !== this.profile ||
       schema !== this._schema.version ||
       typeof id !== 'string' ||
@@ -264,7 +294,7 @@ export class SessionClient<Intent, Sample, View> {
 
     this.id = id;
     this.resumed = resumed;
-    this.resume = { version: 1, session: options.session, schema, token };
+    this.resume = { version: 2, epoch, session: options.session, schema, token };
     this.sequence = last;
     this.tickRate = rate;
     this._clock(tick);
@@ -284,7 +314,39 @@ export class SessionClient<Intent, Sample, View> {
       this.revision = b;
       this.view = this._schema.view.decode(c);
       this.onView?.(this.view, lane);
-    } else if (kind === 'sample' && lane === 'latest' && typeof a === 'string' && counter(b)) {
+    } else if (lane === 'latest') {
+      this._latest(frame);
+    } else if (lane === 'ordered') {
+      this._ordered(frame);
+    } else {
+      throw new Error('Unexpected lane');
+    }
+  }
+
+  private _latest(frame: unknown[]): void {
+    const [kind, a, b, c] = frame;
+
+    if (kind === 'snapshot' && frame.length === 3 && counter(a)) {
+      if (a <= this._snapshot) {
+        return;
+      }
+
+      if (this.tick - a > this.tickRate) {
+        // Host catch-up is bounded. Ask for an ordered anchor instead of trusting an old datagram.
+        const now = performance.now();
+
+        if (a >= this._tick && now >= this._nextProbe) {
+          this._nextProbe = now + 1000;
+          this.ping();
+        }
+
+        return;
+      }
+
+      this._snapshot = a;
+      this._clock(a);
+      this.onSnapshot?.(this._schema.sample.decode(b), a);
+    } else if (kind === 'sample' && typeof a === 'string' && counter(b)) {
       if (this.tick - b > this.tickRate || b <= (this._seen.get(a) ?? -1)) {
         return;
       }
@@ -299,10 +361,8 @@ export class SessionClient<Intent, Sample, View> {
 
       this._seen.set(a, b);
       this.onSample?.(a, this._schema.sample.decode(c), b);
-    } else if (lane === 'ordered') {
-      this._ordered(frame);
     } else {
-      throw new Error('Unexpected lane');
+      throw new Error('Invalid sample');
     }
   }
 

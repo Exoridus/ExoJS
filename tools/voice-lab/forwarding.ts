@@ -9,7 +9,14 @@ interface Edge {
   ready: boolean;
 }
 
+export interface ForwardingOptions {
+  /** Bind only on loopback by default. Supply announcedAddress behind NAT. */
+  listenInfos?: rtc.TransportListenInfo[];
+  maxSockets?: number;
+}
+
 interface Peer {
+  room: string;
   key: string;
   socket: WebSocket;
   up?: rtc.WebRtcTransport;
@@ -34,41 +41,97 @@ export class Forwarding {
   private access: VoiceAccess;
   private policy: Policy;
 
-  constructor(router: rtc.Router, access: VoiceAccess, policy: Policy = sameChannel) {
+  private readonly sockets = new Set<WebSocket>();
+  private readonly limit: number;
+  private readonly listenInfos: rtc.TransportListenInfo[];
+  private closed = false;
+
+  constructor(router: rtc.Router, access: VoiceAccess, policy: Policy = sameChannel, options: ForwardingOptions = {}) {
+    this.limit = options.maxSockets ?? 64;
+    this.listenInfos = options.listenInfos ?? [{ protocol: 'udp', ip: '127.0.0.1' }];
+    if (!Number.isSafeInteger(this.limit) || this.limit < 1 || this.limit > 4096 || !this.listenInfos.length)
+      throw new RangeError('Invalid voice configuration');
     this.router = router;
     this.access = access;
     this.policy = policy;
   }
 
+  close() {
+    this.closed = true;
+    for (const peer of this.peers.values()) {
+      this.remove(peer);
+      peer.socket.close(1012, 'Service restart');
+    }
+    // Let close frames reach admitted clients. The heartbeat bounds a stalled handshake.
+    for (const socket of this.sockets) if (socket.readyState === 1) socket.terminate();
+  }
+
   attach(socket: WebSocket) {
+    socket.on('error', () => socket.terminate());
+    if (socket.readyState !== 1) return;
+    if (this.closed || this.sockets.size >= this.limit) return socket.terminate();
+    this.sockets.add(socket);
+    let at = performance.now(),
+      credits = 60;
+    let alive = true;
+    const pulse = setInterval(() => {
+      if (!alive || socket.readyState !== 1) socket.terminate();
+      else {
+        alive = false;
+        socket.ping();
+      }
+    }, 5000);
+    pulse.unref();
+    socket.on('pong', () => {
+      alive = true;
+    });
     let peer: Peer | undefined;
     let pending = 0;
     let queue = Promise.resolve();
     const timeout = setTimeout(() => socket.terminate(), 4000);
     socket.once('close', () => {
+      clearInterval(pulse);
+      this.sockets.delete(socket);
       clearTimeout(timeout);
       if (peer) this.remove(peer);
     });
     socket.on('message', (bytes, binary) => {
-      if (binary || ++pending > 12) return socket.terminate();
+      const now = performance.now();
+      credits = Math.min(60, credits + (now - at) * 0.06) - 1;
+      at = now;
+      if (binary || credits < 0 || !Buffer.isBuffer(bytes) || bytes.byteLength > 16384 || ++pending > 12) return socket.terminate();
       queue = queue
         .then(async () => {
-          if (socket.readyState !== 1) return;
+          if (this.closed || socket.readyState !== 1) return;
           const { id, op, data } = JSON.parse(bytes.toString());
           if (!Number.isSafeInteger(id)) throw new Error('Bad request');
           if (!peer) {
             const key = op === 'join' && typeof data === 'string' && this.access.redeem(data);
-            if (!key || !this.access.read(key) || this.access.read(key)?.hidden || this.peers.has(key)) {
+            const member = key ? this.access.read(key) : undefined;
+            if (!key || !member || member.key !== key || !member.room || member.hidden || (!member.listen && !member.publish)) {
               socket.close(4003, 'Denied');
               return;
             }
+            // Only a fresh, authorized grant may displace a half-open connection.
+            // Retire the old media before installing the new owner. Never retry the displaced side.
+            const previous = this.peers.get(key);
+            if (previous) {
+              this.remove(previous);
+              previous.socket.close(4003, 'Replaced');
+            }
             clearTimeout(timeout);
-            peer = { key, socket, edges: new Map(), deaf: true };
+            peer = { key, room: member.room, socket, edges: new Map(), deaf: true };
             this.peers.set(key, peer);
             send(socket, { id, data: this.router.rtpCapabilities });
             return;
           }
-          if (!this.live(peer)) return socket.terminate();
+          if (!this.live(peer)) {
+            // A queued request may run after a room change, before the next policy update.
+            // Remove by identity so an old socket can never revoke a replacement.
+            this.remove(peer);
+            socket.close(4003, 'Revoked');
+            return;
+          }
           send(socket, { id, data: await this.command(peer, op, data) });
         })
         .catch(() => socket.close(4002, 'Invalid voice request'))
@@ -79,11 +142,24 @@ export class Forwarding {
   }
 
   private live(p: Peer) {
-    return this.peers.get(p.key) === p && !!this.access.read(p.key) && p.socket.readyState === 1;
+    const m = this.access.read(p.key);
+    return (
+      this.peers.get(p.key) === p &&
+      m?.key === p.key &&
+      m.room === p.room &&
+      !m.hidden &&
+      (m.publish || m.listen) &&
+      p.socket.readyState === 1
+    );
   }
 
   private async transport(p: Peer, direction: 'up' | 'down') {
-    const t = await this.router.createWebRtcTransport({ listenInfos: [{ protocol: 'udp', ip: '127.0.0.1' }], maxIncomingBitrate: 96000 });
+    if (!this.live(p)) return;
+    const t = await this.router.createWebRtcTransport({
+      listenInfos: this.listenInfos,
+      enableTcp: this.listenInfos.some(info => info.protocol === 'tcp'),
+      maxIncomingBitrate: 96000,
+    });
     if (!this.live(p)) {
       t.close();
       return;
@@ -121,10 +197,10 @@ export class Forwarding {
         return producer.id;
       }
       case 'transmit':
-        if (!p.producer || typeof data !== 'boolean') break;
-        if (!data) return p.producer.pause();
-        if (!this.access.read(p.key)?.publish) break;
-        return p.producer.resume();
+        if (typeof data !== 'boolean') break;
+        if (!this.access.read(p.key)?.publish) return this.restrictPublishing(p);
+        if (!p.producer) break;
+        return data ? p.producer.resume() : p.producer.pause();
       case 'unpublish':
         this.stopPublishing(p);
         return;
@@ -159,6 +235,7 @@ export class Forwarding {
       p.edges.get(key) === edge &&
       !edge.source.closed &&
       this.peers.get(key)?.producer === edge.source &&
+      this.peers.get(key)?.room === b.room &&
       eligible(a, b, range.exit, this.policy)
     );
   }
@@ -195,6 +272,12 @@ export class Forwarding {
     }
   }
 
+  private restrictPublishing(p: Peer) {
+    if (!p.producer) return;
+    this.stopPublishing(p);
+    send(p.socket, { op: 'stop' });
+  }
+
   private stopPublishing(p: Peer) {
     p.producer?.close();
     delete p.producer;
@@ -224,10 +307,11 @@ export class Forwarding {
     const prior = new Map<string, Set<string>>();
     for (const p of this.peers.values()) {
       const m = this.access.read(p.key);
-      if (!m || m.hidden || (!m.publish && p.producer) || p.socket.readyState !== 1) {
+      if (!m || !this.live(p)) {
         this.revoke(p.key);
         continue;
       }
+      if (!m.publish) this.restrictPublishing(p);
       members.push({ ...m, listen: m.listen && !p.deaf && !!p.down, publish: m.publish && !!p.producer });
       prior.set(p.key, new Set(p.edges.keys()));
     }

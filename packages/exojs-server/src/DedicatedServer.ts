@@ -4,19 +4,22 @@ import { type Lane, type Profile, type Wire } from './Wire.ts';
 
 const validCredential = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 4096;
 interface Hosted {
+  readonly epoch: string;
   readonly name: string;
   readonly version: number;
   advance(ms: number): void;
   join(wire: Wire, subject: string, token: string): void;
   leave(wire: Wire): void;
   receive(wire: Wire, lane: Lane, frame: unknown[]): void;
-  stop(): Checkpoint;
+  stop(reason?: string): Checkpoint;
 }
 
 export interface ServerOptions {
   /** Return a stable subject after authenticating the credential, or undefined to reject. */
   authenticate(credential: string, session: string, signal: AbortSignal): string | undefined | Promise<string | undefined>;
   observe?(event: { profile: Profile; reason: string }): void;
+  /** A failed pump retires the room. Keep the error and credential-bearing checkpoint private. */
+  onSessionError?(error: unknown, checkpoint: Checkpoint): void;
   maxConnections?: number;
   maxPending?: number;
   maxSessions?: number;
@@ -192,7 +195,7 @@ export class DedicatedServer {
   }
 
   private async _hello(client: Client, wire: Wire, lane: Lane, frame: unknown[]): Promise<void> {
-    const [kind, version, name, schema, profile, credential, token] = frame;
+    const [kind, version, name, schema, profile, credential, token, epoch] = frame;
     const room = typeof name === 'string' ? this._rooms.get(name) : undefined;
 
     if (
@@ -200,20 +203,21 @@ export class DedicatedServer {
       !room ||
       lane !== 'ordered' ||
       kind !== 'join' ||
-      version !== 1 ||
-      frame.length !== 7 ||
+      version !== 2 ||
+      frame.length !== 8 ||
       room.version !== schema ||
       profile !== wire.profile ||
       !validCredential(credential) ||
       typeof token !== 'string' ||
-      token.length > 128
+      token.length > 128 ||
+      epoch !== (token.length > 0 ? room.epoch : '')
     ) {
       throw new Error('Invalid hello');
     }
 
     const subject = await this._authenticate(client, credential, room.name);
 
-    if (client.signal.signal.aborted || this._draining) {
+    if (client.signal.signal.aborted || this._draining || this._rooms.get(room.name) !== room) {
       throw new Error('Cancelled');
     }
 
@@ -252,20 +256,28 @@ export class DedicatedServer {
       }
     }
 
-    const failed: string[] = [];
+    const failed: Array<{ room: Hosted; error: unknown; checkpoint: Checkpoint }> = [];
 
     for (const room of this._rooms.values()) {
       try {
         room.advance(ms);
-      } catch {
+      } catch (error) {
         this.stats.errors++;
-        room.stop();
-        failed.push(room.name);
+        failed.push({ room, error, checkpoint: room.stop('session failed') });
       }
     }
 
-    for (const name of failed) {
-      this._rooms.delete(name);
+    // A replacement registered by the handler starts on the next pump.
+    for (const { room, error, checkpoint } of failed) {
+      if (this._rooms.get(room.name) === room) {
+        this._rooms.delete(room.name);
+      }
+
+      try {
+        this._options.onSessionError?.(error, checkpoint);
+      } catch {
+        this.stats.errors++;
+      }
     }
   }
 

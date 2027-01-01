@@ -6,7 +6,8 @@
     "worker": "cd node_modules/mediasoup && node npm-scripts.mjs postinstall",
     "start": "node --import tsx --conditions=@codexo/exojs-source server.ts",
     "play": "node --import tsx --conditions=@codexo/exojs-source launch.ts",
-    "check": "tsc --noEmit",
+    "coop": "node --import tsx --conditions=@codexo/exojs-source coop.ts",
+    "check": "exo-tsc --noEmit",
     "test": "node --import tsx --conditions=@codexo/exojs-source --test *.test.ts",
     "bench": "node --import tsx benchmark.ts",
     "media": "node --import tsx --conditions=@codexo/exojs-source qualify.ts"

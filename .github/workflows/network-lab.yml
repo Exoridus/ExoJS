@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/network-lab.yml'
       - 'scripts/network-lab/**'
+      - 'packages/exojs-server/**'
+      - 'tools/voice-lab/**'
       - 'src/network/**'
       - 'test/network/**'
       - 'src/core/FixedTimestep.ts'
@@ -40,3 +42,51 @@ jobs:
           retention-days: 14
           include-hidden-files: true
           if-no-files-found: error
+
+  icebound:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          browser: chromium
+      - name: Install WebSocket clients
+        env:
+          EXOJS_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          bash scripts/ci/install-ubuntu-deps.sh '' firefox
+          bash scripts/ci/install-ubuntu-deps.sh '' webkit
+          bash scripts/ci/retry-setup.sh pnpm exec playwright install firefox webkit
+      - name: Chromium over WebTransport with Firefox over WebSocket
+        run: ENGINE=firefox pnpm --filter exojs-voice-lab coop
+      - name: Chromium over WebTransport with WebKit over WebSocket
+        if: ${{ !cancelled() }}
+        run: ENGINE=webkit pnpm --filter exojs-voice-lab coop
+
+  voice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          browser: chromium
+      - name: Verify the Linux x64 mediasoup worker
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --retry 3 --proto '=https' --output worker.tgz \
+            https://github.com/versatica/mediasoup/releases/download/3.40.0/mediasoup-worker-3.40.0-linux-x64-kernel6.tgz
+          echo '1f172ba7777fb1ddd9664e627362a2f0761c09bb2892b2394d62189455892469  worker.tgz' | sha256sum --check
+          tar -xzf worker.tgz mediasoup-worker
+          echo "MEDIASOUP_WORKER_BIN=$RUNNER_TEMP/mediasoup-worker" >> "$GITHUB_ENV"
+      - name: Recover listeners after losing the media worker
+        run: pnpm --filter exojs-voice-lab coop --voice
+      - name: Check Opus forwarding, capture permissions and cleanup
+        run: pnpm --filter exojs-voice-lab media

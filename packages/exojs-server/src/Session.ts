@@ -1,7 +1,8 @@
+import { Buffer } from 'node:buffer';
 import { randomUUID } from 'node:crypto';
 
 import type { Member, Outcome, SessionOptions } from './types.ts';
-import { counter, type Lane, SessionConnection, type Wire } from './Wire.ts';
+import { counter, datagramBytes, frameBytes, type Lane, SessionConnection, type Wire } from './Wire.ts';
 
 interface Receipt {
   sequence: number;
@@ -23,10 +24,12 @@ interface Peer {
   network: SessionConnection;
   sample: number;
   confirmMs: number;
+  served: Map<string, number>;
 }
 
 export interface Checkpoint {
   format: number;
+  epoch: string;
   name: string;
   schema: number;
   tickRate: number;
@@ -48,6 +51,8 @@ const identity = ({ id, subject }: Member): Member => ({ id, subject });
 
 /** A single writer. Export checkpoints only over a trusted, access-controlled channel. */
 export class Session<State, Intent, Sample, View> {
+  /** Stable across a fenced handover, unique for each fresh session. */
+  public readonly epoch: string;
   public readonly tickRate: number;
   public readonly stats = { accepted: 0, denied: 0, retries: 0, skipped: 0, samples: 0, filtered: 0, forwarded: 0, errors: 0 };
   private readonly _capacity: number;
@@ -57,7 +62,7 @@ export class Session<State, Intent, Sample, View> {
   private readonly _resume: number;
   private readonly _seats = new Map<string, Seat>();
   private readonly _peers = new Map<Wire, Peer>();
-  private readonly _samples = new Map<Peer, Sample>();
+  private readonly _samples = new Map<Peer, { sample: Sample; encoded: unknown }>();
   private _state: string;
   private _revision = 0;
   private _tick = 0;
@@ -74,6 +79,7 @@ export class Session<State, Intent, Sample, View> {
       throw new Error('Invalid session name');
     }
 
+    this.epoch = saved?.epoch ?? randomUUID();
     limit(this.version);
     this.tickRate = limit(_options.tickRate ?? 30, 240);
     this._past = limit(_options.pastTicks ?? 6, this.tickRate * 10, 0);
@@ -122,7 +128,10 @@ export class Session<State, Intent, Sample, View> {
 
   private _restore(saved: Checkpoint): void {
     if (
-      saved.format !== 1 ||
+      saved.format !== 2 ||
+      typeof saved.epoch !== 'string' ||
+      saved.epoch.length !== 36 ||
+      saved.state.length > 1048576 ||
       saved.schema !== this.version ||
       saved.name !== this.name ||
       saved.tickRate !== this.tickRate ||
@@ -137,10 +146,43 @@ export class Session<State, Intent, Sample, View> {
     this._tick = saved.tick;
     this._revision = saved.revision;
 
+    const ids = new Set<string>();
+
     for (const seat of saved.seats) {
+      this._checkSeat(seat, ids);
+      ids.add(seat.id);
+
       if (seat.expires > Date.now()) {
         this._seats.set(seat.subject, structuredClone(seat));
       }
+    }
+  }
+
+  private _checkSeat(seat: Seat, ids: ReadonlySet<string>): void {
+    if (
+      !counter(seat.expires) ||
+      !counter(seat.last) ||
+      typeof seat.subject !== 'string' ||
+      !seat.subject ||
+      seat.subject.length > 256 ||
+      typeof seat.id !== 'string' ||
+      seat.id.length !== 36 ||
+      ids.has(seat.id) ||
+      typeof seat.token !== 'string' ||
+      seat.token.length !== 36 ||
+      this._seats.has(seat.subject) ||
+      seat.receipts.length !== Math.min(seat.last, 32) ||
+      seat.receipts.some(
+        (r, i) =>
+          r.sequence !== seat.last - seat.receipts.length + i + 1 ||
+          typeof r.request !== 'string' ||
+          Buffer.byteLength(r.request) >= frameBytes ||
+          !counter(r.revision) ||
+          r.revision > this._revision ||
+          !['accepted', 'denied', 'late', 'conflict'].includes(r.result),
+      )
+    ) {
+      throw new Error('Invalid reservation');
     }
   }
 
@@ -169,7 +211,14 @@ export class Session<State, Intent, Sample, View> {
     }
 
     const seat: Seat = previous ?? { subject, id: randomUUID(), last: 0, receipts: [], expires: 0, token: randomUUID() };
-    const peer = { wire, seat, network: new SessionConnection(wire, false), sample: 0, confirmMs: previous ? 0 : 5000 };
+    const peer = {
+      wire,
+      seat,
+      network: new SessionConnection(wire, false),
+      sample: 0,
+      served: new Map<string, number>(),
+      confirmMs: previous ? 0 : 5000,
+    };
     this._peers.set(wire, peer);
 
     if (this._options.connected?.(identity(seat), peer.network, !!previous) === false) {
@@ -187,7 +236,7 @@ export class Session<State, Intent, Sample, View> {
     if (
       wire.send('ordered', [
         'welcome',
-        1,
+        2,
         this.version,
         wire.profile,
         seat.id,
@@ -198,6 +247,7 @@ export class Session<State, Intent, Sample, View> {
         this._tick,
         this._revision,
         view,
+        this.epoch,
       ]) &&
       this._peers.has(wire)
     ) {
@@ -216,6 +266,10 @@ export class Session<State, Intent, Sample, View> {
 
     this._peers.delete(wire);
     this._samples.delete(peer);
+
+    for (const recipient of this._peers.values()) {
+      recipient.served.delete(peer.seat.id);
+    }
 
     if (peer.confirmMs !== 0) {
       this._seats.delete(peer.seat.subject);
@@ -237,7 +291,12 @@ export class Session<State, Intent, Sample, View> {
       throw new Error('Unknown member');
     }
 
-    if (peer.confirmMs !== 0 && lane === 'ordered') {
+    if (peer.confirmMs !== 0) {
+      // QUIC can deliver a datagram or independent read before confirmation.
+      if (lane !== 'ordered') {
+        return;
+      }
+
       if (frame.length !== 2 || frame[0] !== 'confirm' || frame[1] !== peer.seat.token) {
         throw new Error('Unconfirmed session');
       }
@@ -291,13 +350,23 @@ export class Session<State, Intent, Sample, View> {
       return;
     }
 
+    // The sender ID can make an otherwise legal datagram too large to forward.
+    // Budget the largest tick in the next pump before a source can claim a slot.
+    const encoded = this._options.schema.sample.encode(sample);
+
+    if (Buffer.byteLength(JSON.stringify(['sample', peer.seat.id, this._tick + 5, encoded])) >= datagramBytes) {
+      this.stats.skipped++;
+
+      return;
+    }
+
     this.stats.samples++;
 
     if (this._samples.has(peer)) {
       this.stats.skipped++;
     }
 
-    this._samples.set(peer, sample);
+    this._samples.set(peer, { sample, encoded });
   }
 
   private _action({ seat, wire }: Peer, frame: unknown[]): void {
@@ -308,6 +377,11 @@ export class Session<State, Intent, Sample, View> {
     }
 
     const request = JSON.stringify(frame);
+
+    // Normalizing a compact number can expand it. Only commit restorable receipts.
+    if (Buffer.byteLength(request) >= frameBytes) {
+      throw new Error('Receipt capacity');
+    }
 
     if (sequence <= seat.last) {
       const prior = seat.receipts.find(entry => entry.sequence === sequence);
@@ -371,25 +445,56 @@ export class Session<State, Intent, Sample, View> {
   }
 
   private _forward(peer: Peer): void {
-    const chosen: Array<{ source: Peer; sample: Sample; score: number }> = [];
+    const chosen: Array<{ source: Peer; encoded: unknown; score: number }> = [];
     const recipient = identity(peer.seat);
 
-    for (const [source, sample] of this._samples) {
+    for (const [source, { sample, encoded }] of this._samples) {
       const score = this._options.priority(recipient, identity(source.seat), sample);
 
       if (score !== undefined && Number.isFinite(score)) {
-        chosen.push({ source, sample, score });
+        chosen.push({ source, encoded, score });
       }
     }
 
-    chosen.sort((a, b) => b.score - a.score);
+    chosen.sort((a, b) => b.score - a.score || (peer.served.get(a.source.seat.id) ?? -1) - (peer.served.get(b.source.seat.id) ?? -1));
     this.stats.filtered += this._samples.size - Math.min(chosen.length, this._fanout);
 
-    for (const { source, sample } of chosen.slice(0, this._fanout)) {
+    for (const { source, encoded } of chosen.slice(0, this._fanout)) {
       const id = source.seat.id;
 
-      if (peer.wire.send('latest', ['sample', id, this._tick, this._options.schema.sample.encode(sample)], id)) {
+      if (peer.wire.send('latest', ['sample', id, this._tick, encoded], id)) {
+        peer.served.set(id, this._tick);
         this.stats.forwarded++;
+      }
+    }
+  }
+
+  /** Send a disposable, recipient-specific simulation snapshot. At most one per tick is displayed. */
+  public snapshot(project: (recipient: Member) => Sample | undefined): void {
+    if (this._closed) {
+      return;
+    }
+
+    for (const peer of this._peers.values()) {
+      if (peer.confirmMs !== 0) {
+        continue;
+      }
+
+      const value = project(identity(peer.seat));
+
+      if (value !== undefined) {
+        peer.wire.send('latest', ['snapshot', this._tick, this._options.schema.sample.encode(value)], 'snapshot');
+      }
+    }
+  }
+
+  /** Invalidate an active seat or an offline reservation. Enforce continuing bans in admit. */
+  public revoke(subject: string): void {
+    this._seats.delete(subject);
+
+    for (const peer of this._peers.values()) {
+      if (peer.seat.subject === subject) {
+        peer.wire.close('revoked');
       }
     }
   }
@@ -443,17 +548,18 @@ export class Session<State, Intent, Sample, View> {
   }
 
   /** Fence the old owner before serializing. No live transports or external simulation state are transferred. */
-  public stop(): Checkpoint {
+  public stop(reason = 'shutdown'): Checkpoint {
     this._closed = true;
 
     for (const { wire } of this._peers.values()) {
-      wire.close('shutdown');
+      wire.close(reason);
     }
 
     this._expire();
 
     return {
-      format: 1,
+      format: 2,
+      epoch: this.epoch,
       name: this.name,
       schema: this.version,
       tickRate: this.tickRate,
