@@ -32,6 +32,7 @@ import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
 import { isDeviceLoss, readWebGpuPixels } from './_backendSetup';
 import { wireCoreRenderers } from './_coreRenderers';
+import { checkOrderReselection } from './_persistentOrder';
 import { expectPixelNear } from './_pixels';
 import { getBackendDevice } from './webgpu-test-helpers';
 
@@ -164,6 +165,51 @@ const validatedFrame = async (ctx: { skip: (reason: string) => void }, backend: 
 };
 
 describe('WebGPU persistent-indexed selection', () => {
+  test('refreshes an equal-length order rewritten in place after a pan', async () => {
+    const backend = await createBackend();
+    checkOrderReselection(backend, solidTexture('#ffffff'), () => readWebGpuPixels(backend, canvasSize)(8, 8));
+  });
+
+  test('removing a sprite before a second draw preserves its pixels from the open pass', async () => {
+    const backend = await createBackend();
+    const root = new Container();
+    const texture = solidTexture('#ffffff');
+    const removed = new Sprite(texture);
+    removed.tint = Color.red;
+    root.addChild(removed);
+    const draw = vi.spyOn(backend, '_drawPersistentOrder');
+
+    try {
+      // Structural churn lets the root keep its store across the removal.
+      for (let frame = 0; frame < 6; frame++) {
+        root.addChild(new Sprite(texture).setPosition(32, 0));
+        render(backend, root);
+      }
+
+      draw.mockClear();
+      backend.clear(Color.black);
+      root.render(backend);
+      root.removeChild(removed);
+      root.render(backend);
+      backend.flush();
+
+      expect(draw).toHaveBeenCalledTimes(2);
+      expect(draw.mock.calls[1]![0]).toBe(draw.mock.calls[0]![0]);
+      const read = readWebGpuPixels(backend, canvasSize);
+      expectPixelNear(read(8, 8), red);
+      expectPixelNear(read(40, 8), [255, 255, 255, 255]);
+
+      render(backend, root);
+      expectPixelNear(readWebGpuPixels(backend, canvasSize)(8, 8), black);
+    } finally {
+      draw.mockRestore();
+      removed.destroy();
+      root.destroy();
+      texture.destroy();
+      backend.destroy();
+    }
+  });
+
   test.for([undefined, true, false])('RenderTexture orientation survives persistent promotion (flipY=%s)', async (flipY, ctx) => {
     const backend = await createBackend();
     const texture = new RenderTexture(tile, tile * 2, flipY === undefined ? undefined : { flipY });
