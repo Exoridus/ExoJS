@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import { Glyph } from '../components/Glyph';
 import { css } from '../components/react-utils';
+import { appInfo } from '../lib/app-info';
+import { siteBuild } from '../lib/site-build-info';
 import type { Example } from '../lib/types';
 import { configureUrlsFromLocation } from '../lib/url-builder';
 import styles from './HomeUses.module.scss';
@@ -24,25 +26,38 @@ const withoutExtension = (path: string): string => path.replace(/\.js$/, '');
 /** The kinds of work the engine is made for, each shown by examples that run right here. */
 export const HomeUses = ({ baseUrl, uses }: HomeUsesProps): JSX.Element => {
   const [use, setUse] = useState(0);
-  const [picked, setPicked] = useState(0);
+  const launchRef = useRef<HTMLButtonElement>(null);
   const [source, setSource] = useState<string | null>(null);
   const [state, setState] = useState<'still' | 'loading' | 'running' | 'failed'>('still');
   /** The example that was asked to run last. An answer for any other one comes too late. */
   const wantedRef = useRef('');
-  const examples = uses[use]?.examples ?? [];
-  const example = examples[picked];
+  const example = uses[use]?.examples[0];
 
   useEffect(() => {
     configureUrlsFromLocation(baseUrl);
   }, [baseUrl]);
 
-  const show = (nextUse: number, nextPicked: number): void => {
+  const show = (nextUse: number): void => {
     setUse(nextUse);
-    setPicked(nextPicked);
+
     setSource(null);
     setState('still');
     wantedRef.current = '';
   };
+
+  useEffect(() => {
+    const hide = () => {
+      if (document.hidden) {
+        wantedRef.current = '';
+        setSource(null);
+        setState('still');
+      }
+    };
+
+    document.addEventListener('visibilitychange', hide);
+
+    return () => document.removeEventListener('visibilitychange', hide);
+  }, []);
 
   const run = async (path: string): Promise<void> => {
     setState('loading');
@@ -73,12 +88,12 @@ export const HomeUses = ({ baseUrl, uses }: HomeUsesProps): JSX.Element => {
   const image = (path: string): string => `${baseUrl}home/examples/${withoutExtension(path).split('/').at(-1) ?? ''}.webp`;
 
   return (
-    <section className={css(styles, 'uses')}>
+    <section id="capabilities" className={css(styles, 'uses')}>
       <div className={css(styles, 'text')}>
-        <h2>One runtime, three kinds of work</h2>
-        <div role="group" aria-label="Kind of project">
+        <h2>What you can build</h2>
+        <div role="group" aria-label="Playable examples">
           {uses.map((item, i) => (
-            <button key={item.name} type="button" aria-pressed={i === use} onClick={() => show(i, 0)}>
+            <button key={item.name} type="button" aria-pressed={i === use} onClick={() => show(i)}>
               <strong>{item.name}</strong>
               <span>{item.text}</span>
             </button>
@@ -95,9 +110,15 @@ export const HomeUses = ({ baseUrl, uses }: HomeUsesProps): JSX.Element => {
             ) : (
               <>
                 <img src={image(example.path)} alt="" width="960" height="540" loading="lazy" />
-                <button type="button" onClick={() => void run(example.path)} aria-busy={state === 'loading' || undefined}>
+                <button
+                  ref={launchRef}
+                  type="button"
+                  disabled={state === 'loading'}
+                  onClick={() => void run(example.path)}
+                  aria-busy={state === 'loading' || undefined}
+                >
                   <Glyph name="play" size={16} />
-                  {state === 'failed' ? 'Try again' : 'Run it here'}
+                  {{ failed: 'Try again', loading: 'Starting...', still: 'Run example', running: 'Run example' }[state]}
                 </button>
               </>
             )}
@@ -106,17 +127,20 @@ export const HomeUses = ({ baseUrl, uses }: HomeUsesProps): JSX.Element => {
             <div>
               <strong>{example.title}</strong>
               <p>{state === 'failed' ? 'The example could not be loaded.' : example.description}</p>
-              <a href={`${baseUrl}playground/?example=${withoutExtension(example.path)}`}>Open with source</a>
+              <a href={`${baseUrl}playground/?version=current&example=${withoutExtension(example.path)}`}>Open in Playground</a>{' '}
+              <a href={`${appInfo.repositoryUrl}/blob/${siteBuild.sourceSha}/examples/${withoutExtension(example.path)}.ts`}>Source</a>
             </div>
-            <ul aria-label={`${uses[use]?.name ?? ''}: examples`}>
-              {examples.map((item, i) => (
-                <li key={item.path}>
-                  <button type="button" aria-pressed={i === picked} aria-label={item.title} title={item.title} onClick={() => show(use, i)}>
-                    <img src={image(item.path)} alt="" width="960" height="540" loading="lazy" />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {state === 'running' && (
+              <button
+                type="button"
+                onClick={() => {
+                  show(use);
+                  requestAnimationFrame(() => launchRef.current?.focus({ preventScroll: true }));
+                }}
+              >
+                Stop
+              </button>
+            )}
           </div>
         </div>
       )}

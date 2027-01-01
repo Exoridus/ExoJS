@@ -9,6 +9,7 @@ import { appInfo } from '../../lib/app-info';
 import { getAllExamples } from '../../lib/examples-catalog';
 import { GUIDE_PARTS } from '../../lib/guide-structure';
 import { SHIKI_THEMES } from '../../lib/shiki-theme';
+import { siteBuild } from '../../lib/site-build-info';
 import { siteTools } from '../../lib/site-tools';
 import { extractSnippetRegion } from '../../lib/source-snippets';
 import type { Example } from '../../lib/types';
@@ -22,21 +23,41 @@ const chapterCount = GUIDE_PARTS.reduce((sum, part) => sum + part.chapters.lengt
 
 const USES = [
   {
-    name: 'Games',
-    text: 'Input from keyboard to gamepad, tilemaps, characters, physics and sound.',
-    paths: ['spatial/tide-runner.js', 'spatial/hd2d-adventure.js', 'spatial/ragdoll-lab.js'],
+    name: '2D effects',
+    text: 'Cast a spell with a tap or Space. Watch the spell bend the image around the portal.',
+    paths: ['vfx/arcane-portal.js'],
   },
   {
-    name: 'Applications',
-    text: 'Widgets with focus, themes and text entry, beside anything you can draw.',
-    paths: ['geometry-graphics/graphics-quality-lab.js', 'ui/settings-menu.js', 'ui/text-entry-and-scrolling.js'],
+    name: '2.5D worlds',
+    text: 'Walk a flat character behind the buildings in Lantern Vale. The depth buffer decides what stays visible.',
+    paths: ['spatial/hd2d-adventure.js'],
   },
   {
-    name: 'Creative tools',
-    text: 'A sample-exact clock, instruments, vector drawing and paintable maps.',
-    paths: ['audio-fx/sample-instruments.js', 'audio-fx/musical-timeline-studio.js', 'tilemap/paint-autotiled-room.js'],
+    name: '3D characters',
+    text: 'Move through the courtyard in Meridian. Change equipment and watch the character switch animation clips.',
+    paths: ['spatial/meridian.js'],
   },
 ];
+
+const tasks = [
+  ['Paint a tile and update its neighbors', 'tilemap/paint-autotiled-room'],
+  ['Drag a joint to move its shadow', 'physics/joint-driven-shadows'],
+  ['Jump between moving platforms', 'spatial/tide-runner'],
+  ['Throw a ragdoll', 'spatial/ragdoll-lab'],
+  ['Compare curves at different scales', 'geometry-graphics/graphics-quality-lab'],
+  ['Type and scroll inside a canvas', 'ui/text-entry-and-scrolling'],
+  ['Sequence an instrument', 'audio-fx/musical-timeline-studio'],
+].map(([label, path]) => {
+  if (!catalog.some(item => item.path === `${path}.js`)) {
+    throw new Error(`Missing Home example: ${path}`);
+  }
+
+  return {
+    label,
+    source: `${repository}/blob/${siteBuild.sourceSha}/examples/${path}.ts`,
+    href: `${base}playground/?version=current&example=${path}`,
+  };
+});
 
 const uses: HomeUse[] = USES.map(({ name, text, paths }) => ({
   name,
@@ -63,6 +84,35 @@ const firstScene = extractSnippetRegion('examples/guide-fixtures/first-scene.ts'
     <div class="after" data-home-after>
       <VersionStatus />
       <HomeUses client:visible baseUrl={base} uses={uses} />
+      <nav class="tasks" aria-label="More tasks in the Playground">
+        <div>
+          <h3>Try it in TypeScript</h3>
+          <p>These examples use built-in rendering, physics and input. Open one to change the code, or read the original TypeScript.</p>
+          <details>
+            <summary>What the engine provides</summary>
+            <dl>
+              <dt>Native</dt>
+              <dd>2D sprites and joints, depth-tested sprites in a 3D world, animated glTF models.</dd>
+              <dt>External</dt>
+              <dd>Author maps in Tiled or LDtk and import them at runtime.</dd>
+              <dt>Experimental</dt>
+              <dd>The desktop host on Next is outside the published browser release.</dd>
+              <dt>Unsupported</dt>
+              <dd>The Aseprite importer does not turn layer groups into animation clips. Use frame tags.</dd>
+            </dl>
+          </details>
+        </div>
+        <ul>
+          {tasks.map(task => (
+            <li>
+              <a href={task.href}>{task.label}</a>
+              <a class="source" href={task.source} aria-label={`Source for ${task.label}`}>
+                Source
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       <section class="numbers">
         <a href={`${base}playground/`}>
@@ -74,8 +124,8 @@ const firstScene = extractSnippetRegion('examples/guide-fixtures/first-scene.ts'
           <span>The Guide goes from the first scene to rendering, physics, sound and tools.</span>
         </a>
         <a href={`${base}benchmarks/`}>
-          <strong>Measured in public</strong>
-          <span>Rendering and physics workloads with the machine, the browser and the limits of each result.</span>
+          <strong>Benchmarks</strong>
+          <span>Compare CPU time for 2D rendering and physics in ExoJS 0.23.1.</span>
         </a>
       </section>
 
@@ -120,6 +170,7 @@ const firstScene = extractSnippetRegion('examples/guide-fixtures/first-scene.ts'
           <p>Open source under the MIT license.</p>
         </div>
         <nav aria-label="Footer">
+          <a href="#capabilities">What you can build</a>
           <a href={`${base}guide/getting-started/setup/`}>Set up a project</a>
           <a href={`${base}playground/`}>Examples</a>
           <a href={`${base}api/`}>API</a>
@@ -136,8 +187,83 @@ const firstScene = extractSnippetRegion('examples/guide-fixtures/first-scene.ts'
 </AppShell>
 
 <style>
+  .tasks {
+    display: grid;
+    grid-template-columns: minmax(0, 34%) 1fr;
+    gap: clamp(32px, 6vw, 100px);
+    padding: var(--s-7) var(--gutter) 0;
+  }
+
+  .tasks li {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    justify-content: space-between;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .tasks p,
+  .tasks dd {
+    color: var(--fg-muted);
+    line-height: 1.55;
+    font-size: 15px;
+  }
+
+  .tasks dd {
+    margin: 4px 0 12px;
+  }
+
+  .tasks dt {
+    font-weight: 600;
+  }
+
+  .tasks summary {
+    cursor: pointer;
+    padding: 10px 0;
+  }
+
+  .tasks .source {
+    font-size: 13px;
+  }
+
+  .tasks h3 {
+    margin: 0;
+    font-size: clamp(20px, 2vw, 28px);
+  }
+
+  .tasks ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 20px;
+    margin: 0;
+    list-style: none;
+    padding: 0;
+  }
+
+  .tasks a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  @media (width <= 1100px) {
+    .tasks {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+  }
+
+  @media (width <= 650px) {
+    .tasks ul {
+      grid-template-columns: 1fr;
+    }
+  }
+
   .home {
-    --gutter: clamp(20px, 4vw, 64px);
+    --gutter: var(--page-gutter);
   }
 
   .after {
