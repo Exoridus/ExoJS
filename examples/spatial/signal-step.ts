@@ -52,6 +52,7 @@ class SignalStep extends SpatialShowcaseScene {
   private influence = 1;
   private readonly sample = (): void => {
     this.actor.animator!.seek(this.elapsed).evaluate();
+
     // Exclude the Idle chest squash and round Blender's unit scales on this instance.
     for (const node of this.actor.nodes) {
       const { x, y, z } = node.scale;

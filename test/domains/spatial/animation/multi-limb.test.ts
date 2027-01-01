@@ -137,6 +137,7 @@ describe('shared pelvis IK', () => {
     right.weight = 0;
     evaluate();
     expect(pelvis.position.x).toBeCloseTo(-0.4);
+
     for (let i = 0; i < 10; i++) {
       stack.transition(0.3);
       stack.evaluate(0, 0, idle);
