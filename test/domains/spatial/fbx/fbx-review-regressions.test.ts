@@ -1414,11 +1414,12 @@ Objects:  {
       [0, 0, 0, 0],
     );
     const nextBytes = scene([object('Model', 10, 'M', 'Null'), ...takeNext.objects], [connOO(10n, 0n), ...takeNext.connections]);
-    const nearJump = await worldXAt(nextBytes, 'M', [0.5, 0.99, 1, 1.99]);
+    const nearJump = await worldXAt(nextBytes, 'M', [0.01, 0.5, 0.99, 1, 1.99]);
     expect(nearJump[0]).toBeCloseTo(2, 4);
     expect(nearJump[1]).toBeCloseTo(2, 4);
-    expect(nearJump[2]).toBeCloseTo(3, 4);
+    expect(nearJump[2]).toBeCloseTo(2, 4);
     expect(nearJump[3]).toBeCloseTo(3, 4);
+    expect(nearJump[4]).toBeCloseTo(3, 4);
 
     // M2: STEP clip ending at exact 24fps frame 4 + k retains final key value (no ULP drop)
     const endKeys = Array.from({ length: 12 }, (_, k) => [(4 + k) / 24, k] as const);
@@ -1487,6 +1488,42 @@ Objects:  {
         }),
       ),
     ).toThrow(FbxError);
+    expect(() =>
+      decodeCookedSpatialModel(
+        patchCooked(h => {
+          (h['materials'] as Array<Record<string, unknown>>)[0]!['baseColorFactor'] = [2, 0, 0, 1];
+        }),
+      ),
+    ).toThrow(FbxError);
+    expect(() =>
+      decodeCookedSpatialModel(
+        patchCooked(h => {
+          (h['materials'] as Array<Record<string, unknown>>)[0]!['emissiveFactor'] = [-1, 0, 0];
+        }),
+      ),
+    ).toThrow(FbxError);
+    expect(() =>
+      decodeCookedSpatialModel(
+        patchCooked(h => {
+          (h['materials'] as Array<Record<string, unknown>>)[0]!['normalScale'] = 1e300;
+        }),
+      ),
+    ).toThrow(FbxError);
+
+    // Negative BumpFactor preserves raw/cooked parity cleanly
+    const negBumpRaw = scene(
+      [
+        object('Model', 10, 'Card', 'Mesh'),
+        geometry(20, [0, 0, 0, 1, 0, 0, 1, 1, 0], [0, 1, -3]),
+        object('Material', 30, 'NegBump', '', [p70('BumpFactor', 'double', -0.3)]),
+      ],
+      [connOO(10n, 0n), connOO(20n, 10n), connOO(30n, 10n)],
+    );
+    const negBumpCooked = (await cookSpatialFbx(negBumpRaw)).bytes;
+    const negBumpRawScale = await withModel(negBumpRaw, m => m.materials[0]!.normalScale);
+    const negBumpCookedScale = await withModel(negBumpCooked, m => m.materials[0]!.normalScale);
+    expect(negBumpRawScale).toBeCloseTo(-0.3, 6);
+    expect(negBumpCookedScale).toBeCloseTo(-0.3, 6);
 
     // L3: sheared InheritType=2 channel keeps consistent uncompensated scale without mid-clip snap
     const shearTake = animation(

@@ -572,8 +572,8 @@ const decodeCookedPrimitive = (
 
     const jointCount = requireNonNegInt(sw.jointCount, `${path}.skinWeights.jointCount`);
 
-    if (jointCount < 1) {
-      return failFbx(`${path}.skinWeights.jointCount`, 'cooked skinWeights jointCount must be >= 1.');
+    if (jointCount < 1 || jointCount > FBX_LIMITS.maxSkinJoints) {
+      return failFbx(`${path}.skinWeights.jointCount`, `cooked skinWeights jointCount must be in [1, ${FBX_LIMITS.maxSkinJoints}].`);
     }
 
     const jBytes = readSpan(payload, sw.joints, vertexCount * influences * 2, budget, `${path}.skin.joints`);
@@ -636,17 +636,32 @@ const validateCookedTextureBinding = (rawBinding: unknown, path: string, texture
   requireFiniteVec(bRec.scale, 2, `${path}.scale`);
 };
 
+const isFloat32Finite = (v: number): boolean => Number.isFinite(v) && Number.isFinite(Math.fround(v));
+
 const validateCookedMaterial = (rawMat: unknown, matIdx: number, textureCount: number): FbxNormalizedMaterial => {
   const path = `$cooked.materials[${matIdx}]`;
   const rec = requireRecord(rawMat, path);
-  requireFiniteVec(rec.baseColorFactor, 4, `${path}.baseColorFactor`);
-  requireFiniteVec(rec.emissiveFactor, 3, `${path}.emissiveFactor`);
+  const baseColor = requireFiniteVec(rec.baseColorFactor, 4, `${path}.baseColorFactor`);
+  const emissive = requireFiniteVec(rec.emissiveFactor, 3, `${path}.emissiveFactor`);
+
+  if (baseColor.some(c => c < 0 || c > 1) || emissive.some(c => c < 0 || !isFloat32Finite(c))) {
+    failFbx(path, 'cooked material color factor is out of range.');
+  }
+
   const metallic = requireFiniteNumber(rec.metallicFactor, `${path}.metallicFactor`);
   const roughness = requireFiniteNumber(rec.roughnessFactor, `${path}.roughnessFactor`);
   const normalScale = requireFiniteNumber(rec.normalScale, `${path}.normalScale`);
   const alphaCutoff = requireFiniteNumber(rec.alphaCutoff, `${path}.alphaCutoff`);
 
-  if (metallic < 0 || metallic > 1 || roughness < 0 || roughness > 1 || alphaCutoff < 0 || alphaCutoff > 1 || normalScale < 0) {
+  if (
+    metallic < 0 ||
+    metallic > 1 ||
+    roughness < 0 ||
+    roughness > 1 ||
+    alphaCutoff < 0 ||
+    alphaCutoff > 1 ||
+    !isFloat32Finite(normalScale)
+  ) {
     failFbx(path, 'cooked material scalar factor is out of range.');
   }
 
@@ -865,15 +880,25 @@ export const decodeCookedSpatialModel = (
       return failFbx(`$cooked.animations[${animIdx}]`, 'cooked animation duration/sampleRate is out of range.');
     }
 
-    const channels = requireHeaderArray<unknown>(anim.channels, `animations[${animIdx}].channels`);
+    const rawChannels = requireHeaderArray<unknown>(anim.channels, `animations[${animIdx}].channels`);
+    const channels = rawChannels.map((ch, chIdx) =>
+      decodeCookedAnimChannel(ch, `animations[${animIdx}].channels[${chIdx}]`, nodes.length, payload, budget),
+    );
+
+    for (let chIdx = 0; chIdx < channels.length; chIdx++) {
+      const ch = channels[chIdx];
+      const lastTime = ch === undefined ? 0 : (ch.times[ch.times.length - 1] ?? 0);
+
+      if (lastTime > duration + 1e-6) {
+        return failFbx(`$cooked.animations[${animIdx}].channels[${chIdx}]`, 'cooked animation channel timestamp exceeds clip duration.');
+      }
+    }
 
     return {
       name: strOrEmpty(anim.name),
       duration,
       sampleRate,
-      channels: channels.map((ch, chIdx) =>
-        decodeCookedAnimChannel(ch, `animations[${animIdx}].channels[${chIdx}]`, nodes.length, payload, budget),
-      ),
+      channels,
     };
   });
 

@@ -393,11 +393,14 @@ const appendCurveStepBoundaries = (
       continue;
     }
 
-    // ConstantNext jumps right before times[i]; ConstantStandard jumps right before times[i + 1].
-    const jumpAbs = (flag & FBX_CURVE_CONSTANT_NEXT) !== 0 ? (curve.times[i] ?? 0) : (curve.times[i + 1] ?? 0);
+    // ConstantNext jumps right before times[i] (or right after start when i=0); ConstantStandard jumps right before times[i + 1].
+    const isNext = (flag & FBX_CURVE_CONSTANT_NEXT) !== 0;
+    const jumpAbs = isNext ? (curve.times[i] ?? 0) : (curve.times[i + 1] ?? 0);
     const jumpRel = jumpAbs - startTime;
 
-    if (jumpRel > 2e-6 && jumpRel <= duration + 1e-9) {
+    if (isNext && Math.abs(jumpRel) <= 1e-9 && duration > 2e-6) {
+      extra.push({ rel: 1e-6, abs: jumpAbs + 1e-6 });
+    } else if (jumpRel > 2e-6 && jumpRel <= duration + 1e-9) {
       const clampedRel = Math.min(duration, jumpRel);
       extra.push({ rel: clampedRel - 1e-6, abs: jumpAbs - 1e-6 }, { rel: clampedRel, abs: jumpAbs });
     }
