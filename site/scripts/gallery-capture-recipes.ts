@@ -159,6 +159,7 @@ export const GALLERY_CAPTURE_RECIPES: readonly GalleryCaptureRecipe[] = [
   { path: 'physics/materials-playground.js', settleMs: 1200, durationMs: 3000, key: 'r' },
   { path: 'spatial/adaptive-geometry.js', settleMs: 1200, durationMs: 3000 },
   { path: 'spatial/hd2d-adventure.js', settleMs: 1200, durationMs: 3000 },
+  { path: 'spatial/signal-step.js', settleMs: 1600, durationMs: 3000, posterMs: 1200 },
   { path: 'spatial/sunbreak.js', settleMs: 2500, durationMs: 3000, posterMs: 1200 },
   { path: 'spatial/tide-runner.js', settleMs: 2200, durationMs: 3000, posterMs: 2900 },
   { ...still('spatial/meridian.js', 1200), loadsInFrames: true },

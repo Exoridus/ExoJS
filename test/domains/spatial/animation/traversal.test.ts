@@ -45,6 +45,31 @@ describe('TwoBoneIk3D', () => {
       }
     }
   });
+  it('bounds roundoff across the chain relative to scale and preserves reflections', () => {
+    for (const scale of [0.01, 1, 100]) {
+      const { rig, a, ik } = limb();
+      rig.setScale(-scale, scale * 1.000014, scale);
+      const target = v(-scale, scale);
+      expect(ik.solve({ target }) / scale).toBeLessThan(0.00002);
+      expect(rig.scale.y).toBe(scale * 1.000014);
+      a.setScale(1, 1.00001, 1);
+      expect(() => ik.solve({ target })).toThrow(/scale/);
+      a.setScale(1);
+      rig.setScale(scale, scale * 0.999989, scale * 1.000011);
+      expect(() => ik.solve({ target })).toThrow(/scale/);
+    }
+  });
+
+  it('rejects singular scale and overflowing bone lengths before writing rotations', () => {
+    const { rig, a, ik } = limb();
+
+    for (const scale of [0, Number.MAX_VALUE]) {
+      rig.setScale(scale);
+      expect(() => ik.solve({ target: v(1, 1) })).toThrow(/scale|finite/);
+      expect(a.rotation.clone()).toEqual(new Quaternion());
+    }
+  });
+
   it('handles straight, antiparallel, coincident and unreachable targets with bounded flexion', () => {
     const { ik, b, c } = limb();
     expect(ik.solve({ target: v(-5), pole: v(1) })).toBeCloseTo(3);
