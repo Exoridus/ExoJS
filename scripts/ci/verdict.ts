@@ -21,6 +21,7 @@ const REQUIRED_WHEN: Record<string, string | true> = {
   'skip-budget': 'skipBudget',
   coverage: 'unitCoverage',
   build: 'build',
+  'prototype-labs': 'prototypeLabs',
   'import-map': 'build',
   verify: 'hasVerify',
   site: 'site',

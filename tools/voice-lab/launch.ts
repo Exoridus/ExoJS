@@ -25,7 +25,7 @@ export const launch = (headless: boolean, capture: 'fake' | 'permission' = 'fake
 
 if (import.meta.main) {
   const options = launchOptions(false, 'real');
-  const browser = await chromium.launch({ ...options, args: options.args?.filter(arg => arg !== '--mute-audio') });
+  const browser = await chromium.launch({ ...options, args: (options.args ?? []).filter(arg => arg !== '--mute-audio') });
   try {
     const lab = await start();
     browser.once('disconnected', lab.close);
