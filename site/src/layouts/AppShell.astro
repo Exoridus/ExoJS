@@ -17,6 +17,8 @@ interface Props {
   /** The page begins with a scene behind the header, and places the version status itself. */
   scenic?: boolean;
   editorial?: boolean;
+  /** An entry page, whose head continues the sky of the home scene. */
+  sky?: boolean;
   cover?: string;
 }
 
@@ -28,6 +30,7 @@ const {
   compact = false,
   scenic = false,
   editorial = false,
+  sky = false,
   cover,
 } = Astro.props;
 const currentPath = Astro.url.pathname;
@@ -113,7 +116,7 @@ const currentPath = Astro.url.pathname;
     <a class="skip-link" href="#main-content">
       Skip to main content
     </a>
-    <div class:list={['app-shell', { 'app-shell--viewport': fillViewport }]}>
+    <div class:list={['app-shell', { 'app-shell--viewport': fillViewport, 'app-shell--sky': sky }]}>
       {!compact && (
         <ExoHeader
           client:load

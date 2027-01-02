@@ -7,6 +7,7 @@ import { GUIDE_PROJECTS, projectPath } from '../../lib/guide-projects';
 import { GUIDE_KIND_LABEL, GUIDE_LEARNING_PATHS, GUIDE_PARTS, GUIDE_TOPICS } from '../../lib/guide-structure';
 import GuideSidebar from '../GuideSidebar.astro';
 import OrbitLesson from '../OrbitLesson.astro';
+import StartScene from '../StartScene.astro';
 
 const base = import.meta.env.BASE_URL;
 const guideHref = (path: string): string => `${base}guide/${path}/`;
@@ -24,7 +25,7 @@ const chapterCount = GUIDE_PARTS.reduce((sum, part) => sum + part.chapters.lengt
 const topics = GUIDE_TOPICS;
 ---
 
-<DocsLayout title="ExoJS Guide" description="Learn ExoJS from your first project to a complete, deployable game." variant="guide">
+<DocsLayout title="ExoJS Guide" description="Learn ExoJS from your first project to a complete, deployable game." variant="guide" sky>
   <GuideSidebar slot="sidebar" titleOf={titleOf} />
   <aside slot="rail" class="toc" aria-label="Guide index shortcuts">
     <h2>On this page</h2>
@@ -66,8 +67,8 @@ const topics = GUIDE_TOPICS;
       <nav class="jump" aria-label="Guide starting points">
         {GUIDE_PROJECTS.map((project, index) => (
           <a href={guideHref(projectPath(project))}>
-            <small>{index === 0 ? 'Basic TypeScript' : 'After Foundations'}</small>
-            <strong>{project.title} →</strong>
+            <StartScene project={project.id} />
+            <strong>{project.title}</strong>
             <span>
               {
                 ['Run a scene and change its motion.', 'Catch moving orbs and survive a round.', 'Carry a parcel across a moving ferry.'][
@@ -75,6 +76,9 @@ const topics = GUIDE_TOPICS;
                 ]
               }
             </span>
+            <small>
+              {index === 0 ? 'Basic TypeScript' : 'After Foundations'}, {project.tasks.length} tasks
+            </small>
           </a>
         ))}
       </nav>
@@ -219,10 +223,10 @@ const topics = GUIDE_TOPICS;
   .jump a {
     display: grid;
     align-content: start;
-    gap: var(--s-2);
-    background: var(--color-surface);
+    gap: 4px;
+    background: var(--color-bg);
     border: 1px solid var(--color-border-soft);
-    padding: var(--s-4);
+    padding: 0 var(--s-4) var(--s-4);
     text-decoration: none;
     color: var(--color-text-muted);
     font-size: 15px;
@@ -239,9 +243,23 @@ const topics = GUIDE_TOPICS;
     font-size: 19px;
   }
 
+  .jump :global(.start-scene) {
+    width: auto;
+    margin: 0 calc(-1 * var(--s-4)) var(--s-3);
+  }
+
+  .jump small {
+    margin-top: var(--s-1);
+  }
+
   .jump a:hover {
-    border-color: var(--accent);
-    background: var(--color-surface-2);
+    border-color: var(--color-control);
+    box-shadow: var(--shadow-selected);
+  }
+
+  .jump a:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
   }
 
   .part-block {
@@ -281,8 +299,31 @@ const topics = GUIDE_TOPICS;
     }
 
     .jump a {
-      gap: 2px;
-      padding: var(--s-3);
+      grid-template-columns: 116px minmax(0, 1fr);
+      gap: 2px var(--s-3);
+      padding: 0 var(--s-3) 0 0;
+    }
+
+    .jump a > * {
+      grid-column: 2;
+    }
+
+    .jump strong {
+      margin-top: var(--s-3);
+    }
+
+    .jump small {
+      margin-bottom: var(--s-3);
+    }
+
+    .jump :global(.start-scene) {
+      grid-row: 1 / 4;
+      grid-column: 1;
+      align-self: stretch;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      aspect-ratio: auto;
     }
 
     .guide-index-prose .topic-grid {

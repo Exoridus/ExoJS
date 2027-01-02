@@ -324,6 +324,40 @@
   }
 }
 
+// The first example leads the page: one wide row with a larger picture.
+@media (width >= 1001px) {
+  .card:first-child:nth-last-child(n + 5) {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-column: 1 / -1;
+
+    .capture {
+      border: 0;
+      border-right: 1px solid var(--surface-border);
+    }
+
+    .card-body {
+      align-self: end;
+      padding: 32px;
+    }
+
+    h3 {
+      font-size: 2rem;
+      line-height: 1.15;
+    }
+
+    .description {
+      min-height: 0;
+      font-size: 1rem;
+      -webkit-line-clamp: 5;
+    }
+
+    .labels {
+      font-size: 0.83rem;
+    }
+  }
+}
+
 .capture {
   border-bottom: 1px solid var(--surface-border);
 }

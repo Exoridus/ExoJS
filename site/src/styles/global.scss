@@ -131,7 +131,7 @@ kbd {
     linear-gradient(90deg, var(--color-code-bg) 30%, transparent) left center / 28px 100% no-repeat local,
     linear-gradient(270deg, var(--color-code-bg) 30%, transparent) right center / 28px 100% no-repeat local,
     linear-gradient(90deg, rgb(0 0 0 / 0.55), transparent) left center / 14px 100% no-repeat scroll,
-    linear-gradient(270deg, rgb(241 240 244 / 0.16), transparent) right center / 14px 100% no-repeat scroll,
+    linear-gradient(270deg, rgb(246 241 251 / 0.16), transparent) right center / 14px 100% no-repeat scroll,
     var(--color-code-bg) !important;
   // stylelint-enable declaration-no-important
   font-size: 0.9rem;
@@ -570,6 +570,16 @@ h4 :where(code) {
 
 .app-shell__main {
   flex: 1;
+}
+
+// Entry pages start under the sky of the home scene. Reading pages stay plain.
+.app-shell--sky,
+.app-shell:has([data-playground-gallery]) {
+  --bar-ground: var(--color-sky);
+
+  > .app-shell__main {
+    background: linear-gradient(var(--color-sky), transparent 340px) no-repeat;
+  }
 }
 
 .app-shell--viewport {

@@ -40,12 +40,12 @@
   --color-ink: #241a3d;
 
   // Always dark, in both themes: code, scene frames, anything on a picture.
-  --color-night: #12111c;
-  --color-night-raised: #262432;
-  --color-night-line: #555267;
-  --color-night-control: #828098;
-  --color-night-text: #f1f0f4;
-  --color-night-muted: #aba7b2;
+  --color-night: #1b1329;
+  --color-night-raised: #2d2141;
+  --color-night-line: #5d4d78;
+  --color-night-control: #8d7eac;
+  --color-night-text: #f6f1fb;
+  --color-night-muted: #b9adca;
   --color-night-info: #75cad9;
   --color-night-success: #80e2ae;
   --color-night-warning: #ec9e50;
@@ -56,16 +56,16 @@
   --color-action-contrast: var(--color-ink);
 
   // Editor overrides can use the light palette while the surrounding site is dark.
-  --editor-light-background: #f9f7fa;
+  --editor-light-background: #fafaff;
   --editor-light-text: var(--color-ink);
   --editor-light-comment: #5b566b;
   --editor-light-keyword: #4e3a96;
   --editor-light-type: #245b95;
   --editor-light-string: #00533a;
-  --editor-light-line: #efedf2;
-  --editor-light-selection: #d5d2d9;
-  --code-text: #f1f0f4;
-  --code-comment: #aba7b2;
+  --editor-light-line: #eceefb;
+  --editor-light-selection: #cdd2ef;
+  --code-text: #f6f1fb;
+  --code-comment: #b9adca;
   --code-keyword: #ff9aa0;
   --code-function: #e29fe5;
   --code-constant: #89c0f5;
@@ -95,27 +95,28 @@
 }
 
 html[data-theme='light'] {
-  --color-bg: #f9f7fa;
-  --color-surface: #efedf2;
-  --color-surface-2: #e5e2e8;
+  --color-sky: #d8ddf8; // the day of the home scene, behind the head of an entry page
+  --color-bg: #fafaff;
+  --color-surface: #eef0fc;
+  --color-surface-2: #e1e4f7;
   --color-panel: var(--color-surface-2);
   --color-card: var(--color-surface);
   --color-input: #fff;
-  --color-code-bg: #0b0a12;
-  --color-inline-code-bg: #e5e2e8;
+  --color-code-bg: #150f22;
+  --color-inline-code-bg: #e4e7f9;
 
-  --color-border-soft: #d5d2d9; // dividers, decoration only
-  --color-border: #b5b0ba; // panels, decoration only
-  --color-control: #7b7686; // inputs, outlined buttons, toggles; 3:1 on every ground
+  --color-border-soft: #d2d6ee; // dividers, decoration only
+  --color-border: #aab0d3; // panels, decoration only
+  --color-control: #6f7299; // inputs, outlined buttons, toggles; 3:1 on every ground
 
   --color-text: #241a3d;
-  --color-text-muted: #3e3950;
-  --color-text-faint: #5b566b;
+  --color-text-muted: #3f3a5c;
+  --color-text-faint: #585678;
 
-  --color-accent: #4e3a96; // links and range inputs, never the main action
+  --color-accent: #4735b3; // links and range inputs, never the main action
   --color-accent-contrast: #fff;
-  --color-accent-soft: rgb(78 58 150 / 0.1);
-  --color-accent-border: rgb(78 58 150 / 0.5);
+  --color-accent-soft: rgb(71 53 179 / 0.1);
+  --color-accent-border: rgb(71 53 179 / 0.5);
 
   --color-here: #241a3d; // marker of the current place, 3:1
   --color-here-wash: rgb(36 26 61 / 0.09); // ground of the current place
@@ -129,7 +130,7 @@ html[data-theme='light'] {
   --sky: #245b95; // property kind
   --violet: #852e8b; // method kind
 
-  --api-class: #4e3a96;
+  --api-class: #4735b3;
   --api-type: #245b95;
   --api-member: #852e8b;
   --api-enum: #900e07;
@@ -140,8 +141,8 @@ html[data-theme='light'] {
   --bench-loss: #7b3b9d;
   --bench-mark: #955108;
 
-  --grid-dot: rgb(181 176 186 / 0.55);
-  --grid-line: rgb(181 176 186 / 0.35);
+  --grid-dot: rgb(170 176 211 / 0.55);
+  --grid-line: rgb(170 176 211 / 0.35);
 
   --surface-border: color-mix(in oklab, var(--color-border-soft), transparent 45%);
   --bg-canvas: var(--color-bg);
@@ -159,41 +160,42 @@ html[data-theme='light'] {
 }
 
 html[data-theme='dark'] {
-  --color-bg: #12111c;
-  --color-surface: #1b1926;
-  --color-surface-2: #262432;
+  --color-sky: #43224f; // the dusk of the home scene
+  --color-bg: #1a1227;
+  --color-surface: #241a35;
+  --color-surface-2: #312447;
   --color-panel: var(--color-surface-2);
   --color-card: var(--color-surface);
-  --color-input: #0c0b13;
-  --color-code-bg: #0b0a12;
-  --color-inline-code-bg: #262432;
+  --color-input: #130d1e;
+  --color-code-bg: #150f22;
+  --color-inline-code-bg: #312447;
 
-  --color-border-soft: #393748; // dividers, decoration only
-  --color-border: #555267; // panels, decoration only
-  --color-control: #828098; // inputs, outlined buttons, toggles; 3:1 on every ground
+  --color-border-soft: #43345c; // dividers, decoration only
+  --color-border: #61507d; // panels, decoration only
+  --color-control: #8d7eac; // inputs, outlined buttons, toggles; 3:1 on every ground
 
-  --color-text: #f1f0f4;
-  --color-text-muted: #d0ced5;
-  --color-text-faint: #aba7b2;
+  --color-text: #f6f1fb;
+  --color-text-muted: #d9d0e5;
+  --color-text-faint: #b9adca;
 
-  --color-accent: #c2b0fb; // links and range inputs, never the main action
+  --color-accent: #cbb5ff; // links and range inputs, never the main action
   --color-accent-contrast: #241a3d;
-  --color-accent-soft: rgb(194 176 251 / 0.14);
-  --color-accent-border: rgb(194 176 251 / 0.5);
+  --color-accent-soft: rgb(203 181 255 / 0.14);
+  --color-accent-border: rgb(203 181 255 / 0.5);
 
   --color-here: #ffc21c; // marker of the current place, 3:1
-  --color-here-wash: rgb(241 240 244 / 0.1); // ground of the current place
+  --color-here-wash: rgb(246 241 251 / 0.1); // ground of the current place
   --color-action-edge: transparent; // 1px edge of a sun fill
 
   --color-running: #80e2ae;
   --cyan: #75cad9; // info
   --mint: #80e2ae; // success
   --amber: #ec9e50; // warning
-  --rose: #ec6c73; // error
+  --rose: #f07a80; // error
   --sky: #89c0f5; // property kind
   --violet: #e29fe5; // method kind
 
-  --api-class: #c2b0fb;
+  --api-class: #cbb5ff;
   --api-type: #89c0f5;
   --api-member: #e29fe5;
   --api-enum: #ff9aa0;
@@ -204,8 +206,8 @@ html[data-theme='dark'] {
   --bench-loss: #c07de7;
   --bench-mark: #ec9e50;
 
-  --grid-dot: rgb(85 82 103 / 0.55);
-  --grid-line: rgb(85 82 103 / 0.35);
+  --grid-dot: rgb(97 80 125 / 0.55);
+  --grid-line: rgb(97 80 125 / 0.35);
 
   --surface-border: var(--color-border-soft);
   --bg-canvas: var(--color-bg);

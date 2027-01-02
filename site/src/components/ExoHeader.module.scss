@@ -4,7 +4,7 @@
   top: 0;
   z-index: 50;
   border-bottom: 1px solid var(--color-border-soft);
-  background: var(--color-bg);
+  background: var(--bar-ground, var(--color-bg));
 }
 
 // Over a scene the bar is glass at the top of the page. Once letters pass behind it, it gets

@@ -5,9 +5,11 @@ interface Props {
   title: string;
   description?: string;
   variant: 'guide' | 'api' | 'wide';
+  /** An entry page, whose head continues the sky of the home scene. */
+  sky?: boolean;
 }
 
-const { title, description = 'ExoJS documentation', variant } = Astro.props;
+const { title, description = 'ExoJS documentation', variant, sky } = Astro.props;
 const hasSidebar = Astro.slots.has('sidebar');
 const hasRail = Astro.slots.has('rail');
 const isGuideVariant = variant === 'guide';
@@ -15,7 +17,7 @@ const isApiVariant = variant === 'api';
 const isWideVariant = variant === 'wide';
 ---
 
-<AppShell title={title} description={description}>
+<AppShell title={title} description={description} sky={sky}>
   <section
     class:list={[
       'docs-shell',
@@ -1003,7 +1005,7 @@ const isWideVariant = variant === 'wide';
       top: 0;
       margin-inline: calc(-1 * var(--s-2));
       border-bottom: 1px solid var(--color-border-soft);
-      background: var(--color-bg);
+      background: var(--bar-ground, var(--color-bg));
     }
 
     .docs-bar__browse {

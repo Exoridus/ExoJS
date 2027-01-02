@@ -74,7 +74,7 @@ describe('Sundial token contrast and consistency guards', () => {
   it('meets WCAG AA text contrast and 3:1 control boundary contrast in both themes', () => {
     for (const theme of ['dark', 'light'] as const) {
       const tokens = readThemeTokens(theme);
-      const surfaces = [tokens['--color-bg']!, tokens['--color-surface']!, tokens['--color-surface-2']!];
+      const surfaces = [tokens['--color-bg']!, tokens['--color-surface']!, tokens['--color-surface-2']!, tokens['--color-sky']!];
 
       for (const name of [
         '--color-text',
