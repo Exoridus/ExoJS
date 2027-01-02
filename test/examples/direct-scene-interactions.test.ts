@@ -91,7 +91,7 @@ it('keeps the first sprite clickable inside its turning outline and nowhere else
 
   scene.sprite.onPointerTap.dispatch({} as never);
   const paused = scene.sprite.rotation;
-  scene.update(1);
+  scene.update(Exo.Time.seconds(1));
   expect(scene.sprite.rotation).toBe(paused);
 });
 
