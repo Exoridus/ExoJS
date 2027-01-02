@@ -35,7 +35,7 @@ ExoJS brings rendering, animation, input, audio and UI together in a unified sce
 
 The white square turns once every four seconds. Change `90` to `45` to halve its speed.
 
-[Try it in the Playground](https://exoridus.github.io/ExoJS/next/playground/#/current/getting-started/hello-world) with a key that spins at the same speed. To see the square, replace the example with the code below and select **Run**. No installation required.
+[Try it in the Playground](https://exoridus.github.io/ExoJS/next/playground/#/current/getting-started/hello-world) with a sprite that spins at the same speed. To see the square, replace the example with the code below and select **Run**. No installation required.
 
 ```ts
 import { Application, Color, Scene, type Seconds } from '@codexo/exojs';

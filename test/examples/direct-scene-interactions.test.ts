@@ -69,11 +69,12 @@ afterEach(() => {
   }
 });
 
-it('ignores the key tile padding while keeping the visible key clickable through rotation', () => {
+it('keeps the first sprite clickable inside its turning outline and nowhere else', () => {
   const { HelloWorldScene } = load('getting-started/hello-world', 'HelloWorldScene');
   const { scene } = mount(HelloWorldScene!);
-  scene.sprite = new Exo.Sprite(null).setLocalBounds(0, 0, 64, 64);
+  scene.sprite = new Exo.Sprite(null).setLocalBounds(0, 0, 150, 181);
   scene.init();
+  expect(scene.sprite.interactive).toBe(true);
 
   for (const rotation of [0, 45, 120]) {
     scene.sprite.rotation = rotation;
@@ -82,11 +83,16 @@ it('ignores the key tile padding while keeping the visible key clickable through
       x: transform.a * x + transform.b * y + transform.x,
       y: transform.c * x + transform.d * y + transform.y,
     });
-    const key = point(32, 32);
-    const padding = point(32, 4);
-    expect(scene.sprite.contains(key.x, key.y)).toBe(true);
-    expect(scene.sprite.contains(padding.x, padding.y)).toBe(false);
+    const inside = point(140, 170);
+    const outside = point(160, 170);
+    expect(scene.sprite.contains(inside.x, inside.y)).toBe(true);
+    expect(scene.sprite.contains(outside.x, outside.y)).toBe(false);
   }
+
+  scene.sprite.onPointerTap.dispatch({} as never);
+  const paused = scene.sprite.rotation;
+  scene.update(1);
+  expect(scene.sprite.rotation).toBe(paused);
 });
 
 it.each(['multiple-scenes', 'custom-transition'])('%s changes scenes by tapping the scene itself', path => {

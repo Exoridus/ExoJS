@@ -189,7 +189,7 @@ const hello: Run = async (page, frame, name) => {
   await frame.waitForTimeout(60);
   assert.equal((await state(frame)).playing, true);
 
-  return ['key rotates over time; character click freezes rotation; Space resumes'];
+  return ['sprite rotates over time; clicking it freezes rotation; Space resumes'];
 };
 
 const scenes: Run = async (page, frame, name) => {

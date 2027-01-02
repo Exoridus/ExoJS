@@ -70,7 +70,7 @@ Make one change at a time and predict the result before running it:
 
 This is the basic loop: create state, change it during updates, and let the scene's default draw render the root. If nothing appears, check that the scene is registered and started, its node is attached, and the canvas is mounted. A custom `draw` override replaces the default and must submit the content it wants to show.
 
-The [First Animated Sprite example](/ExoJS/playground/?version=current&example=getting-started/hello-world.js) extends the idea with a texture-backed sprite. Its tap control pauses the rotation and changes the tint. Loading is deliberately not required for this first tutorial; [Loading and resources](/ExoJS/guide/assets/loading-and-resources/) teaches when to await an asset and when a placeholder is appropriate.
+The [First Animated Sprite example](/ExoJS/playground/?version=current&example=getting-started/hello-world.js) extends the idea with a texture-backed sprite. Click the rabbit or press Space to pause the rotation. Loading is deliberately not required for this first tutorial; [Loading and resources](/ExoJS/guide/assets/loading-and-resources/) teaches when to await an asset and when a placeholder is appropriate.
 
 <TryIt examples={['getting-started/hello-world']} api={['application', 'scene', 'graphics']} />
 

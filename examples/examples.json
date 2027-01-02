@@ -15,7 +15,7 @@
       "path": "getting-started/hello-world.js",
       "language": "typescript",
       "title": "First Animated Sprite",
-      "description": "Load a sprite and rotate it with delta time. Click the visible key or press Space to pause and resume.",
+      "description": "Load a sprite and rotate it with delta time. Click the rabbit or press Space to pause and resume.",
       "backend": "core",
       "tags": ["scene", "sprite", "rendering"],
       "level": "intro",
