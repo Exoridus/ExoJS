@@ -58,7 +58,7 @@ export const GALLERY_CAPTURE_RECIPES: readonly GalleryCaptureRecipe[] = [
   { path: 'getting-started/hello-world.js', settleMs: 1000, durationMs: 3000 },
   still('getting-started/resize-and-dpr.js'),
   motion('application-scenes/scene-less-app.js'),
-  motion('application-scenes/loading-transition.js', { key: 'Space', posterMs: 2000 }),
+  motion('application-scenes/loading-transition.js', { during: [{ ms: 400, key: 'Space' }], posterMs: 2000 }),
   { path: 'application-scenes/transition-gallery.js', settleMs: 1200, durationMs: 3000, key: 'Space' },
   {
     ...still('debug-layer/asset-browser.js', 2400, [

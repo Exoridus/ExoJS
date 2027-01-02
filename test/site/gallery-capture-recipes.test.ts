@@ -32,6 +32,14 @@ describe('gallery capture recipes', () => {
     }
   });
 
+  it('records the menu before loading the level and takes the poster after preparation', () => {
+    const recipe = GALLERY_CAPTURE_RECIPES.find(entry => entry.path === 'application-scenes/loading-transition.js')!;
+    const start = recipe.during?.find(action => action.key === 'Space')?.ms;
+    expect(recipe.key).toBeUndefined();
+    expect(start).toBeGreaterThan(0);
+    expect(recipe.posterMs).toBeGreaterThan(start! + 1200);
+  });
+
   it('delivers timed actions on a recorded frame and releases held inputs', () => {
     for (const recipe of GALLERY_CAPTURE_RECIPES) {
       const keys = new Set<string>();
