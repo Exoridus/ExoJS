@@ -41,8 +41,8 @@ small{display:block;color:var(--mute);font-size:12px;font-weight:400;letter-spac
 .ab-actions a{font-size:13px;text-decoration:none;text-align:center;flex:1;color:var(--ink)}
 .ab-actions a:first-child{background:var(--color-action,#ffc21c);border-color:var(--color-action-edge,transparent);color:var(--color-action-contrast,#241a3d);font-weight:650}
 .ab-actions a:first-child:hover{background:color-mix(in srgb,var(--color-action,#ffc21c) 86%,white)}
-.ab-fields{width:100%!important;transform:none!important;padding:0!important;border:none!important;background:transparent!important;max-height:none!important;overflow:visible!important;display:flex;flex-wrap:wrap;gap:7px;font:13px system-ui,sans-serif!important}
-.ab-fields>strong{flex-basis:100%;font-size:15px!important;font-weight:550;margin-bottom:3px!important}
+.ab-fields{border-radius:0!important;color:var(--ink)!important;width:100%!important;transform:none!important;padding:0!important;border:none!important;background:transparent!important;max-height:none!important;overflow:visible!important;display:flex;flex-wrap:wrap;gap:7px;font:13px system-ui,sans-serif!important}
+.ab-fields>strong{color:var(--ink)!important;flex-basis:100%;font-size:15px!important;font-weight:550;margin-bottom:3px!important}
 .ab-fields>div:not([hidden]){flex:1 0 100%;min-width:0;margin:0!important;min-height:33px}
 .ab-fields span,.ab-bar span{min-width:0!important;font-family:inherit!important;color:var(--color-text-muted,#cbd2de)!important;font-size:13px!important;overflow-wrap:anywhere}
 .ab-fields>div>span:first-child{flex-basis:80px!important;min-width:80px!important}

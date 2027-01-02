@@ -136,17 +136,8 @@ const { tokens, links } = Astro.props;
 
   @media (width <= 760px) {
     .api-sig {
-      display: inline-block;
-      min-width: max-content;
-      white-space: nowrap;
       font-size: 0.78rem;
       line-height: 1.5;
-    }
-
-    /* On narrow screens the row scrolls horizontally; anchor the preview to
-         the viewport-left of the token instead of risking overflow clipping. */
-    .api-sig .tok-preview {
-      max-width: min(320px, 78vw);
     }
   }
 </style>

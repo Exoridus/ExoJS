@@ -203,12 +203,33 @@ try {
     assert((await page.locator('[data-api-navigation-list] a[aria-current="page"]').count()) === 1);
     assert(page.url().endsWith('#methods'));
 
-    for (const width of [768, 900, 1024]) {
+    for (const width of [1024, 900, 768, 390]) {
       await page.setViewportSize({ width, height: 900 });
       const sidebar = page.locator('[data-docs-sidebar]');
-      assert(await sidebar.isVisible(), 'The API sidebar must occupy its column on tablets.');
-      assert.notEqual(await sidebar.getAttribute('aria-hidden'), 'true');
-      await page.locator('.api-sig .tok-link').first().focus();
+
+      if (width > 760) {
+        assert(await sidebar.isVisible(), 'The API sidebar must occupy its column on tablets.');
+        assert.notEqual(await sidebar.getAttribute('aria-hidden'), 'true');
+      }
+
+      const link = page.locator('.api-sig .tok-link:has(.tok-preview)').first();
+      await page.keyboard.press('Tab');
+      await link.focus();
+      const hint = link.locator('.tok-preview');
+      await hint.waitFor({ state: 'visible' });
+      assert(
+        await hint.evaluate(el => {
+          const rect = el.getBoundingClientRect();
+          const row = el.closest('.name')?.getBoundingClientRect();
+
+          return (
+            rect.left >= 0 &&
+            rect.right <= innerWidth &&
+            (!row || getComputedStyle(el.closest('.name')!).overflowY === 'visible' || row.bottom >= rect.bottom)
+          );
+        }),
+        'The focused type hint must fit outside the signature without clipping.',
+      );
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, 'A type hint widens the document.');
     }
 

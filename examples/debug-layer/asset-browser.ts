@@ -1274,8 +1274,8 @@ class AssetBrowserScene extends Scene {
 
         dt.textContent = term;
         dd.textContent = value;
-        dt.style.color = '#8aa0c4';
-        Object.assign(dd.style, { margin: '0', overflowWrap: 'anywhere', color: '#f3f7ff' });
+        dt.style.color = 'var(--mute)';
+        Object.assign(dd.style, { margin: '0', overflowWrap: 'anywhere', color: 'var(--ink)' });
 
         return [dt, dd];
       }),
@@ -1343,6 +1343,7 @@ class AssetBrowserScene extends Scene {
       overflow: 'auto',
       font: `13px/1.45 ${MONO}`,
       whiteSpace: 'pre',
+      background: 'var(--color-code-bg, #11101c)',
       color: '#dce8ff',
     });
     this.code.tabIndex = 0;
@@ -2384,9 +2385,9 @@ const openFont = async ({ scene, item, scope }: PreviewContext): Promise<Preview
         boxSizing: 'border-box',
         marginTop: '8px',
         padding: '6px 8px',
-        borderRadius: '8px',
-        border: '1px solid rgba(154, 193, 255, 0.32)',
-        background: 'rgba(154, 193, 255, 0.08)',
+        borderRadius: '0',
+        border: '1px solid var(--line)',
+        background: 'var(--panel)',
         color: 'inherit',
         font: `13px ${FONT}`,
         resize: 'vertical',

@@ -168,7 +168,6 @@ const isWideVariant = variant === 'wide';
       }
 
       const mediaQuery = window.matchMedia('(max-width: 760px)');
-      let restoreFocusTo: Element | null = null;
 
       const focusableSelector = [
         'a[href]',
@@ -206,8 +205,8 @@ const isWideVariant = variant === 'wide';
         document.body.style.overflow = '';
         setInert(false);
 
-        if (restore && restoreFocusTo instanceof HTMLElement) {
-          restoreFocusTo.focus();
+        if (restore) {
+          toggle.focus();
         }
       };
 
@@ -215,7 +214,6 @@ const isWideVariant = variant === 'wide';
         if (!mediaQuery.matches) {
           return;
         }
-        restoreFocusTo = document.activeElement;
         root.dataset.sidebarOpen = 'true';
         sidebar.setAttribute('aria-hidden', 'false');
         toggle.setAttribute('aria-expanded', 'true');
