@@ -32,6 +32,44 @@ describe('gallery capture recipes', () => {
     }
   });
 
+  it('delivers timed actions on a recorded frame and releases held inputs', () => {
+    for (const recipe of GALLERY_CAPTURE_RECIPES) {
+      const keys = new Set<string>();
+      let pressed = false;
+      let previous = 0;
+      const frameMs = 1000 / 30;
+      const lastFrame = (Math.round(recipe.durationMs / frameMs) - 1) * frameMs;
+
+      for (const action of recipe.during ?? []) {
+        expect(action.ms).toBeGreaterThanOrEqual(previous);
+        expect(action.ms).toBeLessThanOrEqual(lastFrame);
+        previous = action.ms;
+
+        if (action.hold) {
+          expect(keys.has(action.hold)).toBe(false);
+          keys.add(action.hold);
+        }
+
+        if (action.keyUp) {
+          expect(keys.delete(action.keyUp)).toBe(true);
+        }
+
+        if (action.press) {
+          expect(pressed).toBe(false);
+          pressed = true;
+        }
+
+        if (action.release) {
+          expect(pressed).toBe(true);
+          pressed = false;
+        }
+      }
+
+      expect(keys.size).toBe(0);
+      expect(pressed).toBe(false);
+    }
+  });
+
   it('follows the catalog of an older release and stills what has no recipe', () => {
     expect(
       selectGalleryRecipes({ lighting: [{ path: 'lighting/shadow-casters.js' }], retired: [{ path: 'retired/example.js' }] }).map(

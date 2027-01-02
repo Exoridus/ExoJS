@@ -3,11 +3,12 @@ interface CapturePoint {
   y: number;
 }
 
-/** One input during the warm-up, so that the first picture already shows the example in use. */
+/** One input timed from the start of the warm-up or the recorded clip. */
 export interface GalleryCaptureStep {
   ms: number;
   key?: string;
   hold?: string;
+  keyUp?: string;
   move?: CapturePoint;
   click?: CapturePoint;
   press?: CapturePoint;
@@ -19,6 +20,7 @@ export interface GalleryCaptureRecipe {
   settleMs: number;
   durationMs: number;
   prepare?: readonly GalleryCaptureStep[];
+  during?: readonly GalleryCaptureStep[];
   /** The moment of the clip that becomes the still. The clip's first frame by default. */
   posterMs?: number;
   pointer?: CapturePoint;
@@ -71,8 +73,24 @@ export const GALLERY_CAPTURE_RECIPES: readonly GalleryCaptureRecipe[] = [
   motion('input/multitouch.js', { drag: sweep }),
   still('ui/settings-menu.js'),
   still('ui/text-entry-and-scrolling.js'),
-  motion('ui/observable-counter.js', { click: { x: 0.5, y: 0.71 }, posterMs: 200 }),
-  motion('showcase/dialog-system.js', { key: 'Space' }),
+  motion('ui/observable-counter.js', {
+    during: [
+      { ms: 300, press: { x: 0.5, y: 0.64 } },
+      { ms: 450, release: true },
+      { ms: 950, press: { x: 0.5, y: 0.64 } },
+      { ms: 1100, release: true },
+      { ms: 1750, press: { x: 0.69, y: 0.64 } },
+      { ms: 1900, release: true },
+    ],
+  }),
+  motion('showcase/dialog-system.js', {
+    settleMs: 1500,
+    during: [
+      { ms: 300, hold: 'Space' },
+      { ms: 450, keyUp: 'Space' },
+    ],
+    posterMs: 1700,
+  }),
   { path: 'sprites-textures/sprite-basics.js', settleMs: 1200, durationMs: 3000 },
   motion('scene-graph/masks.js', { drag: sweep }),
   motion('application-scenes/world-vs-screen-coords.js', { drag: sweep }),
@@ -128,11 +146,23 @@ export const GALLERY_CAPTURE_RECIPES: readonly GalleryCaptureRecipe[] = [
     prepare: [{ ms: 200, click: { x: 0.5, y: 0.5 } }],
   },
   motion('audio-basics/play-sound.js', { key: '2' }),
-  motion('audio-fx/sample-instruments.js', { prepare: [{ ms: 700, hold: 'g' }] }),
+  motion('audio-fx/sample-instruments.js', {
+    during: [
+      { ms: 250, hold: 'g' },
+      { ms: 1000, keyUp: 'g' },
+      { ms: 1350, hold: 'd' },
+      { ms: 2100, keyUp: 'd' },
+    ],
+  }),
   motion('showcase/audio-visualisation.js', { click: { x: 0.78, y: 0.05 } }),
   motion('beat-detection/beat-sync-pulse.js', { click: { x: 0.5, y: 0.5 } }),
   motion('spatial-audio/listener-and-source.js', { prepare: [{ ms: 700, hold: 'd' }] }),
-  motion('tilemap/hexagonal-grid.js', { key: 'Space' }),
+  motion('tilemap/hexagonal-grid.js', {
+    during: [
+      { ms: 450, key: 'Space' },
+      { ms: 1450, key: 'Space' },
+    ],
+  }),
   motion('pathfinding/tilemap-navigation.js', { key: 'Space' }),
   motion('tilemap/paint-autotiled-room.js', { drag: sweep }),
   {
