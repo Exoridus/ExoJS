@@ -4,7 +4,6 @@ import { Sprite } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 
-// #region guide:first-scene
 class HelloWorldScene extends Scene {
   private sprite!: Sprite;
   private playing = true;
@@ -36,7 +35,6 @@ class HelloWorldScene extends Scene {
     }
   }
 }
-// #endregion guide:first-scene
 
 const app = new Application({
   scenes: { HelloWorldScene },

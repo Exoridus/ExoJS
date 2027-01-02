@@ -27,24 +27,31 @@ const { tokens, links } = Astro.props;
 ---
 
 <code class="api-sig">
-  {tokens.map(token => {
-    const link = token.kind === 'type' ? links.get(token.text) : undefined;
+  <span class="api-sig__lines">
+    {tokens.map(token => {
+      const link = token.kind === 'type' ? links.get(token.text) : undefined;
 
-    if (link) {
+      if (link) {
+        return (
+          <a class="tok tok-type tok-link" href={link.href}>
+            {token.text}
+            {link.summary && (
+              <span class="tok-preview" data-pagefind-ignore role="tooltip">
+                {link.summary}
+              </span>
+            )}
+          </a>
+        );
+      }
+
       return (
-        <a class="tok tok-type tok-link" href={link.href}>
-          {token.text}
-          {link.summary && (
-            <span class="tok-preview" data-pagefind-ignore role="tooltip">
-              {link.summary}
-            </span>
-          )}
-        </a>
+        <>
+          <span class:list={`tok tok-${token.kind}`}>{token.text}</span>
+          {token.kind === 'punctuation' && /[<([{,|]$/.test(token.text) && <wbr />}
+        </>
       );
-    }
-
-    return <span class:list={`tok tok-${token.kind}`}>{token.text}</span>;
-  })}
+    })}
+  </span>
 </code>
 
 <style is:global>
@@ -55,8 +62,20 @@ const { tokens, links } = Astro.props;
     font-size: 13px;
     color: var(--fg);
     line-height: 1.65;
-    overflow-wrap: break-word;
     white-space: normal;
+  }
+
+  /*
+   * Lines break between tokens and never inside a name. A name wider than the block scrolls.
+   * The previews are placed against .api-sig, so this box does not clip them.
+   */
+  .api-sig__lines {
+    display: block;
+    padding: 2px;
+    margin: -2px;
+    overflow-x: auto;
+    overflow-wrap: normal;
+    scrollbar-width: thin;
   }
 
   /* Colors come from the central API palette in styles/global.scss
@@ -115,6 +134,7 @@ const { tokens, links } = Astro.props;
     font-style: normal;
     font-size: 12px;
     line-height: 1.5;
+    overflow-wrap: break-word;
     white-space: normal;
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
     opacity: 0;

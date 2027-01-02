@@ -208,7 +208,7 @@ const sidebarGroups = [
           {section.members.length > 0 &&
             section.members.map((member, index) => (
               <div
-                class="api-row"
+                class:list={['api-row', { 'api-row--wide': !member.description }]}
                 id={apiMemberAnchor(
                   section.id,
                   section.members.map(item => item.name),
@@ -220,9 +220,11 @@ const sidebarGroups = [
                     <ApiSignature tokens={member.signatureTokens} links={typeLinks} />
                   </div>
                 </div>
-                <div class="desc">
-                  <ApiProse text={member.description} links={proseLinks} />
-                </div>
+                {member.description && (
+                  <div class="desc">
+                    <ApiProse text={member.description} links={proseLinks} />
+                  </div>
+                )}
               </div>
             ))}
 
@@ -315,6 +317,11 @@ const sidebarGroups = [
 </DocsLayout>
 
 <style>
+  /* A qualified name in running text can be wider than a phone. */
+  .api-prose {
+    overflow-wrap: break-word;
+  }
+
   .api-summary {
     max-width: 72ch;
     line-height: 1.65;
@@ -334,7 +341,6 @@ const sidebarGroups = [
     color: var(--fg);
     font-family: var(--f-mono);
     font-size: 0.86em;
-    overflow-wrap: break-word;
   }
 
   .stats {
@@ -418,6 +424,10 @@ const sidebarGroups = [
     scroll-margin-top: var(--header-offset);
   }
 
+  .api-row--wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   h2 + .api-row {
     padding-top: var(--s-1);
     border-top: 0;
@@ -432,7 +442,6 @@ const sidebarGroups = [
     color: var(--fg-muted);
     font-size: 15px;
     line-height: 1.6;
-    overflow-wrap: break-word;
   }
 
   .api-row .desc :global(p) {
@@ -454,11 +463,11 @@ const sidebarGroups = [
     max-width: 72ch;
     margin: var(--s-3) 0;
     line-height: 1.65;
-    overflow-wrap: break-word;
   }
 
   .api-source a {
     font-size: 15px;
+    overflow-wrap: anywhere;
   }
 
   @media (width <= 1360px) {

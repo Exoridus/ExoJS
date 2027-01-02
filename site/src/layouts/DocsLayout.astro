@@ -179,6 +179,7 @@ const isWideVariant = variant === 'wide';
       };
 
       button.addEventListener('click', () => setOpen(!shell.hasAttribute('data-rail-open')));
+      window.matchMedia('(width < 1200px)').addEventListener('change', () => setOpen(false));
       rail.addEventListener('click', event => {
         if (event.target instanceof Element && event.target.closest('a')) {
           setOpen(false);
@@ -632,6 +633,9 @@ const isWideVariant = variant === 'wide';
   .docs-shell {
     --docs-sidebar-width: calc(var(--page-gutter) + 236px);
 
+    /* Before the page scrolls, the header and the notice push this much of the sidebar below the window. */
+    --docs-sidebar-below: calc(var(--header-height) - var(--header-offset) + var(--site-context-height));
+
     display: grid;
     grid-template-columns: var(--docs-sidebar-width) minmax(0, 1fr) 200px;
     grid-template-areas: 'sidebar content rail';
@@ -656,8 +660,8 @@ const isWideVariant = variant === 'wide';
     position: sticky;
     top: var(--header-offset);
     align-self: start;
-    height: calc(100dvh - var(--header-height) - var(--site-context-height));
-    padding: 0 var(--s-3) var(--s-6) calc(var(--page-gutter) - 11px);
+    height: calc(100dvh - var(--header-offset));
+    padding: 0 var(--s-3) calc(var(--s-6) + var(--docs-sidebar-below)) calc(var(--page-gutter) - 11px);
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -935,7 +939,10 @@ const isWideVariant = variant === 'wide';
       .docs-bar {
         height: 0;
         align-items: start;
-        padding-top: var(--s-3);
+      }
+
+      .docs-bar__button {
+        margin-top: var(--s-3);
       }
     }
 
