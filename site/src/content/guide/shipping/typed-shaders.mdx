@@ -5,7 +5,7 @@ description: 'Keep GLSL and WGSL in dedicated files while distinguishing typed i
 
 # Shader files and build validation
 
-A shader-taking API receives source text. You can keep a short shader in a TypeScript string, or keep GLSL and WGSL in dedicated files so shader-aware editors and tools can work with them directly. `@codexo/exojs-build` imports those files as strings; it does not turn a shader into a TypeScript-checked GPU program.
+A shader-taking API receives source text. You can keep a short shader in a TypeScript string, or keep GLSL and WGSL in dedicated files so shader-aware editors and tools can work with them directly. `@codexo/exojs-build` imports those files as strings. It does not turn a shader into a TypeScript-checked GPU program.
 
 ## Configure the build
 
@@ -64,7 +64,7 @@ Keep shader compilation checks in the build or test pipeline and include a small
 
 ## Inlining and minification
 
-The plugin inlines source text into the JavaScript bundle; it does not emit a separate shader request. `exojs({ minify: true })` removes supported comments and layout whitespace from that text. It is not an algorithmic shader optimizer and does not make a slow fragment program fast.
+The plugin inlines source text into the JavaScript bundle. It does not emit a separate shader request. `exojs({ minify: true })` removes supported comments and layout whitespace from that text. It is not an algorithmic shader optimizer and does not make a slow fragment program fast.
 
 A shader assembled dynamically from arbitrary strings does not pass through a file-import transform. Compose and process known source during the build where possible. Do not add build tooling to the application runtime merely to minify a string after the user has already downloaded it.
 

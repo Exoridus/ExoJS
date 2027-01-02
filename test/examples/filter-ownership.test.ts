@@ -106,7 +106,7 @@ it.each([
   ['showcase/orb-dodge', ['blur']],
   ['showcase/pause-blur', ['blur']],
   ['guides/filters/wave-filter', ['waveFilter']],
-  ['guides/pause-menu/pause-scene', ['blur']],
+  ['guide-fixtures/pause-scene', ['blur']],
 ] as const)('%s releases every owned filter when the scene ends', async (path, fields) => {
   const scene = loadScene(path);
   await scene.load();

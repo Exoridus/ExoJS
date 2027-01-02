@@ -9,11 +9,13 @@ import { TextureFormat } from '#rendering/types';
 /** Discriminant identifying the concrete gradient kind (`gradient.type`). */
 export type GradientType = 'linear' | 'radial';
 
+/** Pairs a color with its position along a gradient. */
 export interface GradientStop {
   offset: number;
   color: Color;
 }
 
+/** Chooses the texture format and creation settings when rasterizing a gradient for reuse. */
 export interface GradientToTextureOptions {
   readonly format?: TextureFormat.Rgba8 | TextureFormat.Rgba32F;
   /**

@@ -12,8 +12,10 @@ import type { MusicalSequenceLoop } from './MusicalSequencePlayer';
 import type { TempoMap } from './TempoMap';
 import type { TimeSignatureMap } from './TimeSignatureMap';
 
+/** A track can play a whole sound, a selected region or an instrument that chooses regions per note. */
 export type AudioTimelineSource = Sound | AudioRegion | AudioInstrument;
 
+/** Sets the musical clock and length of a timeline. Supply tempo and time signature changes when a single BPM is insufficient. */
 export interface AudioTimelineOptions {
   /** Used when tempo is omitted. Defaults to 120 quarter notes per minute. */
   readonly bpm?: number;
@@ -26,6 +28,7 @@ export interface AudioTimelineOptions {
   readonly seed?: number;
 }
 
+/** Sets a track's gain, mute and solo state. Give it a stable id to match updates after rebuilding an authored score. */
 export interface AudioTimelineTrackOptions {
   /** Optional stable identity for serialized scores and updates from rebuilt authoring objects. */
   readonly id?: string;
@@ -35,6 +38,7 @@ export interface AudioTimelineTrackOptions {
   readonly solo?: boolean;
 }
 
+/** Choose a starting beat and an AudioContext time in seconds. Seeking skips held notes by default. Set `seekPolicy` to `'retrigger'` to give those notes a new attack. */
 export interface AudioTimelinePlayOptions extends PlayOptions {
   /** @internal Captured when the AudioSystem accepts this playback request. */
   readonly _timeline?: AudioTimelineSnapshot;
@@ -50,6 +54,7 @@ export interface AudioTimelinePlayOptions extends PlayOptions {
   readonly maxEventsPerRefill?: number;
 }
 
+/** Applies a gain change immediately or on a musical division. The fade length is measured in quarter-note beats. */
 export interface MusicalMixTransition extends MusicalQuantization {
   /** Omit to apply immediately. A division quantizes the start. */
   readonly division?: number | 'beat' | 'bar';

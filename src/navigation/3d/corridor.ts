@@ -4,6 +4,7 @@ import type { NavigationLink3D } from './bake';
 import { cross, distance, epsilon, lift, mix } from './geometry';
 import type { NavigationMesh3D, NavigationPortal3D } from './NavigationMesh3D';
 
+/** Pairs a route position with the optional link used to reach it from the previous waypoint. */
 export interface NavigationWaypoint3D {
   readonly position: Vector3Like;
   /** When set, the application owns motion from the previous point to this one. */

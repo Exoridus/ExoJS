@@ -16,6 +16,7 @@ import { type InstrumentLayer, SampleInstrumentVoice } from './SampleInstrumentV
 import { Sound, type SoundPlayOptions } from './Sound';
 import { seedVoiceFromPlayOptions, seedVoiceSends } from './spatialOptions';
 
+/** Supplies pitch bend, expression and stereo pan for an instrument performance. */
 export interface InstrumentExpression {
   /** Musical pitch bend in semitones, independent of spatial velocity. Range [-48, 48]. */
   readonly pitchBend?: number;
@@ -51,6 +52,7 @@ export interface InstrumentVoice extends Voice, Pausable {
   noteOff(at?: number): void;
 }
 
+/** Selects sample regions and limits simultaneous voices. A seed makes randomized region selection repeatable. */
 export interface AudioInstrumentOptions {
   readonly regions: ReadonlyArray<AudioRegion | AudioRegionOptions | Sound>;
   /** Active and scheduled notes per AudioSystem. The oldest is stopped when full. Default 32. */

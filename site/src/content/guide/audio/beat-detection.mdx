@@ -15,35 +15,18 @@ The first half of this page covers the detector and its events. The second half 
 
 ## Connecting a source
 
+<a id="beat-sync-pulse"></a>
+<ExamplePreview chapter="beat-detection" slug="beat-sync-pulse" />
+
+Click or press a key to start the music. The beat callback can flash the sprite and reset the burst while the tempo label still says "Listening for tempo...". A provisional beat is already useful for a flash; wait for lock before displaying a BPM.
+
 The detector taps a live audio source — an `AudioBus`, a `Voice`, an `AudioNode`, or a `MediaStream` — as a parallel branch that does not affect the source's main signal chain. It does not accept a `Sound`, `Music` or `AudioStream` descriptor; tap the bus the audio plays through (e.g. `app.audio.music`) or the individual `Voice` you got back from `play()`:
 
-```ts
-import { type Application } from '@codexo/exojs';
-import { Music } from '@codexo/exojs/audio';
-import { BeatDetector } from '@codexo/exojs/audio/music';
-
-declare const application: Application;
-declare const track: Music;
-
-application.audio.play(track, { loop: true });
-
-const detector = new BeatDetector();
-detector.source = application.audio.music; // the bus the track plays through
-```
+<SourceSnippet source="examples/guides/beat-detection/recipes.ts" region="detect-mix" title="Detect mix" />
 
 You can also pass the source as a constructor option, or point it at a single voice:
 
-```ts
-import { type Application } from '@codexo/exojs';
-import { Music } from '@codexo/exojs/audio';
-import { BeatDetector } from '@codexo/exojs/audio/music';
-
-declare const application: Application;
-declare const track: Music;
-
-const voice = application.audio.play(track, { loop: true });
-const detector = new BeatDetector({ source: voice });
-```
+<SourceSnippet source="examples/guides/beat-detection/recipes.ts" region="detect-track" title="Detect track" />
 
 The detector runs its own FFT inside the worklet processor. No `AudioAnalyser` is required — `BeatDetector` handles frequency analysis internally. The `fftSize` option (default 2048) and `hopSize` (default 512) control the worklet's internal analysis window.
 
@@ -57,22 +40,14 @@ Two read-only getters give you the detector's current tempo estimate:
   source="examples/guides/beat-detection/detector-scene.ts"
   region="tempo-readout"
   language="ts"
-  title="examples/guides/beat-detection/detector-scene.ts"
+  title="Tempo readout"
 />
 
 `tempo` returns 0 until the detector has enough data to lock onto a stable beat. `confidence` rises as the beat grid stabilises. The `onTempoChange` signal fires when the detector settles on a new tempo:
 
-```ts
-import { BeatDetector } from '@codexo/exojs/audio/music';
+<SourceSnippet source="examples/guides/beat-detection/recipes.ts" region="watch-tempo" title="Watch tempo" />
 
-declare const detector: BeatDetector;
-
-detector.onTempoChange.add((newBpm, oldBpm) => {
-    console.log(`Tempo changed from ${oldBpm} to ${newBpm} BPM`);
-});
-```
-
-Beats arrive in two trust levels via `BeatInfo.status`. Early, low-latency beats are tagged `'provisional'` (after a short `minSettlingMs` warm-up, default 400) — ideal for snappy visual reactivity like a beat "blink". Once the tempo grid is settled and trustworthy, beats promote to `'locked'` (each stable segment yields exactly one provisional→locked transition). The single `onBeat` signal carries both; check `info.status` to decide how much to trust a given beat, or set `emitProvisionalBeats: false` to receive only locked beats. The `tempo`/`confidence` getters only report once the grid is locked.
+Beats arrive in two trust levels via `BeatInfo.status`. Early, low-latency beats are tagged `'provisional'` (after a short `minSettlingMs` warm-up, default 400) — ideal for snappy visual reactivity like a beat "blink". Once the tempo grid is settled and trustworthy, beats promote to `'locked'` (each stable segment yields exactly one provisional→locked transition). The single `onBeat` signal carries both. Check `info.status` to decide how much to trust a given beat, or set `emitProvisionalBeats: false` to receive only locked beats. The `tempo`/`confidence` getters only report once the grid is locked.
 
 ## Event signals
 
@@ -87,79 +62,43 @@ Four signals fire at discrete moments in the music:
 
 Use `onBeat` for things that should happen on every beat — a sprite pulses, a particle burst fires, a UI element flashes:
 
-```ts
-import { BeatDetector } from '@codexo/exojs/audio/music';
-
-declare const detector: BeatDetector;
-declare const particleBurst: { reset(): void };
-const visualState = { pulse: 0 };
-
-detector.onBeat.add(info => {
-    visualState.pulse = 0.3;
-    particleBurst.reset();
-});
-```
+<SourceSnippet source="examples/guides/beat-detection/recipes.ts" region="pulse-on-beat" title="Pulse on beat" />
 
 <Callout type="pitfall" title="Beat signals are not frame-locked">
-`onBeat` and its siblings fire from the worklet as it detects each beat, delivered asynchronously to the main thread — not aligned to your `update` frame, and possibly finer than `requestAnimationFrame`. Use them for one-shot triggers; for visuals that must stay frame-stable, poll getters like `pulse` or `justBeat` in `update` instead.
+`onBeat` and its siblings fire from the worklet as it detects each beat, delivered asynchronously to the main thread — not aligned to your `update` frame, and possibly finer than `requestAnimationFrame`. Use them for one-shot triggers. For visuals that must stay frame-stable, poll getters like `pulse` or `justBeat` in `update` instead.
 </Callout>
 
 Use `onDownbeat` for events that should only fire on the "one" — a brighter flash, a bar-level visual change, a camera shake:
 
-```ts
-import { BeatDetector } from '@codexo/exojs/audio/music';
-
-declare const detector: BeatDetector;
-const visualState = { barFlash: 0 };
-
-detector.onDownbeat.add(info => {
-    visualState.barFlash = 0.5;
-});
-```
+<SourceSnippet source="examples/guides/beat-detection/recipes.ts" region="flash-on-bar" title="Flash on bar" />
 
 `BeatInfo` carries `isDownbeat` and `beatInBar` so you can use the general `onBeat` signal and filter inside the callback:
 
-```ts
-import { BeatDetector } from '@codexo/exojs/audio/music';
-
-declare const detector: BeatDetector;
-
-detector.onBeat.add(info => {
-    if (info.isDownbeat) {
-        // big effect on beat 1
-    } else if (info.meterKnown && info.beatInBar === 3) {
-        // secondary emphasis on beat 3
-    }
-});
-```
+<SourceSnippet source="examples/guides/beat-detection/recipes.ts" region="inspect-beat" title="Inspect beat" />
 
 ## State getters
 
 The detector exposes read-only state you can poll every frame:
 
-```ts
-import { BeatDetector } from '@codexo/exojs/audio/music';
-
-declare const detector: BeatDetector;
-
-detector.tempo              // BPM, or 0 before lock
-detector.confidence         // 0..1 locking quality
-detector.beatPhase          // 0..1 phase within current beat
-detector.barPosition        // display counting; check meterKnown for bar phase
-detector.barLength          // beats per bar (default 4)
-detector.timeSignature      // legacy display convention, denominator 4
-detector.meterEstimate      // interpretation view; selected can be null
-detector.meterKnown         // current cycle and phase available
-detector.rms                // 0..1 overall RMS energy
-detector.onsetStrength      // 0..1 onset novelty at current frame
-detector.bandEnergy         // { low, mid, high } band energies
-detector.tempoCandidates    // readonly array of { bpm, score } candidates
-detector.lookahead          // readonly array of upcoming beats
-```
+| Property | Meaning |
+| --- | --- |
+| `detector.tempo` | BPM, or 0 before lock |
+| `detector.confidence` | 0..1 locking quality |
+| `detector.beatPhase` | 0..1 phase within current beat |
+| `detector.barPosition` | display counting. Check meterKnown for bar phase |
+| `detector.barLength` | beats per bar (default 4) |
+| `detector.timeSignature` | legacy display convention, denominator 4 |
+| `detector.meterEstimate` | interpretation view; selected can be null |
+| `detector.meterKnown` | current cycle and phase available |
+| `detector.rms` | 0..1 overall RMS energy |
+| `detector.onsetStrength` | 0..1 onset novelty at current frame |
+| `detector.bandEnergy` | Energy in the `low`, `mid` and `high` bands |
+| `detector.tempoCandidates` | Read-only list of candidates with `bpm` and `score` |
+| `detector.lookahead` | readonly array of upcoming beats |
 
 These are pure derivations from the detector's most recent worklet state update — no allocation, no event dispatch.
 
-Predictions additionally check the current audio-context time. `predictionValidUntil` reports when a retained schedule must be discarded, or 0 when unavailable. Without renewed onset support, this is two tracked beat periods plus one FFT window. After expiry, `lookahead` returns an empty array and `nextBeatTime` / `nextDownbeatTime` return 0. The next-time getters skip past entries; a retained `lookahead` array can still contain them. Later extrapolated times are conditional on the rhythm continuing. `onBeatPredicted` announces each received revision at most once, skips expired schedules, and does not coalesce distinct revisions queued for delivery.
+Predictions additionally check the current audio-context time. `predictionValidUntil` reports when a retained schedule must be discarded, or 0 when unavailable. Without renewed onset support, this is two tracked beat periods plus one FFT window. After expiry, `lookahead` returns an empty array and `nextBeatTime` / `nextDownbeatTime` return 0. The next-time getters skip past entries. A retained `lookahead` array can still contain them. Later extrapolated times are conditional on the rhythm continuing. `onBeatPredicted` announces each received revision at most once, skips expired schedules, and does not coalesce distinct revisions queued for delivery.
 
 `minSettlingMs` bounds the first beat's posting time, rounded up to an analysis hop. A beat posted after warm-up can carry an earlier onset timestamp. `BeatInfo.energy` is raw novelty from the hop that emitted the beat, rather than a normalized score or necessarily the matched onset's energy. `onsetEnergy` and `onsetAudioTime` separately identify the matched onset, or are null without a match. `beatConfidence` omits the legacy meter factor; `confidence` retains it for compatibility with lock behavior. These scores are uncalibrated. Cached rhythm getters return unavailable values once their prediction validity expires, including when the worklet sends no new state.
 
@@ -169,9 +108,9 @@ Beats arrive `'provisional'` first — low-latency and ideal for snappy visual r
 
 ## Bar and time-signature tracking
 
-With `enableTimeSignatureDetection: true` (the default), the detector compares three- and four-pulse accent cycles on the same matched onset observations, using finalized attack power. Meter stays unknown until enough observations favor a cycle and phase over the alternatives. Beats continue during acquisition and ambiguity, with `meterKnown: false` and `isDownbeat: false`; no automatic `onDownbeat` or `onBarStart` events fire then.
+With `enableTimeSignatureDetection: true` (the default), the detector compares three- and four-pulse accent cycles on the same matched onset observations, using finalized attack power. Meter stays unknown until enough observations favor a cycle and phase over the alternatives. Beats continue during acquisition and ambiguity, with `meterKnown: false` and `isDownbeat: false`. No automatic `onDownbeat` or `onBarStart` events fire then.
 
-`meterEstimate` is an immutable view with `selected`, up to two distinct `alternatives`, `score`, `reason`, `origin`, `evidenceThroughAudioTime` and `validUntilAudioTime`. Its selected model contains `cyclePulses`, `pulsePeriodSeconds`, zero-based `phasePulses` and `denominator`. A null selection means the cycle is unknown; a null phase means that cycle has no identified bar anchor. `meterKnown` requires both. Reasons distinguish acquisition, insufficient observations, low contrast, cycle ambiguity, phase ambiguity, availability and expiry. Scores are not probabilities, and the automatic denominator remains null.
+`meterEstimate` is an immutable view with `selected`, up to two distinct `alternatives`, `score`, `reason`, `origin`, `evidenceThroughAudioTime` and `validUntilAudioTime`. Its selected model contains `cyclePulses`, `pulsePeriodSeconds`, zero-based `phasePulses` and `denominator`. A null selection means the cycle is unknown. A null phase means that cycle has no identified bar anchor. `meterKnown` requires both. Reasons distinguish acquisition, insufficient observations, low contrast, cycle ambiguity, phase ambiguity, availability and expiry. Scores are not probabilities, and the automatic denominator remains null.
 
 The times use the audio-context clock. A current interpretation can expire before the beat schedule: `nextDownbeatTime` and `barPulse` then return 0 and `lookahead` keeps beat times while clearing downbeat flags. Finalized evidence may revise a schedule without a new beat; handle every new `onBeatPredicted` revision. The separate `schedule` view records epoch, revision, generation/evidence times, validity, conditional horizon, tracked pulse period and trust status at generation. It returns null after invalidation. Its `nextBeat` and `nextDownbeat` are future entries or null. A retained schedule with downbeat flags expires with the meter; fetching a new view can retain beat-only predictions for the remaining pulse deadline.
 
@@ -185,26 +124,15 @@ const detector = new BeatDetector({
 });
 ```
 
-`barPosition` (1-based), `barLength` and `timeSignature` remain legacy display values even while `meterEstimate.selected` is null; check `meterKnown` before treating them as bar information. `cyclePulses` counts the detector's tempo-grid pulses, not notated beats, and the default legacy denominator 4 is a display convention. Automatic discrimination and phase are not independently qualified on a representative music corpus. A locked beat grid does not establish a correct downbeat. Use an independently authored timeline when gameplay or a sequencer requires authoritative bars.
+`barPosition` (1-based), `barLength` and `timeSignature` remain legacy display values even while `meterEstimate.selected` is null. Check `meterKnown` before treating them as bar information. `cyclePulses` counts the detector's tempo-grid pulses, not notated beats, and the default legacy denominator 4 is a display convention. Automatic discrimination and phase are not independently qualified on a representative music corpus. A locked beat grid does not establish a correct downbeat. Use an independently authored timeline when gameplay or a sequencer requires authoritative bars.
 
 When migrating existing callers, allow missing automatic bar events during acquisition or ambiguity. Use `onBeat` for continuous beat-level visuals and gate bar-dependent behavior on `meterKnown`; callers intentionally counting every four beats can select the fixed convention above.
 
 Provide explicit context when the intended cycle is already known:
 
-```ts
-import { BeatDetector } from '@codexo/exojs/audio/music';
-
-declare const detector: BeatDetector;
-
-detector.manualMeter = { cyclePulses: 3, phasePulses: 0, denominator: 4 };
-// The next epoch anchors phase 0 to its first tracked beat.
-detector.manualMeter = { cyclePulses: 3 }; // known cycle, unknown phase
-// Return to automatic interpretation.
-detector.manualMeter = null;
-```
+<SourceSnippet source="examples/guides/beat-detection/recipes.ts" region="set-meter" title="Set meter" />
 
 The origin is `manual`, so this does not claim an acoustic downbeat. Integers from 1 through 32 are accepted as cycle lengths; phase must be within that cycle, and an optional denominator must be a power of two from 1 through 128. Invalid values throw before changing analysis. The setter snapshots its input; changing context resets history and predictions. Source changes and `reset()` preserve configuration but establish a new phase anchor. Reapplying identical context preserves continuity. With a long cycle, the next downbeat may lie outside the eight-entry forecast and return 0 while a valid `barPulse` can still describe the last boundary.
-
 
 ## Worklet processor
 
@@ -216,29 +144,9 @@ Beat/state messages are posted from the worklet and handled asynchronously on th
 
 Construction options with their defaults:
 
-```ts
-import type { Application } from '@codexo/exojs';
-import { BeatDetector } from '@codexo/exojs/audio/music';
+<SourceSnippet source="examples/guides/beat-detection/recipes.ts" region="configure-detector" title="Configure detector" />
 
-declare const application: Application;
-
-const detector = new BeatDetector({
-    minBpm: 50,                            // minimum detectable tempo
-    maxBpm: 300,                           // maximum detectable tempo
-    fftSize: 2048,                         // internal FFT window
-    hopSize: 512,                          // samples between successive FFTs
-    fastTempoWindowSec: 2.5,               // short tempogram window (reacts to tempo changes)
-    stableTempoWindowSec: 8,               // long tempogram window (holds the grid steady)
-    acfIntervalHops: 15,                   // hops between tempogram recomputations
-    minSettlingMs: 400,                    // warm-up before the first (provisional) beat
-    emitProvisionalBeats: true,            // emit early provisional beats for visual reactivity
-    melBands: 24,                          // mel filterbank bands
-    enableTimeSignatureDetection: true,    // estimate a three-/four-pulse cycle, otherwise unknown
-    source: application.audio.music,       // initial source: bus or Voice (optional)
-});
-```
-
-`minBpm` and `maxBpm` constrain the tempo search. The tempogram runs two autocorrelation windows: `stableTempoWindowSec` holds a steady tempo grid, while the shorter `fastTempoWindowSec` reacts to tempo changes — the tracked tempo only follows the fast window when it disagrees with the stable one consistently, so a real DJ drift is tracked without making a steady tempo nervous. `acfIntervalHops` sets how often the tempogram is recomputed (lower reacts faster at more CPU). `melBands` controls the granularity of the internal onset detection; the default of 24 is sufficient for most music.
+`minBpm` and `maxBpm` constrain the tempo search. The tempogram runs two autocorrelation windows: `stableTempoWindowSec` holds a steady tempo grid, while the shorter `fastTempoWindowSec` reacts to tempo changes — the tracked tempo only follows the fast window when it disagrees with the stable one consistently, so a real DJ drift is tracked without making a steady tempo nervous. `acfIntervalHops` sets how often the tempogram is recomputed (lower reacts faster at more CPU). `melBands` controls the granularity of the internal onset detection. The default of 24 is sufficient for most music.
 
 ## Lifecycle
 
@@ -248,30 +156,29 @@ If the visual belongs to one scene, track the detector there and tap the bus car
   source="examples/guides/beat-detection/detector-scene.ts"
   region="detector-teardown"
   language="ts"
-  title="examples/guides/beat-detection/detector-scene.ts"
+  title="Detector teardown"
 />
 
 `destroy()` disconnects the worklet node, clears the signal subscribers, and releases references. The worklet processor itself stays registered for the duration of the page — that's a browser-level concern, not a leak.
 
 ## Examples
 
-<a id="beat-sync-pulse"></a>
-<ExamplePreview chapter="beat-detection" slug="beat-sync-pulse" />
-
-Click or press a key to start the music. The beat callback can flash the sprite and reset the burst while the tempo label still says "Listening for tempo...". A provisional beat is already useful for a flash; wait for lock before displaying a BPM.
-
 <a id="tempo-tracking"></a>
 The beat and tempo example also demonstrates the `tempo`, `confidence`, and `onsetStrength` getters.
 
 ## Draw the spectrum and the beat
 
+<ExamplePreview chapter="showcase" slug="audio-visualisation" />
+
+Tap the upper plot for a sine sweep and follow the narrow peak. Tap the lower plot for noise and watch many bands respond together. Tap the same plot again to pause.
+
 An audio-reactive scene maps a live signal to a visual property. Use an `AudioAnalyser` for amplitude and spectrum, and a `BeatDetector` when the visual needs an estimated rhythmic grid. Start with a sound that already plays reliably through the intended bus or voice; analysis does not replace loading, playback, or audio unlock.
 
-The analyser and detector tap a live bus, voice, node, or supported stream. They do not analyse a `Sound`, `Music` or `AudioStream` asset descriptor merely because that asset has loaded. A bus tap sees the signals routed through that bus; a voice tap isolates one playback.
+The analyser and detector tap a live bus, voice, node, or supported stream. They do not analyse a `Sound`, `Music` or `AudioStream` asset descriptor merely because that asset has loaded. A bus tap sees the signals routed through that bus. A voice tap isolates one playback.
 
 ### Read once and update existing visuals
 
-The following scene expects audio already playing on the application's music bus. Without that source it correctly draws a silent spectrum; it does not start a track itself:
+The following scene expects audio already playing on the application's music bus. Without that source it correctly draws a silent spectrum. It does not start a track itself:
 
 <SourceSnippet source="examples/guides/audio-reactive-visualization/spectrum-scene.ts" region="spectrum-scene" language="ts" title="One analyser drives 32 persistent bars" />
 
@@ -283,9 +190,9 @@ Read the required analysis data once per update and use it for several visual pr
 
 Raw FFT bins are linearly spaced in frequency. Logarithmic or mel-spaced bands are often more useful for a display because low-frequency structure remains visible without dedicating most bars to high frequencies.
 
-Byte-valued spectrum data is convenient for a normalized visual intensity. Floating-point spectrum values describe the analyser's decibel-domain output; they are not calibrated acoustic loudness or an exact physical amplitude measurement. Choose a transfer function, floor, and smoothing that suit the image rather than treating every sample as an absolute meter.
+Byte-valued spectrum data is convenient for a normalized visual intensity. Floating-point spectrum values describe the analyser's decibel-domain output. They are not calibrated acoustic loudness or an exact physical amplitude measurement. Choose a transfer function, floor, and smoothing that suit the image rather than treating every sample as an absolute meter.
 
-Map a normalized intensity into a bounded range: a small scale change, a limited blur radius, or a capped spawn rate. Keep a base value separate from the animated offset so camera shake or pulse animation does not accumulate drift. Rate, particle lifetime, bursts, and system capacity must agree; a maximum rate alone does not establish a safe occupancy.
+Map a normalized intensity into a bounded range: a small scale change, a limited blur radius, or a capped spawn rate. Keep a base value separate from the animated offset so camera shake or pulse animation does not accumulate drift. Rate, particle lifetime, bursts, and system capacity must agree. A maximum rate alone does not establish a safe occupancy.
 
 ### Rhythmic envelopes and one-shot events
 
@@ -307,7 +214,7 @@ Pass 64 byte-valued bands, for example from `getSpectrumMel(undefined, { bands: 
 
 This is a ring buffer: column positions wrap. It does not automatically present time from oldest to newest. Use `nextColumn` when sampling or rearranging the display if chronological scrolling is required.
 
-`commitRect` transfers the changed region rather than the entire texture. That reduces uploaded data; the actual performance benefit depends on update size and upload overhead. Keep the texture dimensions and history length bounded, and measure before treating many tiny uploads as universally cheaper.
+`commitRect` transfers the changed region rather than the entire texture. That reduces uploaded data. The actual performance benefit depends on update size and upload overhead. Keep the texture dimensions and history length bounded, and measure before treating many tiny uploads as universally cheaper.
 
 ### Audio time is not frame time
 
@@ -323,18 +230,12 @@ const millisecondsUntilOutput = (contextTime: number): number =>
 
 Where an output timestamp is available, the clock correlates the audio sample being presented with performance time. Its fallback is marked as estimated. Inspect that source instead of adding guessed latency compensation to both paths. Display latency and the application's choice of presentation frame remain outside the correlation.
 
-The analyser reflects an audio analysis window, not a buffer synchronized exactly to the current visual frame. Detector `analysisTime` and latency information describe the received analysis state; they do not eliminate main-thread scheduling delays.
+The analyser reflects an audio analysis window, not a buffer synchronized exactly to the current visual frame. Detector `analysisTime` and latency information describe the received analysis state. They do not eliminate main-thread scheduling delays.
 
 ### Put the scene together
 
 Keep playback ownership, analysis ownership, and rendering ownership explicit. Start from [Audio basics](/ExoJS/guide/audio/audio-basics/), add one analyser, then map one bounded visual property. Add beat-driven bursts only after the continuous response and its timing are understood.
 
-<ExamplePreview chapter="showcase" slug="audio-visualisation" />
+[Open audio reactive particles in the Playground](/ExoJS/playground/?version=current&example=showcase/audio-reactive-particles)
 
-Tap the upper plot for a sine sweep and follow the narrow peak. Tap the lower plot for noise and watch many bands respond together. Tap the same plot again to pause.
-
-
-
-<ExamplePreview chapter="showcase" slug="audio-reactive-particles" />
-
-The examples demonstrate display and effect mappings. They are not calibrated loudness meters, authoritative rhythm timelines, or equal-work CPU/GPU benchmarks. Continue with [Particles](/ExoJS/guide/effects/particles/) or [Filters](/ExoJS/guide/effects/filters/) for the visual mechanism rather than duplicating its setup inside every audio recipe.
+The examples demonstrate display and effect mappings. They are not calibrated loudness meters, authoritative rhythm timelines, or equal-work CPU/GPU benchmarks. See [Particles](/ExoJS/guide/effects/particles/) or [Filters](/ExoJS/guide/effects/filters/) for the visual mechanism rather than duplicating its setup inside every audio recipe.

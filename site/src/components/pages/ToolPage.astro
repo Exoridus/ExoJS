@@ -3,24 +3,37 @@ import Layout from '../../layouts/Layout.astro';
 
 interface Props {
   /** Key `preview.html` resolves to the tool's example module. */
-  tool: 'widget-lab';
+  tool: 'widget-lab' | 'asset-browser';
   title: string;
   description: string;
   /** Example source path under `examples/`. */
   source: string;
   /** Page query parameters handed on to the tool. */
   forward?: readonly string[];
+  /** Offer a WebGL2/WebGPU backend selector synced to the `backend` query param. */
+  backendPicker?: boolean;
+  /** Optional iframe postMessage type whose string `key` updates a query parameter. */
+  selectionParam?: { readonly messageType: string; readonly queryKey: string };
 }
-const { tool, title, description, source, forward = [] } = Astro.props;
+const { tool, title, description, source, forward = [], backendPicker = false, selectionParam } = Astro.props;
 const base = import.meta.env.BASE_URL;
 ---
 
 <Layout title={`${title} - ExoJS`} description={description} fillViewport>
-  <section class="tool" aria-label={title}>
+  <section class="tool" data-tool={tool} aria-label={title}>
     <nav aria-label="Playground tools">
       <a href={`${base}playground/`}>Playground</a>
-      <strong>{title}</strong>
-      <a href={`${base}examples/${source}`} target="_blank" rel="noopener noreferrer">
+      <h1>{title}</h1>
+      {backendPicker && (
+        <label class="tool-backend">
+          <span class="tool-backend__label">Backend</span>
+          <select aria-label="Render backend" data-tool-backend>
+            <option value="webgl2">WebGL2</option>
+            <option value="webgpu">WebGPU</option>
+          </select>
+        </label>
+      )}
+      <a class="tool-source" href={`${base}examples/${source}`} target="_blank" rel="noopener noreferrer">
         Tool source
       </a>
     </nav>
@@ -30,6 +43,8 @@ const base = import.meta.env.BASE_URL;
         data-tool-frame
         data-preview={`${base}preview.html?tool=${tool}`}
         data-forward={forward.join(',')}
+        data-selection-type={selectionParam?.messageType}
+        data-selection-key={selectionParam?.queryKey}
         allow="autoplay; fullscreen"
       ></iframe>
     </div>
@@ -37,16 +52,88 @@ const base = import.meta.env.BASE_URL;
 </Layout>
 <script>
   const frame = document.querySelector<HTMLIFrameElement>('[data-tool-frame]');
+  const backend = document.querySelector<HTMLSelectElement>('[data-tool-backend]');
+
   if (frame?.dataset.preview) {
-    const url = new URL(frame.dataset.preview, window.location.origin);
-    const page = new URLSearchParams(window.location.search);
-    for (const name of (frame.dataset.forward ?? '').split(',').filter(Boolean)) {
-      const value = page.get(name);
-      if (value) {
-        url.searchParams.set(name, value);
-      }
+    const page = new URL(window.location.href);
+
+    if (backend) {
+      backend.value = page.searchParams.get('backend') === 'webgpu' ? 'webgpu' : 'webgl2';
     }
-    frame.src = url.href;
+
+    const load = () => {
+      const url = new URL(frame.dataset.preview!, window.location.origin);
+
+      for (const name of (frame.dataset.forward ?? '').split(',').filter(Boolean)) {
+        const value = page.searchParams.get(name);
+        if (value) {
+          url.searchParams.set(name, value);
+        }
+      }
+
+      if (backend) {
+        url.searchParams.set('backend', backend.value);
+      }
+
+      frame.src = url.href;
+    };
+
+    if (backend) {
+      backend.addEventListener('change', () => {
+        page.searchParams.set('backend', backend.value);
+        window.history.replaceState(null, '', page);
+        load();
+      });
+    }
+
+    const selectionType = frame.dataset.selectionType;
+    const selectionKey = frame.dataset.selectionKey;
+
+    if (selectionType && selectionKey) {
+      // Update the same-origin tool without resetting its current asset or camera.
+      const syncTheme = () => {
+        const root = frame.contentDocument?.documentElement;
+        if (!root) {
+          return;
+        }
+        const tokens = getComputedStyle(document.documentElement);
+        root.style.colorScheme = document.documentElement.dataset.theme ?? 'dark';
+        for (const role of [
+          'bg',
+          'surface',
+          'surface-2',
+          'control',
+          'text',
+          'text-muted',
+          'accent',
+          'action',
+          'action-edge',
+          'action-contrast',
+          'here',
+          'here-wash',
+        ]) {
+          const key = '--color-' + role;
+          root.style.setProperty(key, tokens.getPropertyValue(key));
+        }
+      };
+      frame.addEventListener('load', syncTheme);
+      new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+      window.addEventListener('message', event => {
+        if (
+          event.origin !== window.location.origin ||
+          event.source !== frame.contentWindow ||
+          event.data?.type !== selectionType ||
+          typeof event.data.key !== 'string'
+        ) {
+          return;
+        }
+        page.searchParams.set(selectionKey, event.data.key);
+        window.history.replaceState(null, '', page);
+      });
+    }
+
+    load();
   }
 </script>
 <style>
@@ -62,26 +149,95 @@ const base = import.meta.env.BASE_URL;
     align-items: center;
     gap: var(--s-4);
     flex: 0 0 auto;
-    padding: var(--s-2) var(--s-4);
-    border-bottom: 1px solid var(--line-soft);
+    padding: var(--s-2) var(--page-gutter);
+    border-bottom: 1px solid var(--color-border-soft);
+    background: var(--color-surface);
     font-size: var(--text-sm);
   }
 
-  nav a:last-child {
-    margin-left: auto;
+  nav h1 {
+    margin: 0 auto 0 0;
+    font: inherit;
+    font-weight: 700;
+    letter-spacing: normal;
+  }
+
+  .tool-backend {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .tool-backend select {
+    min-height: 34px;
+    padding: 4px 10px;
+    border: 1px solid var(--color-control);
+    border-radius: 0;
+    background: var(--color-input);
+    color: var(--color-text);
+    font-family: var(--f-mono);
+    font-size: var(--text-xs);
+  }
+
+  .tool-backend select:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .tool-source {
+    flex-shrink: 0;
   }
 
   .workspace {
     flex: 1 1 auto;
     min-height: 0;
     overflow: auto;
+    background: var(--color-night);
   }
 
   iframe {
     display: block;
     width: 100%;
-    min-width: 960px;
     height: 100%;
     border: 0;
+  }
+
+  .tool[data-tool='widget-lab'] iframe {
+    min-width: 960px;
+  }
+
+  /* Keep the site controls and the canvas in view on short landscape screens. */
+  @media (height <= 550px) and (width >= 761px) {
+    .tool[data-tool='asset-browser'] nav {
+      padding-block: 0;
+    }
+
+    :global(.app-shell:has(.tool[data-tool='asset-browser']) [data-app-header] > header) {
+      height: 44px;
+    }
+  }
+
+  @media (width <= 420px) {
+    .tool[data-tool='asset-browser'] nav {
+      gap: var(--s-1);
+      padding-inline: var(--s-2);
+      font-size: var(--text-xs);
+    }
+  }
+
+  @media (width <= 760px) {
+    nav {
+      gap: var(--s-3);
+    }
+
+    .tool-backend__label {
+      display: none;
+    }
+
+    .tool-backend select {
+      min-height: 40px;
+    }
   }
 </style>

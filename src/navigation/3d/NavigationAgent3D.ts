@@ -68,6 +68,7 @@ export class CharacterNavigation3D implements NavigationMotion3D {
   }
 }
 
+/** Sets how a spatial agent follows a path, detects stalled motion and hands traversal actions to the application. */
 export interface NavigationAgentOptions3D {
   readonly speed: number;
   /** Optional physical limits. Reject a bake too permissive for this body. */
@@ -80,6 +81,7 @@ export interface NavigationAgentOptions3D {
   readonly traverse?: (link: NavigationLink3D, seconds: number) => 'running' | 'complete' | 'failed';
 }
 
+/** Describes an agent's progress from waiting for a route through movement, special traversal and arrival or blockage. */
 export type NavigationStatus3D = 'idle' | 'pending' | 'moving' | 'traversing' | 'arrived' | 'blocked' | 'unreachable' | 'partial';
 
 /** Explicitly scheduled corridor follower. Call plan when budget permits and step after physics. */

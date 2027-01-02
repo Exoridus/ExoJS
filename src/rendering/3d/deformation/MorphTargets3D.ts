@@ -2,6 +2,7 @@ import { dispatchResourceSignal } from '#core/resourceSignals';
 import { Signal } from '#core/Signal';
 import { requireValue } from '#math/deformationData';
 
+/** Supplies optional vertex deltas for a morph target. Tangents use XYZ displacements and retain the original handedness. */
 export interface MorphTargetData3D {
   readonly position?: ArrayLike<number>;
   readonly normal?: ArrayLike<number>;
@@ -9,6 +10,7 @@ export interface MorphTargetData3D {
   readonly tangent?: ArrayLike<number>;
 }
 
+/** Stores morph deltas in floating-point arrays. A null channel leaves that vertex attribute unchanged. */
 export interface MorphTarget3D {
   readonly position: Float32Array | null;
   readonly normal: Float32Array | null;

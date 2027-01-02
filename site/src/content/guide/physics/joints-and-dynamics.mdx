@@ -6,9 +6,15 @@ description: 'Connect physics bodies with distance, revolute, weld, prismatic, w
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
 # Joints, sleeping & CCD
 
 This chapter builds on [Physics basics](/ExoJS/guide/physics/physics-basics/) — a [`PhysicsWorld`](/ExoJS/api/physics-world/) registered as a scene system, which the application's fixed step drives, with static and dynamic bodies. Here we connect those bodies with **joints**, let bodies at rest **sleep**, and stop fast bodies from **tunnelling** with continuous collision.
+
+<ExamplePreview chapter="guide-fixtures" slug="plank-bridge" />
+
+Drag one of the orange planks, then release it. Tap the title to weld the joints at their current angles. Pull again and compare how much each plank can turn. For a motor driving one arm, try [joint-driven shadows](/ExoJS/playground/?version=current&example=physics/joint-driven-shadows).
 
 ## Joints
 
@@ -18,7 +24,7 @@ A [`Joint`](/ExoJS/api/joint/) is a constraint between two bodies, solved alongs
   source="examples/guides/joints-and-dynamics/joint-lifecycle.ts"
   region="joint-lifecycle"
   language="ts"
-  title="examples/guides/joints-and-dynamics/joint-lifecycle.ts"
+  title="Joint lifecycle"
 />
 
 Active component bodies support joints. Removing a body or disabling its component unregisters its joints. Register the joints again after both endpoints return.
@@ -33,7 +39,7 @@ A [`DistanceJoint`](/ExoJS/api/distance-joint/) holds two anchor points a fixed 
   source="examples/guides/joints-and-dynamics/distance-joint.ts"
   region="distance-joint"
   language="ts"
-  title="examples/guides/joints-and-dynamics/distance-joint.ts"
+  title="Distance joint"
 />
 
 Specifying `minLength` and/or `maxLength` turns it into a **rope/limit**: the bodies move freely while the separation is within the band and the joint only engages (rigidly) at the bounds:
@@ -42,7 +48,7 @@ Specifying `minLength` and/or `maxLength` turns it into a **rope/limit**: the bo
   source="examples/guides/joints-and-dynamics/distance-limits.ts"
   region="distance-limits"
   language="ts"
-  title="examples/guides/joints-and-dynamics/distance-limits.ts"
+  title="Distance limits"
 />
 
 ### Revolute joints
@@ -53,18 +59,18 @@ A [`RevoluteJoint`](/ExoJS/api/revolute-joint/) pins a shared `anchor` point on 
   source="examples/guides/joints-and-dynamics/revolute-joint.ts"
   region="revolute-joint"
   language="ts"
-  title="examples/guides/joints-and-dynamics/revolute-joint.ts"
+  title="Revolute joint"
 />
 
 ### Weld joints
 
-A [`WeldJoint`](/ExoJS/api/weld-joint/) rigidly locks the relative position **and** orientation of two bodies, so they move as one rigid body. Both locks default to rigid; set `linearHertz` / `angularHertz` for a springy weld:
+A [`WeldJoint`](/ExoJS/api/weld-joint/) rigidly locks the relative position **and** orientation of two bodies, so they move as one rigid body. Both locks default to rigid. Set `linearHertz` / `angularHertz` for a springy weld:
 
 <SourceSnippet
   source="examples/guides/joints-and-dynamics/weld-joint.ts"
   region="weld-joint"
   language="ts"
-  title="examples/guides/joints-and-dynamics/weld-joint.ts"
+  title="Weld joint"
 />
 
 ### Prismatic joints
@@ -75,7 +81,7 @@ A [`PrismaticJoint`](/ExoJS/api/prismatic-joint/) constrains a body to **slide a
   source="examples/guides/joints-and-dynamics/prismatic-joint.ts"
   region="prismatic-joint"
   language="ts"
-  title="examples/guides/joints-and-dynamics/prismatic-joint.ts"
+  title="Prismatic joint"
 />
 
 ### Wheel joints
@@ -86,7 +92,7 @@ A [`WheelJoint`](/ExoJS/api/wheel-joint/) is the vehicle primitive: the wheel is
   source="examples/guides/joints-and-dynamics/wheel-joint.ts"
   region="wheel-joint"
   language="ts"
-  title="examples/guides/joints-and-dynamics/wheel-joint.ts"
+  title="Wheel joint"
 />
 
 ### Mouse joints
@@ -97,7 +103,7 @@ A [`MouseJoint`](/ExoJS/api/mouse-joint/) softly pulls a single body's grab poin
   source="examples/guides/joints-and-dynamics/mouse-joint.ts"
   region="mouse-joint"
   language="ts"
-  title="examples/guides/joints-and-dynamics/mouse-joint.ts"
+  title="Mouse joint"
 />
 
 Both jointed bodies share one **sleep island**, so a jointed pair sleeps and wakes together — which brings us to sleeping.
@@ -120,7 +126,7 @@ It is on by default; tune it through `PhysicsWorld` options:
   source="examples/guides/joints-and-dynamics/sleeping.ts"
   region="sleeping"
   language="ts"
-  title="examples/guides/joints-and-dynamics/sleeping.ts"
+  title="Sleeping"
 />
 
 Per body, opt a single body out with `allowSleep = false` (it, and its whole island, stay awake), read `isSleeping`, or force it awake with `wake()`:
@@ -129,18 +135,18 @@ Per body, opt a single body out with `allowSleep = false` (it, and its whole isl
   source="examples/guides/joints-and-dynamics/sleeping.ts"
   region="never-sleep"
   language="ts"
-  title="examples/guides/joints-and-dynamics/sleeping.ts"
+  title="Never sleep"
 />
 
 ## Continuous collision (bullet mode)
 
-The solver runs detection **once per fixed step**, so a body that travels farther than an obstacle is thick in a single step can pass straight through it — tunnelling. For fast projectiles, flag the body as a **bullet** (`isBullet`) and it is swept along its motion each step against every other body; if the sweep would cross a surface, the body is clamped just short of it and its velocity is resolved about the surface normal:
+The solver runs detection **once per fixed step**, so a body that travels farther than an obstacle is thick in a single step can pass straight through it — tunnelling. For fast projectiles, flag the body as a **bullet** (`isBullet`) and it is swept along its motion each step against every other body. If the sweep would cross a surface, the body is clamped just short of it and its velocity is resolved about the surface normal:
 
 <SourceSnippet
   source="examples/guides/joints-and-dynamics/bullet-bodies.ts"
   region="bullet-bodies"
   language="ts"
-  title="examples/guides/joints-and-dynamics/bullet-bodies.ts"
+  title="Bullet bodies"
 />
 
 `isBullet` is a plain flag you can toggle at runtime (`bullet.isBullet = true`). The impact response is a **velocity reflect** about the true surface normal: a non-bouncy body slides along the surface (keeping its tangential velocity), while a bouncy one (`restitution` near `1`) rebounds elastically. The swept test runs against static, kinematic **and** dynamic bodies; sensors never block.
@@ -158,7 +164,7 @@ A segment or a chain is level structure: it is what a bullet is swept *against*,
 
 ## Contact modifier
 
-Filters decide **whether** two colliders may touch at all; the contact modifier decides what a contact that already exists **does this step**. It runs once per solid contact per fixed step, after collision detection and before the solver, and it is where one-way platforms, conditional friction and per-pair material overrides live.
+Filters decide **whether** two colliders may touch at all. The contact modifier decides what a contact that already exists **does this step**. It runs once per solid contact per fixed step, after collision detection and before the solver, and it is where one-way platforms, conditional friction and per-pair material overrides live.
 
 A world has at most one modifier — it mutates simulation state, so a multi-listener signal would make the result depend on registration order:
 
@@ -166,7 +172,7 @@ A world has at most one modifier — it mutates simulation state, so a multi-lis
   source="examples/guides/joints-and-dynamics/contact-modifier.ts"
   region="contact-modifier"
   language="ts"
-  title="examples/guides/joints-and-dynamics/contact-modifier.ts"
+  title="Contact modifier"
 />
 
 `enabled`, `friction` and `restitution` are the three controls. Everything else on the contact — the two colliders, the two bodies, the A→B normal, the manifold point count and the deepest penetration — is read-only, and the object itself is reused for every contact, so read what you need inside the callback rather than storing it.
@@ -181,7 +187,7 @@ That is the whole of a one-way platform. Sample the direction of travel at the s
   source="examples/guides/joints-and-dynamics/one-way-platform.ts"
   region="one-way-platform"
   language="ts"
-  title="examples/guides/joints-and-dynamics/one-way-platform.ts"
+  title="One way platform"
 />
 
 <Callout type="warning" title="Sample velocity before the step, not inside the modifier">
@@ -194,7 +200,7 @@ The modifier never sees sensor overlaps — a sensor produces no contact to solv
 
 Use `world.onContactSolved` when feedback needs the incoming contact speed or the solver's response. `onCollisionStart` still reports a geometric boundary; reading body velocities in that callback reads bodies that have already been solved and misses rotation at the contact point.
 
-The signal reports each solved discrete manifold once per fixed step, after the existing collision and sensor notifications. The following asset-free scene emits an application-owned feedback signal. Connect that signal to your sound, camera or particle presentation; its threshold, gain and cooldown stay in the scene.
+The signal reports each solved discrete manifold once per fixed step, after the existing collision and sensor notifications. The following asset-free scene emits an application-owned feedback signal. Connect that signal to your sound, camera or particle presentation. Its threshold, gain and cooldown stay in the scene.
 
 <SourceSnippet source="examples/guides/joints-and-dynamics/impact-feedback.ts" region="impact-feedback" language="ts" title="Drive feedback from incoming contact-point velocity" />
 
@@ -214,7 +220,7 @@ Warm starting reapplies the cached impulse for every solver substep. For a resti
 
 `colliderA` and `colliderB` are the authored colliders. Chains can produce several manifolds; `partA` and `partB` contain zero-based chain edge indices, or `null` for an ordinary whole shape. The collider/part tuple identifies one manifold, and each point's `featureId` identifies its geometric feature within that manifold. `began` means this discrete manifold began touching; crossing to another chain edge can begin a manifold without another authored `onCollisionStart`.
 
-Sensors, disabled contacts, sleeping contacts skipped by the solver, and CCD-only impacts emit no solved observation. A CCD impact can form an ordinary discrete contact on the next step; that later event does not retroactively describe the swept impact. The engine creates snapshots only while the signal has observers at the end of the solve. A listener added during collision dispatch cannot cause earlier snapshots to be captured, but it can receive snapshots already captured for another observer. Delivery follows the current membership of the native Signal for each manifold.
+Sensors, disabled contacts, sleeping contacts skipped by the solver, and CCD-only impacts emit no solved observation. A CCD impact can form an ordinary discrete contact on the next step. That later event does not retroactively describe the swept impact. The engine creates snapshots only while the signal has observers at the end of the solve. A listener added during collision dispatch cannot cause earlier snapshots to be captured, but it can receive snapshots already captured for another observer. Delivery follows the current membership of the native Signal for each manifold.
 
 Removal commands follow existing event deferral, and destroying the world stops pending notifications. Calling `world.step()` or `world.fixedUpdate()` from any world event callback throws before changing the clock or simulation. Schedule further simulation from the normal application loop; event callbacks can still request the existing deferred body, collider and joint operations.
 
@@ -230,7 +236,7 @@ That default has a shape worth knowing, because it decides whether a scene will 
 
 **Out of scope.** Guaranteed non-penetration, mass ratios in the thousands against thin geometry, rotation-only continuous collision, shapes spanning many orders of magnitude in one world, or a result that has to match an offline reference. These are jobs for a specialised engine, and ExoJS deliberately lets them go rather than growing a mode for them.
 
-Four behaviours follow from the design, and knowing them explains most surprises:
+Four behaviors follow from the design, and knowing them explains most surprises:
 
 | Behaviour | What you see |
 |---|---|
@@ -247,3 +253,5 @@ A heavy body resting on a light one degrades gradually. What decides whether it 
 
 - **API reference:** [`DistanceJoint`](/ExoJS/api/distance-joint/), [`RevoluteJoint`](/ExoJS/api/revolute-joint/), [`WeldJoint`](/ExoJS/api/weld-joint/), [`PrismaticJoint`](/ExoJS/api/prismatic-joint/), [`WheelJoint`](/ExoJS/api/wheel-joint/), [`MouseJoint`](/ExoJS/api/mouse-joint/) and [`PhysicsWorld`](/ExoJS/api/physics-world/).
 - **Start here:** [Physics basics](/ExoJS/guide/physics/physics-basics/) covers worlds, bodies, colliders, stepping and sprite binding.
+
+Drag the end of the arm. Watch which point stays fixed as the arm swings.

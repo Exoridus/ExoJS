@@ -6,35 +6,43 @@
 .header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 44px;
+  gap: var(--s-2);
+  height: 40px;
+  padding-right: var(--s-3);
+  box-sizing: border-box;
   min-width: 0;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--bg-canvas);
   color: var(--fg);
+  font-size: var(--text-sm);
+  line-height: 1;
 }
 
 .navigation-toggle {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
-  padding: 0;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s-2);
+  align-self: stretch;
+  margin-right: var(--s-1);
+  padding: 0 var(--s-3);
   border: 0;
-  color: var(--fg-muted);
+  border-right: 1px solid var(--line-soft);
   background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .navigation-toggle:hover {
-  background: var(--accent-soft);
-  color: var(--fg);
+  background: var(--color-here-wash);
 }
 
 .back {
-  flex: 0 0 auto;
+  flex: none;
+  padding-block: var(--s-2);
   color: var(--fg-muted);
-  font-size: 12px;
-  text-decoration: none;
 }
 
 .back:hover {
@@ -42,19 +50,20 @@
 }
 
 .separator {
-  color: var(--fg-muted);
-  opacity: 0.5;
-  font-size: 12px;
+  flex: none;
+  color: var(--fg-faint);
 }
 
 .project-title {
   margin: 0;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 13px;
+  font: inherit;
+  font-stretch: normal;
+  font-weight: 650;
   line-height: 1.5;
-  font-weight: 600;
+  letter-spacing: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .save {
@@ -69,7 +78,7 @@
 
 .save[data-status='unsaved'],
 .save[data-status='conflict'] {
-  color: var(--danger, #bb453d);
+  color: var(--rose);
 }
 
 .recovery,
@@ -78,13 +87,13 @@
   border: 1px solid var(--line);
   background: var(--bg-elevated);
   color: var(--fg);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
 .recovery {
   position: absolute;
-  top: 44px;
+  top: 48px;
   right: 8px;
   z-index: 70;
   width: min(400px, calc(100% - 40px));
@@ -120,17 +129,16 @@
 .header button:focus-visible,
 .back:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 @media (width <= 760px), (pointer: coarse) and (height <= 500px) {
   .header {
-    padding: 0 10px;
-    height: 40px;
-    gap: 8px;
+    height: 44px;
   }
 
-  .save-label {
+  .save-label,
+  .save[data-status='pristine'] {
     display: none;
   }
 

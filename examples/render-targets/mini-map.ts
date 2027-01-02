@@ -11,7 +11,7 @@ import {
   Sprite,
   View,
 } from '@codexo/exojs/rendering';
-import { demoPanel, startExample } from '@examples/runtime';
+import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
 const WORLD_WIDTH = 3200;
 const WORLD_HEIGHT = 1800;
@@ -77,7 +77,7 @@ class MiniMapScene extends Scene {
       { x: GamepadAxis.LeftStickX, y: GamepadAxis.LeftStickY },
     ]),
   });
-  private panel!: ReturnType<typeof demoPanel>;
+  private readonly steering = { x: 0, y: 0 };
   private mapLayout = '';
   private map!: Sprite;
   private frame!: Graphics;
@@ -116,20 +116,34 @@ class MiniMapScene extends Scene {
       .addPass(new RenderNodePass(this.overlay));
     this.player.setPosition(WORLD_WIDTH / 2, WORLD_HEIGHT / 2);
     this.inputs.attach(this.actions);
-    this.panel = demoPanel({
-      scene: this,
-      layout: 'bar',
-      controls: {},
-    });
+
+    const stop = () => {
+      this.steering.x = 0;
+      this.steering.y = 0;
+    };
+
+    this.track(
+      this.app.input.onPointerDown.subscribe(pointer => {
+        const dx = pointer.x - width / 2;
+        const dy = pointer.y - height / 2;
+        const distance = Math.max(1, Math.hypot(dx, dy));
+        this.steering.x = dx / distance;
+        this.steering.y = dy / distance;
+      }),
+    );
+    this.track(this.app.input.onPointerUp.subscribe(stop));
+    this.track(this.app.input.onPointerCancel.subscribe(stop));
+    this.track(this.app.input.onPointerLeave.subscribe(stop));
   }
 
   override update(delta: Seconds): void {
-    const fit = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
-    const input = this.actions.move.value;
+    const scale = unitsPerCssPixel(this.app, this.app.canvas as HTMLCanvasElement);
+    const move = this.actions.move.value;
+    const input = move.x || move.y ? move : this.steering;
     const x = clamp(this.player.x + input.x * 320 * delta, 28, WORLD_WIDTH - 28);
     const y = clamp(this.player.y + input.y * 320 * delta, 28, WORLD_HEIGHT - 28);
     const { width, height } = this.app;
-    const mapScale = Math.min(1.5, fit.scale);
+    const mapScale = Math.min(1.5, scale);
     const mapX = width - (MAP_SIZE + 16) * mapScale;
     const mapLayout = `${mapScale}:${mapX}`;
 
@@ -137,7 +151,7 @@ class MiniMapScene extends Scene {
       this.mapLayout = mapLayout;
       this.map.setScale(mapScale).setPosition(mapX, 16 * mapScale);
       this.frame.clear();
-      this.frame.lineWidth = 2 * fit.scale;
+      this.frame.lineWidth = 2 * scale;
       this.frame.lineColor = Color.white;
       this.frame.drawCircle(mapX + (MAP_SIZE / 2) * mapScale, (16 + MAP_SIZE / 2) * mapScale, MAP_RADIUS * mapScale);
       this.mask.clear();
@@ -147,7 +161,6 @@ class MiniMapScene extends Scene {
 
     this.player.setPosition(x, y);
     this.camera.setCenter(clamp(x, width / 2, WORLD_WIDTH - width / 2), clamp(y, height / 2, WORLD_HEIGHT - height / 2));
-    this.panel.status(`Player ${x.toFixed(0)}, ${y.toFixed(0)} | Minimap follows the same world`);
     this.mapCamera.setCenter(x, y);
   }
 
@@ -158,7 +171,6 @@ class MiniMapScene extends Scene {
   override destroy(): void {
     // The pipeline destroys its passes; the target, views and nodes they
     // render stay caller-owned.
-    this.panel.dispose();
     this.pipeline.destroy();
     this.mapTexture.destroy();
     this.camera.destroy();

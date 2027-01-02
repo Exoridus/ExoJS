@@ -37,6 +37,7 @@ const textureExtensions = [
   [avifExtension, 'image/avif'],
 ] as const;
 
+/** Sets the minification and magnification filters and wrapping behavior for each texture axis. */
 export interface GltfSamplerDefinition {
   readonly minFilter: ScaleModes;
   readonly magFilter: ScaleModes.Nearest | ScaleModes.Linear;
@@ -44,6 +45,7 @@ export interface GltfSamplerDefinition {
   readonly wrapT: WrapModes;
 }
 
+/** Associates an image source with a sampler for use by a glTF material. */
 export interface GltfTextureDefinition {
   readonly name: string;
   readonly source: number;
@@ -52,6 +54,7 @@ export interface GltfTextureDefinition {
   readonly sampler: GltfSamplerDefinition;
 }
 
+/** Locates image bytes in a URI or buffer view and records their media type when supplied. */
 export interface GltfImageDefinition {
   readonly name: string;
   readonly uri: string | undefined;
@@ -59,6 +62,7 @@ export interface GltfImageDefinition {
   readonly mimeType: string | undefined;
 }
 
+/** Selects a texture and coordinate set for a material slot, including UV offset, rotation and scale. */
 export interface GltfTextureInfo {
   readonly index: number;
   readonly texCoord: 0 | 1;
@@ -88,6 +92,7 @@ interface MaterialLayers {
   readonly clearcoatNormalTexture: GltfTextureInfo | undefined;
 }
 
+/** Describes the imported surface before material creation, including base color, metallic and roughness factors and texture inputs. */
 export interface GltfMaterialDefinition extends MaterialLayers {
   readonly name: string;
   readonly baseColorFactor: readonly [number, number, number, number];

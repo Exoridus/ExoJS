@@ -250,6 +250,8 @@ export interface DemoViewport {
     readonly height: number;
     readonly compact: boolean;
     readonly contentHeight: number;
+    /** Width available beside the Guide's top-right control. */
+    readonly topWidth: number;
 }
 export type DemoStatusTone = 'neutral' | 'info' | 'warning' | 'success' | 'error';
 /** Handle returned by {@link demoPanel}. */

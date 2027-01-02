@@ -16,6 +16,7 @@ import type { BillboardMode } from './spatialTypes';
 import { refreshSpatialRegion } from './textureRegions';
 import { UnlitMaterial3D } from './UnlitMaterial3D';
 
+/** Sets the size and anchor of a spatial sprite and controls how its billboard faces the camera. */
 export interface SpriteOptions3D {
   readonly width?: number;
   readonly height?: number;

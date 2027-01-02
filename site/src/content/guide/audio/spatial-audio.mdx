@@ -15,26 +15,16 @@ Spatial audio in ExoJS is 2D by default: a single shared listener and any number
 Sources are panned with the Web Audio `equalpower` model — right for a top-down or side-on scene, but not a precise stereo mixer. When you need an exact, listener-independent left/right balance, keep the sound non-spatial (`position = null`) and set the bus `pan` instead.
 </Callout>
 
+<a id="listener-and-source"></a>
+<ExamplePreview chapter="spatial-audio" slug="listener-and-source" />
+
+Drag the pulse around the listener or press O to orbit. F cycles linear, inverse and exponential distance models. Tap the listener or press Space to stop and resume.
+
 ## The listener
 
 The [`VirtualAudioListener`](/ExoJS/api/virtual-audio-listener/) lives at `app.audio.listener` — one per `Application`, not one per process. Set its position directly or point it at a target that updates every frame:
 
-```ts
-import { type Application, SceneNode } from '@codexo/exojs';
-
-declare const application: Application;
-declare const player: SceneNode;
-
-// Static listener — audio doesn't move
-application.audio.listener.position.set(400, 300);
-
-// Dynamic listener — audio follows a scene node
-application.audio.listener.target = player;
-
-// Dynamic listener — audio follows a plain object (useful with views)
-const camera = { x: 0, y: 0 };
-application.audio.listener.target = camera;
-```
+<SourceSnippet source="examples/guides/spatial-audio/recipes.ts" region="position-listener" title="Position listener" />
 
 When `target` is set, the listener reads the target's `x` and `y` each frame automatically. Use `target` for cameras, player characters, or any moving viewpoint. Set `position` directly when the listener is fixed.
 
@@ -48,35 +38,13 @@ Valid target types are:
 
 `Sound` itself carries no spatial state — position and distance model live on the `Voice` that `app.audio.play()` returns. Seed the initial position via `PlayOptions`:
 
-```ts
-import { type Application } from '@codexo/exojs';
-import { Sound } from '@codexo/exojs/audio';
-
-declare const application: Application;
-declare const pickup: Sound;
-
-const voice = application.audio.play(pickup, { position: { x: 320, y: 180 } });
-```
+<SourceSnippet source="examples/guides/spatial-audio/recipes.ts" region="play-pickup" title="Play pickup" />
 
 The audio pans left when the source is left of the listener, right when to the right. Volume attenuates with distance according to the configured distance model.
 
 To move a source *while it plays*, drive the live `Voice` — spatial voices are `Spatializable`, exposing `position` and `follow()`:
 
-```ts
-import { SceneNode } from '@codexo/exojs';
-import { type Spatializable, type Voice } from '@codexo/exojs/audio';
-
-declare const voice: Voice & Spatializable;
-declare const item: { x: number; y: number };
-declare const enemy: SceneNode;
-
-// Move the live source each frame...
-voice.position = { x: item.x, y: item.y };
-
-// ...or have it track a scene node automatically.
-voice.follow(enemy);   // reads the node's global position every frame
-voice.follow(null);         // stop tracking, fall back to voice.position
-```
+<SourceSnippet source="examples/guides/spatial-audio/recipes.ts" region="move-source" title="Move source" />
 
 Setting a voice's `position` to `null` makes it non-spatial again — it plays at full volume in both channels regardless of listener position.
 
@@ -96,22 +64,14 @@ Configure per-voice via `PlayOptions` at play time, or live on the returned `Voi
   source="examples/guides/spatial-audio/distance-model.ts"
   region="distance-model"
   language="ts"
-  title="examples/guides/spatial-audio/distance-model.ts"
+  title="Distance model"
 />
 
 `refDistance` (default 50) is the radius around the listener where the sound plays at full volume. `maxDistance` (default 1000) only applies to the linear model. `rolloffFactor` (default 1) scales the steepness — higher values make the sound drop off faster.
 
 All four attenuation properties are also live setters on the `Voice` — reassign them to change the model or falloff of a sound that's already playing:
 
-```ts
-import type { Spatializable, Voice } from '@codexo/exojs/audio';
-
-declare const voice: Voice & Spatializable;
-
-voice.distanceModel = 'inverse';
-voice.refDistance = 80;
-voice.rolloffFactor = 2;
-```
+<SourceSnippet source="examples/guides/spatial-audio/recipes.ts" region="set-attenuation" title="Set attenuation" />
 
 ## Panning model: equalpower vs HRTF
 
@@ -119,39 +79,15 @@ The `PannerNode` behind every spatial voice supports two panning algorithms. `'e
 
 Switch the app-wide default once:
 
-```ts
-import type { Application } from '@codexo/exojs';
-
-declare const application: Application;
-
-application.audio.spatial.panningModel = 'HRTF';
-```
+<SourceSnippet source="examples/guides/spatial-audio/recipes.ts" region="enable-hrtf" title="Enable hrtf" />
 
 Or override it per source, leaving the app-wide default untouched for everything else:
 
-```ts
-import { type Application, SceneNode } from '@codexo/exojs';
-import { Sound } from '@codexo/exojs/audio';
-
-declare const application: Application;
-declare const footsteps: Sound;
-declare const npc: SceneNode;
-
-const voice = application.audio.play(footsteps, {
-    position: { x: npc.x, y: npc.y },
-    panningModel: 'HRTF',
-});
-```
+<SourceSnippet source="examples/guides/spatial-audio/recipes.ts" region="follow-footsteps" title="Follow footsteps" />
 
 A voice's `panningModel` is also a live setter — set it back to `null` to drop the override and re-inherit `app.audio.spatial.panningModel`:
 
-```ts
-import type { Spatializable, Voice } from '@codexo/exojs/audio';
-
-declare const voice: Voice & Spatializable;
-
-voice.panningModel = null;
-```
+<SourceSnippet source="examples/guides/spatial-audio/recipes.ts" region="reset-panning" title="Reset panning" />
 
 ## Directional emitters (cone)
 
@@ -159,23 +95,7 @@ A spatial voice can face a direction and attenuate sound outside a cone in front
 
 `orientation` alone has no audible effect — a source is omnidirectional until you narrow `coneInnerAngle`/`coneOuterAngle` below the default `360°`. Inside `coneInnerAngle` the source plays at full volume; between `coneInnerAngle` and `coneOuterAngle` it fades toward `coneOuterGain`; beyond `coneOuterAngle` it plays at `coneOuterGain`.
 
-```ts
-import { type Application, SceneNode } from '@codexo/exojs';
-import { Sound } from '@codexo/exojs/audio';
-
-declare const application: Application;
-declare const alarmLoop: Sound;
-declare const turret: SceneNode;
-
-const alarm = application.audio.play(alarmLoop, {
-    loop: true,
-    position: { x: turret.x, y: turret.y },
-    orientation: turret.rotation,
-    coneInnerAngle: 30,
-    coneOuterAngle: 90,
-    coneOuterGain: 0.1,
-});
-```
+<SourceSnippet source="examples/guides/spatial-audio/recipes.ts" region="aim-alarm" title="Aim alarm" />
 
 <Callout type="warning" title="orientation is not auto-synced with follow()">
 `voice.follow(node)` keeps `position` in sync with a tracked node every frame, but it does **not** touch `orientation` — a rotating emitter's facing direction has no single obvious source (a turret's barrel and its base may rotate independently, for instance), so this stays an explicit, per-frame assignment you own:
@@ -184,7 +104,7 @@ const alarm = application.audio.play(alarmLoop, {
   source="examples/guides/spatial-audio/positional-scene.ts"
   region="follow-orientation"
   language="ts"
-  title="examples/guides/spatial-audio/positional-scene.ts"
+  title="Follow orientation"
 />
 </Callout>
 
@@ -192,37 +112,17 @@ const alarm = application.audio.play(alarmLoop, {
 
 Doppler pitch-shifting is off by default (`app.audio.spatial.dopplerFactor` is `0`) — enabling it costs nothing extra when unused, since the engine skips the calculation entirely while the factor is zero. Turn it on app-wide with:
 
-```ts
-import type { Application } from '@codexo/exojs';
-
-declare const application: Application;
-
-application.audio.spatial.dopplerFactor = 1;
-```
+<SourceSnippet source="examples/guides/spatial-audio/recipes.ts" region="enable-doppler" title="Enable doppler" />
 
 `1` is a physically-scaled shift (relative to the tunable `app.audio.spatial.speedOfSound`); many games deliberately exaggerate beyond `1` for a punchier effect on fast-moving sources like vehicles or projectiles.
 
 The effect needs a velocity to work with. Set it explicitly on a voice:
 
-```ts
-import type { Spatializable, Voice } from '@codexo/exojs/audio';
-
-declare const voice: Voice & Spatializable;
-
-voice.velocity = { x: 120, y: 0 };
-```
+<SourceSnippet source="examples/guides/spatial-audio/recipes.ts" region="set-velocity" title="Set velocity" />
 
 Or omit it entirely and let the engine derive it automatically each frame from the position deltas of a followed node:
 
-```ts
-import { SceneNode } from '@codexo/exojs';
-import { type Spatializable, type Voice } from '@codexo/exojs/audio';
-
-declare const voice: Voice & Spatializable;
-declare const car: SceneNode;
-
-voice.follow(car); // no explicit velocity — derived from car's frame-to-frame position
-```
+<SourceSnippet source="examples/guides/spatial-audio/recipes.ts" region="follow-car" title="Follow car" />
 
 The same explicit-or-derived rule applies symmetrically to the listener: set `app.audio.listener.velocity` directly, or leave it alone while `app.audio.listener.target` is set and it derives from the target's own movement.
 
@@ -234,29 +134,16 @@ Let the active scene pick the listener target. The listener belongs to the appli
   source="examples/guides/spatial-audio/positional-scene.ts"
   region="listener-and-pickup"
   language="ts"
-  title="examples/guides/spatial-audio/positional-scene.ts"
+  title="Listener and pickup"
 />
 
 <Callout type="hint" title="Only spatialise the sounds that need it">
-A voice played without a `position` starts without listener-relative panning or distance attenuation; its ordinary volume and bus mix still apply. Pass `position` only for sources that live in the world, and set a live voice's `position` back to `null` to drop it out of the pan field again.
+A voice played without a `position` starts without listener-relative panning or distance attenuation. Its ordinary volume and bus mix still apply. Pass `position` only for sources that live in the world, and set a live voice's `position` back to `null` to drop it out of the pan field again.
 </Callout>
 
 For ambient sounds that should follow the listener's general area but not overlap, set a large `refDistance`:
 
-```ts
-import { type Application } from '@codexo/exojs';
-import { Sound } from '@codexo/exojs/audio';
-
-declare const application: Application;
-declare const waterfall: Sound;
-
-const voice = application.audio.play(waterfall, {
-    loop: true,
-    position: { x: 600, y: 200 },
-    distanceModel: 'inverse',
-    refDistance: 300,
-});
-```
+<SourceSnippet source="examples/guides/spatial-audio/recipes.ts" region="play-waterfall" title="Play waterfall" />
 
 ## Sounds per frame
 
@@ -266,20 +153,7 @@ Spatial updates happen automatically — each frame the `AudioSystem` updates th
 
 The scene graph has no third axis, so height is something you state rather than something the engine can read off a node. Every source and the listener carry an `elevation` in the same world units as x and y, `0` by default:
 
-```ts
-import { type Application } from '@codexo/exojs';
-import { Sound } from '@codexo/exojs/audio';
-
-declare const application: Application;
-declare const bell: Sound;
-
-application.audio.listener.elevation = 0;
-
-// Two equivalent ways to put a source 200 units up.
-const voice = application.audio.play(bell, { position: { x: 400, y: 300 }, elevation: 200 });
-
-voice.position = { x: 400, y: 300, z: 200 };
-```
+<SourceSnippet source="examples/guides/spatial-audio/recipes.ts" region="set-elevation" title="Set elevation" />
 
 `position` stays two-dimensional when you read it — that is the world plane, and it is the part `follow(node)` can fill in. A point you pass **without** a `z` leaves the current height alone, so following a node never drops a source back onto the plane behind your back.
 
@@ -293,14 +167,7 @@ Elevation contributes to distance attenuation, to Doppler, and to HRTF's height 
 
 `voice.occlusion` is how obstructed the path to the listener is, from `0` (clear, the default) to `1` (fully obstructed). It muffles the source with a lowpass and attenuates it:
 
-```ts
-import type { Spatializable, Voice } from '@codexo/exojs/audio';
-
-declare const voice: Voice & Spatializable;
-declare const wallsBetweenSourceAndListener: number;
-
-voice.occlusion = Math.min(wallsBetweenSourceAndListener * 0.5, 1);
-```
+<SourceSnippet source="examples/guides/spatial-audio/recipes.ts" region="muffle-source" title="Muffle source" />
 
 You supply the estimate — the engine does not trace geometry, because what counts as an obstruction is a game's decision (a wall, a closed door, a crowd). Write it as often as you like: both the cutoff and the gain are ramped, not stepped, so a per-frame value never clicks.
 
@@ -310,56 +177,23 @@ A voice whose occlusion never leaves `0` builds no filter at all, so this costs 
 
 ## Sends: one effect for many voices
 
-An insert effect **replaces** a signal, so it cannot express "keep playing dry, and also feed a shared reverb". A send can:
+Use a send to keep the dry signal and mix in a shared reverb. Create the bus once in `init()` and pass it to each voice that needs the effect. The bus routes through the master volume control. It borrows the convolver, so track a scene-owned convolver before calling `createReverb(this, convolver)`.
 
-```ts
-import { AudioBus, type Voice } from '@codexo/exojs/audio';
+<SourceSnippet source="examples/guides/spatial-audio/recipes.ts" region="send-reverb" title="Send reverb" />
 
-declare const voice: Voice;
-declare const myConvolver: import('@codexo/exojs/audio').AudioEffect;
-
-const reverb = new AudioBus('reverb');
-
-reverb.addEffect(myConvolver);
-
-const send = voice.addSend(reverb, 0.4); // 40 % of the voice also reaches the reverb
-
-send.level = 0.8; // ramped, not stepped
-```
-
-The voice keeps playing into its own bus unchanged; a copy of the same signal additionally reaches the send's bus. Sends are owned by the voice and torn down with it, so you only remove one (`voice.removeSend(send)`) to change routing. `PlayOptions.sends` opens them at play time.
+Use the returned send to adjust the level, for example `send.level = 0.8`. A voice removes its sends when it ends. If a voice outlives the scene, call `voice.removeSend(send)` before the scene releases the bus. You can also supply `PlayOptions.sends` when playback starts.
 
 ## Reverb zones
 
-An `AudioZone` is a region of the world that contributes a send while the listener is inside it. The zone owns geometry and a level and nothing else — it never routes audio, holds effects or touches a voice:
+To vary the reverb with the listener's location, pass the bus from `createReverb` to `createCave(this, reverb)` instead of adding a fixed send. The scene removes the zone and its sends before it releases the bus.
 
-```ts
-import { AudioBus, AudioZone } from '@codexo/exojs/audio';
-import { type Application } from '@codexo/exojs';
-import { Rectangle } from '@codexo/exojs/math';
-
-declare const application: Application;
-declare const myConvolver: import('@codexo/exojs/audio').AudioEffect;
-
-const caveBus = new AudioBus('cave-reverb');
-
-caveBus.addEffect(myConvolver);
-
-application.audio.zones.add(
-    new AudioZone({
-        shape: new Rectangle(0, 0, 800, 600),
-        bus: caveBus,
-        send: 0.6,
-        falloff: 120,
-    }),
-);
-```
+<SourceSnippet source="examples/guides/spatial-audio/recipes.ts" region="create-cave" title="Create cave" />
 
 `app.audio.zones` samples every zone's weight at the **listener** each frame and maintains one send per voice per active zone. That is deliberate: reverb is a property of the environment a scene is heard from, not of each individual source.
 
 - `shape` is a `Rectangle` or a `{ x, y, radius }` circle.
 - `falloff` is the distance outside the shape over which the send ramps to zero — `0` gives a hard edge.
-- `height` bounds the zone vertically; the default is a column of infinite height.
+- `height` bounds the zone vertically. The default is a column of infinite height.
 - Overlapping zones each contribute their own send.
 
 Crossing a boundary is a level ramp on the existing send, not a teardown and rebuild, so walking in and out of a cave crossfades. The zone layer is inert until a zone is added, and the bus stays yours — two zones may legitimately name the same one, and destroying it is your call.
@@ -368,16 +202,11 @@ Crossing a boundary is a level ramp on the existing send, not a teardown and reb
 
 The Web Audio `PannerNode` maps to 3D space with +Y as up. ExoJS lays the world plane onto the panner's horizontal plane: world x is the panner's X, world y its Z (depth), and `elevation` its Y, with the listener facing world `-y`, the top of the screen. Left/right panning therefore follows the direction to a source — one straight above or below the listener on screen is centred, one beside it is hard left or right, and a source moving past the listener pans smoothly between them. A scene that never sets an elevation is exactly co-planar.
 
-`AudioContext.listener`, though, is a property of the process-wide `AudioContext`: there is exactly one, shared by every `Application`. ExoJS therefore pins it at the origin and pans each voice by its offset from *its own* application's `app.audio.listener` — so two applications in one page each keep their own viewpoint instead of overwriting one another every frame. Distance, attenuation and the distance model are unaffected; the only observable difference is that `app.audio.spatial.teleportThreshold` is measured on the source-to-listener offset, so warping the listener snaps every spatial voice rather than snapping one listener.
+`AudioContext.listener`, though, is a property of the process-wide `AudioContext`: there is exactly one, shared by every `Application`. ExoJS therefore pins it at the origin and pans each voice by its offset from *its own* application's `app.audio.listener` — so two applications in one page each keep their own viewpoint instead of overwriting one another every frame. Distance, attenuation and the distance model are unaffected. The only observable difference is that `app.audio.spatial.teleportThreshold` is measured on the source-to-listener offset, so warping the listener snaps every spatial voice rather than snapping one listener.
 
 ExoJS defaults to the panner's `equalpower` model for 2D spatialisation. If you need deterministic non-spatial left/right balance, keep sounds non-spatial (`position = null`) and use bus-level `pan` instead.
 
 ## Examples
-
-<a id="listener-and-source"></a>
-<ExamplePreview chapter="spatial-audio" slug="listener-and-source" />
-
-Drag the pulse around the listener or press O to orbit. F cycles linear, inverse and exponential distance models. Tap the listener or press Space to stop and resume.
 
 <a id="falloff-curves"></a>
 The same example lets you switch distance models without restarting its voice.

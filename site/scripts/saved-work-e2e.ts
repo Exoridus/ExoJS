@@ -157,8 +157,8 @@ export const runSavedWorkChecks = async (browser: Browser, baseUrl: string): Pro
   const gallery = page.locator('[data-playground-gallery]');
   const section = gallery.getByRole('region', { name: 'Pick up where you left off', exact: true });
   const card = (path: string): Locator => gallery.locator(`[data-gallery-example="${path}"]`);
-  const status = page.locator('[data-project-id] > header [role="status"]');
-  const saved = page.locator('[data-project-id] > header [data-status="saved"]');
+  const status = page.locator('[data-example-header] [role="status"]');
+  const saved = page.locator('[data-example-header] [data-status="saved"]');
   const [first, second, third] = ['spatial/tide-runner.js', 'vfx/arcane-portal.js', 'spatial/ragdoll-lab.js'] as const;
 
   /** A missing saved-work section is meaningful only after the current listing completes. */
@@ -216,7 +216,7 @@ export const runSavedWorkChecks = async (browser: Browser, baseUrl: string): Pro
     checks.push('Opening, running, reading and switching examples stores nothing and offers nothing to continue');
 
     await openExample(first);
-    const title = await page.locator('[data-project-id] > header h1').innerText();
+    const title = await page.locator('[data-example-header] h1').innerText();
     await typeAtStart(page, '// my own change\n');
     await saved.waitFor();
     await back();
@@ -286,7 +286,7 @@ export const runSavedWorkChecks = async (browser: Browser, baseUrl: string): Pro
     });
     await openGallery();
     const unsaved = gallery.getByText(/^Your changes to .* are not saved\.$/);
-    const warning = page.locator('[data-project-id] > header [data-status="unsaved"]');
+    const warning = page.locator('[data-example-header] [data-status="unsaved"]');
     await openExample(third);
     await typeAtStart(page, '// cannot be saved\n');
     await warning.waitFor();

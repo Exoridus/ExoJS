@@ -3,6 +3,7 @@ import { WorkletEffect } from '#audio/WorkletEffect';
 
 import bitCrusherWorkletSource from '../worklets/bitCrusher.worklet.ts?worklet';
 
+/** Sets bit depth, sample frequency reduction and the proportion of processed sound in the output. */
 export interface BitCrusherEffectOptions {
   /**
    * Bit depth for sample quantization. Lower values produce coarser steps and

@@ -114,10 +114,10 @@ class TiledMapImportScene extends Scene {
     this.labels.length = 0;
 
     for (const object of this.zones) {
-      const label = new Text(object.name, { fillColor: new Color(30, 30, 48), fontSize: 7 });
+      const label = new Text(object.name, { fillColor: new Color(30, 30, 48), fontSize: 13 });
       label
         .setAnchor(0.5)
-        .setPosition(object.x + object.width / 2, object.y + object.height + (object.kind === TileMapObjectKind.Point ? 13 : 7));
+        .setPosition(object.x + object.width / 2, object.y + object.height + (object.kind === TileMapObjectKind.Point ? 16 : 9));
       this.labels.push(label);
     }
 

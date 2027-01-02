@@ -18,20 +18,20 @@ class BitmapTextBasicScene extends Scene {
     const { width, height } = app;
     const marginX = width * 0.08;
 
-    this.title = new BitmapText('BITMAP TEXT', font, { scale: 1.5 });
+    this.title = new BitmapText('BITMAP TEXT', font, { scale: 3 });
     this.title.tint = new Color(255, 220, 80);
     this.title.setPosition(marginX, height * 0.12);
 
-    this.info = new BitmapText('AngelCode .fnt   no Canvas 2D rasterisation', font);
+    this.info = new BitmapText('One quad per glyph', font, { scale: 2.2 });
     this.info.setPosition(marginX, height * 0.32);
 
-    this.wrapped = new BitmapText('Word wrap, per-glyph kerning, and all standard ASCII chars are supported.', font, {
-      scale: 0.85,
-      layout: { maxWidth: 760 },
+    this.wrapped = new BitmapText('Wrap this line at the edge of the box.', font, {
+      scale: 2.15,
+      layout: { maxWidth: 980 },
     });
     this.wrapped.setPosition(marginX, height * 0.46);
 
-    this.counter = new BitmapText('Frame: 0', font);
+    this.counter = new BitmapText('Frame: 0', font, { scale: 2 });
     this.counter.tint = new Color(160, 210, 160);
     this.counter.setPosition(marginX, height * 0.82);
   }

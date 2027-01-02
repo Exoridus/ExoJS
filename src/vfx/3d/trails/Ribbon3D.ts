@@ -16,6 +16,7 @@ import {
   validateRibbonAppearance3D,
 } from './ribbonGeometry3D';
 
+/** Controls how a trail becomes a ribbon, including point capacity, thickness, corner joins and width and color along its length. */
 export interface RibbonOptions3D {
   /** Maximum observed path points. Default 128, at most 16384. */
   readonly capacity?: number;

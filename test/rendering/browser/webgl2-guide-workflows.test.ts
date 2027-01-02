@@ -423,7 +423,7 @@ describe('actual guide workflows on WebGL2', { concurrent: false }, () => {
   }, 30_000);
 
   test('name form edits through the browser transport and validates Enter, click and Tab activation', async () => {
-    const app = await boot(() => import('../../../examples/guides/ui-and-widgets/name-form'), 'NameFormScene');
+    const app = await boot(() => import('../../../examples/guide-fixtures/name-form'), 'NameFormScene');
     const scene = currentScene(app);
     const nodes = [...descendants(scene.ui)];
     const field = nodes.find(node => node instanceof TextInput)!;
@@ -517,7 +517,7 @@ describe('actual guide workflows on WebGL2', { concurrent: false }, () => {
   }, 30_000);
 
   test('enemy sensors dispatch each contact once and destroy their component-owned bodies', async () => {
-    const app = await boot(() => import('../../../examples/guides/gameplay-collision/enemy-sensors'), 'EnemySensorScene');
+    const app = await boot(() => import('../../../examples/guide-fixtures/enemy-sensors'), 'EnemySensorScene');
     const scene = currentScene(app);
     const player = scene.root.children[0] as Sprite;
     const status = scene.ui.children[0] as Label;
@@ -543,9 +543,9 @@ describe('actual guide workflows on WebGL2', { concurrent: false }, () => {
   }, 30_000);
 
   test('parallax moves and picks through its actual camera, including after resize', async () => {
-    const app = await boot(() => import('../../../examples/guides/camera-follow-and-parallax/parallax'), 'ScrollParallaxScene');
+    const app = await boot(() => import('../../../examples/guide-fixtures/parallax-scene'), 'ScrollParallaxScene');
     // Read the authored scene's state; no export or hook is added to the recipe.
-    const scene = currentScene(app) as Scene & { camera: View; player: Container; sky: Graphics; hills: Graphics; marker: Graphics };
+    const scene = currentScene(app) as Scene & { camera: View; player: Container; sky: Container; hills: Container; marker: Graphics };
 
     await rendered(app, 'parallax-scene', [
       { x: 350, y: 270, width: 100, height: 80 },

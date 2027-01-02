@@ -15,6 +15,11 @@ This is the foundation of multi-pass rendering in ExoJS: render-to-texture for c
 
 ## Creating a RenderTexture
 
+<a id="render-to-texture"></a>
+<ExamplePreview chapter="render-targets" slug="render-to-texture" />
+
+A group of moving sprites feeds one live `RenderTexture` and one frozen snapshot. Click to recapture the snapshot after the source texture is ready.
+
 A `RenderTexture` has pixel dimensions and optional sampler parameters:
 
 ```ts
@@ -38,7 +43,7 @@ Default sampler settings — linear filtering, clamp-to-edge wrapping, premultip
 
 ### Choosing a format
 
-The `format` option decides what the target stores, and it is fixed for the texture's lifetime. The default `Rgba8` keeps values exactly as written, with no sRGB transfer, which is right for masks, data and generated numeric content. A target that holds scene colour should ask for `TextureFormat.Rgba8Srgb`: writes are encoded, sampling and blending decode back to linear light, and dark values keep their precision instead of being quantized as linear eight-bit numbers. The float formats store values as written and are not inherently HDR; `Rgba16F` is what an HDR colour surface uses, and it equally serves numeric state buffers that are not colour at all.
+The `format` option decides what the target stores, and it is fixed for the texture's lifetime. The default `Rgba8` keeps values exactly as written, with no sRGB transfer, which is right for masks, data and generated numeric content. A target that holds scene color should ask for `TextureFormat.Rgba8Srgb`: writes are encoded, sampling and blending decode back to linear light, and dark values keep their precision instead of being quantized as linear eight-bit numbers. The float formats store values as written and are not inherently HDR; `Rgba16F` is what an HDR color surface uses, and it equally serves numeric state buffers that are not color at all.
 
 ```ts
 import { RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
@@ -46,7 +51,7 @@ import { RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
 const sceneColor = new RenderTexture(512, 512, { format: TextureFormat.Rgba8Srgb });
 ```
 
-The application's own working target, and the intermediate targets the engine allocates for filters and cached nodes, already use the colour format. Only targets you create yourself need the choice.
+The application's own working target, and the intermediate targets the engine allocates for filters and cached nodes, already use the color format. Only targets you create yourself need the choice.
 
 ## Multisampling and vector edges
 
@@ -63,7 +68,7 @@ WebGPU supports one or four samples for eligible RGBA8, sRGB RGBA8, and RGBA16F 
 
 The multisampled attachment keeps color between interrupted passes. A separate single-sample texture receives the resolve and is the texture sampled by sprites, filters, masks, and readback. Call `backend.resolveRenderTarget(target)` before explicitly sampling a target you render into; WebGPU also resolves at each completed render pass. Resize or sample-count changes recreate compatible color and stencil storage, and pipeline variants match the effective sample count.
 
-Multisampling improves polygon edge coverage. It does not add curve detail, repair an undersized texture cache, or change the sampler used to magnify a texture. Keep offscreen dimensions and the target view matched to the intended display density; use the [Graphics quality labs](/ExoJS/guide/rendering/graphics/#examples) to compare these effects independently.
+Multisampling improves polygon edge coverage. It does not add curve detail, repair an undersized texture cache, or change the sampler used to magnify a texture. Keep offscreen dimensions and the target view matched to the intended display density. Use the [Graphics quality labs](/ExoJS/guide/rendering/graphics/#examples) to compare these effects independently.
 
 ## Drawing into a RenderTexture
 
@@ -73,7 +78,7 @@ First allocate a target and a source drawable once. This example captures a rota
   source="examples/guides/render-targets/offscreen.ts"
   region="render-offscreen"
   language="ts"
-  title="examples/guides/render-targets/offscreen.ts"
+  title="Render offscreen"
 />
 
 During drawing, `context.renderTo(source, { target, clear })` uses the target's view and restores the enclosing target and view when it returns. A transparent clear replaces the previous frame. Omit it only when earlier pixels should remain.
@@ -86,7 +91,7 @@ The display sprite already references the target. Put it in the scene root once:
   source="examples/guides/render-targets/offscreen.ts"
   region="display-target"
   language="ts"
-  title="examples/guides/render-targets/offscreen.ts"
+  title="Display target"
 />
 
 The sprite displays the off-screen render as its texture. You can position, scale, rotate, tint, and filter it like any other sprite.
@@ -99,7 +104,7 @@ For changing content, capture first and draw the display sprite second. The defa
   source="examples/guides/render-targets/offscreen.ts"
   region="two-pass-draw"
   language="ts"
-  title="examples/guides/render-targets/offscreen.ts"
+  title="Two pass draw"
 />
 
 The display samples the updated GPU texture directly. Keep the display sprite outside the captured subtree: including it would sample the same attachment the capture is writing.
@@ -122,13 +127,18 @@ The `setSize()` method changes the texture dimensions. `powerOfTwo` reports whet
 
 ## Use cases
 
+<a id="mini-map"></a>
+<ExamplePreview chapter="render-targets" slug="mini-map" />
+
+Hold one side of the scene or use the arrow keys to move. Watch a landmark cross the circular map before it appears in the main view. Both cameras draw the same world. The second camera shows a wider area in a small `RenderTexture` behind a circular mask.
+
 **Cached layers.** Render a complex, static container once into a `RenderTexture`, then display the result as a sprite. Subsequent frames skip the container's render tree entirely — one texture draw instead of N child draws:
 
 <SourceSnippet
   source="examples/guides/render-targets/offscreen.ts"
   region="cache-static-layer"
   language="ts"
-  title="examples/guides/render-targets/offscreen.ts"
+  title="Cache static layer"
 />
 
 **Mini-maps.** Render the full world from a zoomed-out view into a small `RenderTexture`, then display it scaled down in a corner sprite.
@@ -147,7 +157,7 @@ The application-local `LocalLayerCapture` recipe below combines those existing n
   source="examples/guides/render-targets/local-scenery-scene.ts"
   region="local-source-owner"
   language="ts"
-  title="examples/guides/render-targets/local-scenery-scene.ts"
+  title="Local source owner"
 />
 
 Populate that source with the scenery, then construct the capture during `init()`:
@@ -156,14 +166,14 @@ Populate that source with the scenery, then construct the capture during `init()
   source="examples/guides/render-targets/local-scenery-scene.ts"
   region="local-layer-ownership"
   language="ts"
-  title="examples/guides/render-targets/local-scenery-scene.ts"
+  title="Local layer ownership"
 />
 
 The scene tracks its source before the capture, so native reverse-order cleanup releases the capture before its borrowed source. With `sourceOwnership: 'owned'`, the recipe releases the source itself after its last submitted work and targets. Construction failure always leaves the offered source with the caller. Source ownership does not transfer textures, filters or other resources that its nodes merely borrow.
 
-The capture bounds are copied integer coordinates, independent of world bounds. Include any filter reach you want visible. This recipe uses one texel per local unit, premultiplied `Rgba8Srgb` colour, linear sampling, no mipmaps and a one-texel gutter around every strip. The sprite frame excludes the gutter while sampling retains the neighbouring pixel support needed at fractional display positions. It rejects an extent beyond the current device limit; it does not silently reduce resolution.
+The capture bounds are copied integer coordinates, independent of world bounds. Include any filter reach you want visible. This recipe uses one texel per local unit, premultiplied `Rgba8Srgb` color, linear sampling, no mipmaps and a one-texel gutter around every strip. The sprite frame excludes the gutter while sampling retains the neighbouring pixel support needed at fractional display positions. It rejects an extent beyond the current device limit. It does not silently reduce resolution.
 
-For width `W`, height `H` and `N` strips, its `textureBytes` is exactly `4 * (H + 2) * (W + 2 * N)`. The explicit budget covers those generated colour attachments, including gutters. Driver overhead, row alignment, source textures, filter and mask intermediates, optional stencil storage and the application's presentation target are separate costs. The recipe also caps the strip count at 256. This keeps a generous byte budget from creating an unbounded number of tiny sprite resources.
+For width `W`, height `H` and `N` strips, its `textureBytes` is exactly `4 * (H + 2) * (W + 2 * N)`. The explicit budget covers those generated color attachments, including gutters. Driver overhead, row alignment, source textures, filter and mask intermediates, optional stencil storage and the application's presentation target are separate costs. The recipe also caps the strip count at 256. This keeps a generous byte budget from creating an unbounded number of tiny sprite resources.
 
 Prepare the capture in the scene's normal draw phase, before rendering the display subtree:
 
@@ -171,7 +181,7 @@ Prepare the capture in the scene's normal draw phase, before rendering the displ
   source="examples/guides/render-targets/local-scenery-scene.ts"
   region="prepare-local-layer"
   language="ts"
-  title="examples/guides/render-targets/local-scenery-scene.ts"
+  title="Prepare local layer"
 />
 
 A clean `prepare` reuses its pixels without walking the source tree. Moving, scaling or rotating the output does not require a refresh. Changes to the source, loaded source assets or capture-relevant application state require `invalidate()`:
@@ -180,10 +190,10 @@ A clean `prepare` reuses its pixels without walking the source tree. Moving, sca
   source="examples/guides/render-targets/local-scenery-scene.ts"
   region="invalidate-local-layer"
   language="ts"
-  title="examples/guides/render-targets/local-scenery-scene.ts"
+  title="Invalidate local layer"
 />
 
-Invalidation hides the previous image until every strip has been captured successfully. A failed draw leaves it hidden and retryable, and invalidation during a draw remains pending. The recipe subscribes to `Application.onBackendLost` and `onBackendRestored`: loss hides the image, and restoration schedules a refresh for the next draw. It never renders inside a recovery listener. Create it during scene initialization, after the application backend is ready; its first successful capture binds it to that application's current `RenderingContext`. An already-bound capture does not migrate between contexts or applications.
+Invalidation hides the previous image until every strip has been captured successfully. A failed draw leaves it hidden and retryable, and invalidation during a draw remains pending. The recipe subscribes to `Application.onBackendLost` and `onBackendRestored`: loss hides the image, and restoration schedules a refresh for the next draw. It never renders inside a recovery listener. Create it during scene initialization, after the application backend is ready. Its first successful capture binds it to that application's current `RenderingContext`. An already-bound capture does not migrate between contexts or applications.
 
 Keep the generated child sprites and textures under the recipe's control. Its public `node` is the display transform and attachment point. `destroy()` releases generated resources even if a child was detached, unsubscribes recovery listeners and is idempotent. A destruction request made inside the capture waits until the native child pass returns before freeing its resources.
 
@@ -193,27 +203,15 @@ Choose the representation for the work you need to reuse:
 | --- | --- | --- |
 | Local scenery image that moves independently | `RenderTexture`, a local `View`, `RenderingContext.renderTo`, display `Sprite` | Explicit refresh; raster memory and fixed capture resolution |
 | Automatically cached scene subtree | `cacheAsTexture` | Native content and world-transform invalidation; moving its own node re-bakes |
-| Reusable geometric shapes | `Mesh` and `Geometry` | Keeps geometry rather than pixels; no raster capture, texture resolution or source-effect snapshot |
+| Reusable geometric shapes | `Mesh` and `Geometry` | Keeps geometry rather than pixels. No raster capture, texture resolution or source-effect snapshot |
 
 ## Several attachments in one pass: MultiRenderTarget
 
-Some passes have to produce more than one image from the same geometry — colour plus a selection id, a normal buffer, a velocity buffer. Rendering the scene twice pays for the same transforms and rasterisation twice. A `MultiRenderTarget` carries several colour attachments and fills them in one pass:
+Some passes have to produce more than one image from the same geometry — color plus a selection id, a normal buffer, a velocity buffer. Rendering the scene twice pays for the same transforms and rasterisation twice. A `MultiRenderTarget` carries several color attachments and fills them in one pass:
 
-```ts
-import { MultiRenderTarget, TextureFormat, type RenderingContext, type RenderNode } from '@codexo/exojs/rendering';
+Create the buffers once in `init` and register them with `this.track(createBuffers(world))`. In `draw`, call the returned object's `draw(context)` before sampling its attachments.
 
-declare const context: RenderingContext;
-declare const scene: RenderNode;
-
-const gbuffer = new MultiRenderTarget(512, 512, {
-    formats: [TextureFormat.Rgba8, TextureFormat.Rgba8],
-});
-
-context.renderTo(scene, { target: gbuffer });
-
-const albedo = gbuffer.attachment(0);
-const ids = gbuffer.attachment(1);
-```
+<SourceSnippet source="examples/guides/render-targets/recipes.ts" region="render-buffers" title="Render buffers" />
 
 Each attachment is an ordinary `RenderTexture` and is sampled like any other texture afterwards. The target **owns** them: it creates them, resizes them with itself, and destroys them with itself. Read `app.backend.maxColorAttachments` for the ceiling on the current device.
 
@@ -242,18 +240,9 @@ A `SpriteMaterial` takes the same fragment shader, which is what a 2D G-buffer u
 A custom material is held to the same rule. The engine reads the declared output count off the shader source, and a material that declares fewer than the target has attachments is refused on both backends rather than writing slot 0 only on WebGL2 while WebGPU rejects the pipeline. Where the source uses a shape the reader cannot resolve — an array output, a return struct declared elsewhere — the draw proceeds and a development build logs a warning instead.
 </Callout>
 
-Attachments can also be blended on different terms. One blend mode for the whole draw is rarely what a G-buffer wants: the albedo slot is composited with alpha, while a blended normal vector or a blended selection id is not a value at all. A `MeshMaterial` constructed with `blendModes` gives one mode per attachment, in the order the fragment shader declares its outputs; an attachment past the end of the list keeps the blend mode the draw would have used anyway, and entries past the target's attachment count are ignored. Only the fixed-function modes (`Normal`, `Additive`, `Subtract`, `Multiply`, `Screen`) can differ per attachment, since a backdrop-aware mode composites through a pass of its own.
+Attachments can also be blended on different terms. One blend mode for the whole draw is rarely what a G-buffer wants: the albedo slot is composited with alpha, while a blended normal vector or a blended selection id is not a value at all. A `MeshMaterial` constructed with `blendModes` gives one mode per attachment, in the order the fragment shader declares its outputs. An attachment past the end of the list keeps the blend mode the draw would have used anyway, and entries past the target's attachment count are ignored. Only the fixed-function modes (`Normal`, `Additive`, `Subtract`, `Multiply`, `Screen`) can differ per attachment, since a backdrop-aware mode composites through a pass of its own.
 
-```ts
-import { BlendModes, MeshMaterial, type Shader } from '@codexo/exojs/rendering';
-
-declare const gbufferShader: Shader;
-
-const material = new MeshMaterial({
-    shader: gbufferShader,
-    blendModes: [BlendModes.Normal, BlendModes.Additive],
-});
-```
+<SourceSnippet source="examples/guides/render-targets/recipes.ts" region="create-material" title="Create material" />
 
 <Callout type="warning" title="WebGL2 needs an extension for this one">
 Modes that differ from one another need `OES_draw_buffers_indexed` on WebGL2, which desktop drivers generally have and older mobile GPUs may not; WebGPU carries the state in the pipeline and always supports it. Read `app.backend.supportsPerAttachmentBlend` before relying on it. Where it is missing, such a draw throws rather than picking one mode for every attachment — splitting the pass per blend group would cost exactly the single rasterisation a multi-attachment target exists for, and a fragment shader cannot read its own attachment to blend there itself. Entries that all agree, or a single-attachment target, need no extension.
@@ -263,25 +252,14 @@ If one pass only ever produces one image, a plain `RenderTexture` is the right t
 
 ## Depth as a data source
 
-A render target can also keep the depth its draws produce, so a later pass can read it: fog thickness, depth of field, a screen-space occlusion term. Pass `depth: true` to a `RenderTexture` or a `MultiRenderTarget` and it owns a depth attachment, resized and destroyed with it and exposed as `target.depthTexture`. It binds as a named texture of a custom `MeshMaterial` or `SpriteMaterial` only: a drawable's own `texture`, a filter input and the built-in renderers expect a colour format, and a depth texture in any of those places is a validation error on WebGPU. Filling it is opt-in per material: a `MeshMaterial` constructed with `writesDepth: true` writes the clip-space z its vertex stage produces, and nothing else in the scene writes depth at all. The compatibility option `writesDepth: true` keeps the comparison at "always pass". For geometric depth rejection, use `pipeline: { depthTest: true, depthWrite: true, depthCompare: 'less-equal' }` on the material. Depth testing and writes are inactive on targets without an owned depth attachment.
+A render target can also keep the depth its draws produce, so a later pass can read it: fog thickness, depth of field, a screen-space occlusion term. Pass `depth: true` to a `RenderTexture` or a `MultiRenderTarget` and it owns a depth attachment, resized and destroyed with it and exposed as `target.depthTexture`. It binds as a named texture of a custom `MeshMaterial` or `SpriteMaterial` only: a drawable's own `texture`, a filter input and the built-in renderers expect a color format, and a depth texture in any of those places is a validation error on WebGPU. Filling it is opt-in per material: a `MeshMaterial` constructed with `writesDepth: true` writes the clip-space z its vertex stage produces, and nothing else in the scene writes depth at all. The compatibility option `writesDepth: true` keeps the comparison at "always pass". For geometric depth rejection, use `pipeline: { depthTest: true, depthWrite: true, depthCompare: 'less-equal' }` on the material. Depth testing and writes are inactive on targets without an owned depth attachment.
 
-```ts
-import { MeshMaterial, RenderTexture, Shader, type RenderNode, type RenderingContext } from '@codexo/exojs/rendering';
+Track the depth pass in the same way. Call its `draw(context)` before sampling `depth`. The caller owns the geometry and shader.
 
-declare const context: RenderingContext;
-declare const scene: RenderNode;
-declare const depthShader: Shader;
-
-const target = new RenderTexture(512, 512, { depth: true });
-const material = new MeshMaterial({ shader: depthShader, writesDepth: true });
-
-context.renderTo(scene, { target });
-
-const depth = target.depthTexture;
-```
+<SourceSnippet source="examples/guides/render-targets/recipes.ts" region="render-depth" title="Render depth" />
 
 <Callout type="warning" title="Compare depths, do not hard-code them">
-The stored value is each backend's own window-space mapping of the clip-space z: WebGL2 maps NDC `[-1, 1]` onto `[0, 1]`, while WebGPU's NDC z already is `[0, 1]`. Nearer is the smaller value on both, and the ordering is the portable part; the absolute numbers are not. Sampling is nearest-only — a depth format is not filterable — and single-channel: GLSL reads `texture(u_depth, uv).r`, while WGSL declares the binding as `texture_depth_2d` and reads `textureSample(u_depth, u_depthSampler, uv)`. Sample it in a pass after the one that wrote it, never in the same pass, and expect a depth-writing draw to sit in its own batch.
+The stored value is each backend's own window-space mapping of the clip-space z: WebGL2 maps NDC `[-1, 1]` onto `[0, 1]`, while WebGPU's NDC z already is `[0, 1]`. Nearer is the smaller value on both, and the ordering is the portable part. The absolute numbers are not. Sampling is nearest-only — a depth format is not filterable — and single-channel: GLSL reads `texture(u_depth, uv).r`, while WGSL declares the binding as `texture_depth_2d` and reads `textureSample(u_depth, u_depthSampler, uv)`. Sample it in a pass after the one that wrote it, never in the same pass, and expect a depth-writing draw to sit in its own batch.
 </Callout>
 
 ### Depth testing with multisampling
@@ -295,7 +273,7 @@ const viewport = new RenderTexture(512, 512, { depth: 'attachment' });
 viewport.sampleCount = 4; // choose a count supported by the target's color format
 ```
 
-The `depth: true` mode remains single-sample even when `sampleCount` is larger; the sampled depth texture has one value per pixel and no implicit depth resolve. `MultiRenderTarget` and the browser-owned root also retain their existing single-sample contracts. Clear-only passes and passes containing ordinary non-depth sprites still clear owned depth to the far plane. A load pass preserves the previous values until the next clear or storage replacement.
+The `depth: true` mode remains single-sample even when `sampleCount` is larger. The sampled depth texture has one value per pixel and no implicit depth resolve. `MultiRenderTarget` and the browser-owned root also retain their existing single-sample contracts. Clear-only passes and passes containing ordinary non-depth sprites still clear owned depth to the far plane. A load pass preserves the previous values until the next clear or storage replacement.
 
 ## RenderTexture vs. cacheAsTexture
 
@@ -320,11 +298,11 @@ Changing `cacheResolution` invalidates the cache, as does anything that moves th
 
 ## Reading pixels and generated data
 
-Use [`RenderingContext.readPixels`](/ExoJS/api/rendering-context/) for a one-shot read, or [`PixelReader`](/ExoJS/api/pixel-reader/) for repeated non-blocking reads with a fixed number of staging slots. Both return top-row-first RGBA data, and both are raw: they hand back the attachment's own stored representation with no hidden transform. The default mode reads `rgba8` and `rgba8-srgb` into `Uint8ClampedArray`; an `rgba8-srgb` target's bytes are its encoded sRGB storage, and an `rgba8` target's bytes preserve whatever the draw wrote, including premultiplied RGB when it contains scene colour.
+Use [`RenderingContext.readPixels`](/ExoJS/api/rendering-context/) for a one-shot read, or [`PixelReader`](/ExoJS/api/pixel-reader/) for repeated non-blocking reads with a fixed number of staging slots. Both return top-row-first RGBA data, and both are raw: they hand back the attachment's own stored representation with no hidden transform. The default mode reads `rgba8` and `rgba8-srgb` into `Uint8ClampedArray`. An `rgba8-srgb` target's bytes are its encoded sRGB storage, and an `rgba8` target's bytes preserve whatever the draw wrote, including premultiplied RGB when it contains scene color.
 
-For an image a person will look at, use `RenderingContext.readImageData(source, options)` instead. It runs the same output transform the canvas goes through, once, against the source, and returns straight-alpha sRGB bytes ready for `new ImageData(...)`, whatever the source's own format is. `exposure` and `toneMapping` default to `0` and `'none'` rather than following the application's setting, and `background` composites over an opaque colour instead of preserving coverage. Without a background, a pixel with zero alpha but nonzero colour throws, because premultiplied emission cannot be expressed as straight alpha. See [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/).
+For an image a person will look at, use `RenderingContext.readImageData(source, options)` instead. It runs the same output transform the canvas goes through, once, against the source, and returns straight-alpha sRGB bytes ready for `new ImageData(...)`, whatever the source's own format is. `exposure` and `toneMapping` default to `0` and `'none'` rather than following the application's setting, and `background` composites over an opaque color instead of preserving coverage. Without a background, a pixel with zero alpha but nonzero color throws, because premultiplied emission cannot be expressed as straight alpha. See [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/).
 
-To read a float target, explicitly pass `{ dataType: 'float32' }` to `readPixels` or `createPixelReader`. Both `rgba32f` and `rgba16f` then return `Float32Array`; half-float storage retains its original precision. Signed values and values above one survive without clipping or normalization. The byte mode rejects float targets, and the float mode rejects byte targets. Check `context.supportsReadbackFormat(format)` separately from rendering support before choosing a target format; the engine never silently selects a lower-precision fallback.
+To read a float target, explicitly pass `{ dataType: 'float32' }` to `readPixels` or `createPixelReader`. Both `rgba32f` and `rgba16f` then return `Float32Array`; half-float storage retains its original precision. Signed values and values above one survive without clipping or normalization. The byte mode rejects float targets, and the float mode rejects byte targets. Check `context.supportsReadbackFormat(format)` separately from rendering support before choosing a target format. The engine never silently selects a lower-precision fallback.
 
 A one-shot result belongs to the caller. A standing reader's result belongs to its slot and stays valid only until `release()`. Copy values you need to retain before releasing that slot. The reader refuses requests while all slots are held. Destroy the reader to cancel pending reads; destroying its source refuses new requests but does not recall copies already submitted. A whole-source reader follows a resize on its next request, invalidating handles from its old slots. A fixed-region reader retains its slots if the region still fits, or refuses the next request if it no longer fits. This makes the ownership and buffering bound explicit for consumers such as GPU-generated PCM.
 
@@ -332,18 +310,8 @@ A one-shot result belongs to the caller. A standing reader's result belongs to i
 
 `RenderTexture` owns GPU resources. Call `destroy()` when the texture is no longer needed to release the backing framebuffer and texture. The engine does not garbage-collect GPU objects automatically. Destroying a `MultiRenderTarget` destroys its attachments too, so do not `destroy()` one of those separately.
 
-## Examples
-
-<a id="render-to-texture"></a>
-<ExamplePreview chapter="render-targets" slug="render-to-texture" />
-
-A group of moving sprites feeds one live `RenderTexture` and one frozen snapshot. Click to recapture the snapshot after the source texture is ready.
-
-<a id="mini-map"></a>
-<ExamplePreview chapter="render-targets" slug="mini-map" />
-
-A second view of the world rendered into a small `RenderTexture` and displayed through a circular mask in the corner.
+<a id="examples"></a>
 
 ## Where to go next
 
-The next chapter, [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/), explains which format a target needs and where colour is converted. [Post-processing](/ExoJS/guide/effects/post-processing/) later extends the render-to-texture pattern into multi-pass filtering and screen-space effects.
+The next chapter, [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/), explains which format a target needs and where color is converted. [Post-processing](/ExoJS/guide/effects/post-processing/) later extends the render-to-texture pattern into multi-pass filtering and screen-space effects.

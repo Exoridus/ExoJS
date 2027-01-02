@@ -20,35 +20,29 @@ npm install --save-exact @codexo/exojs
 
 This complete example uses the built-in white texture rather than an external asset:
 
-<SourceSnippet source="examples/guides/particles/basic-emitter.ts" region="basic-emitter" language="ts" title="A scene-owned fountain" />
+Follow a single spark. Its colour shifts from pale yellow to orange as it falls, then its alpha and size drop to zero. Change the middle stop of `ColorGradient` to move that change earlier or later in its life. For a layered effect, open [Bonfire](/ExoJS/playground/?version=current&example=particles/bonfire).
+
+<ExamplePreview chapter="guide-fixtures" slug="basic-emitter" />
 
 The scene's system registry advances and destroys the particle system. `draw` submits it explicitly. Do not also call `update` manually when the registry already advances it.
 
-`RateSpawn` creates particles over time. Spawn modules establish initial attributes; update modules change live particles in registration order. The example gives each particle a two-second lifetime, launches it upward, applies downward acceleration, and reduces its scale over its lifetime.
+`RateSpawn` creates particles over time. Spawn modules establish initial attributes. Update modules change live particles in registration order. The example gives each particle a two-second lifetime, launches it upward, applies downward acceleration, and reduces its scale over its lifetime.
 
 The normal emitter produces about 160 concurrent particles at steady state before considering bursts or timing effects. Capacity is 512, so this example leaves headroom. That calculation is specific to its rate and lifetime, not a general capacity recommendation.
 
 ## Choose a space and units
 
+<ExamplePreview chapter="particles" slug="emitter-basics" />
+
+Set Rate / s to zero without pausing the example. The main flame thins and disappears over the configured lifetime. The separate spark system keeps emitting. Restore the rate, then lengthen Lifetime / s while holding the rate fixed to see more flame particles coexist.
+
 Particle positions are local to the system. Position the system in the scene, then emit relative to its origin. Supplying world coordinates for every particle while also translating the system applies that placement twice.
 
-Velocity and acceleration follow your scene's coordinate units per second and per second squared. Direction modules such as `ConeDirection` use radians; do not pass a scene node's degree rotation without converting it. In a y-down scene, an angle of `-Math.PI / 2` points upward.
+Velocity and acceleration follow your scene's coordinate units per second and per second squared. Direction modules such as `ConeDirection` use radians. Do not pass a scene node's degree rotation without converting it. In a y-down scene, an angle of `-Math.PI / 2` points upward.
 
 A system's ordinary bounds do not describe the whole moving cloud, so particle culling is disabled by default. Enable it only when you can maintain a valid world-space `cullArea` that covers the effect. Pixel snapping on the system does not snap each independently simulated particle.
 
-
-## Migrating from extension registration
-
-Particle renderers are resolved from `ParticleSystem` itself. Remove `particlesExtension` from `ApplicationOptions.extensions`:
-
-```diff
-- import { particlesExtension, ParticleSystem } from '@codexo/exojs/vfx';
-- const app = new Application({ extensions: [particlesExtension] });
-+ import { ParticleSystem } from '@codexo/exojs/vfx';
-+ const app = new Application();
-```
-
-Keep `createParticlesExtension({ batchSize })` only for a deliberate renderer-batch configuration.
+<a id="migrating-from-extension-registration"></a>
 
 ## CPU and GPU are execution paths
 
@@ -62,7 +56,7 @@ Mesh particles retain their existing WebGPU compute path and use CPU simulation 
 
 The GPU path keeps integrated state on the device. Do not treat a retained CPU-side position array as authoritative for a live GPU simulation. A custom CPU-only update module makes the system ineligible for that path. A custom render mode can also require CPU execution.
 
-The default render mode is shared by the implementation. A custom render mode supplied to a system is owned by that system; do not give the same owned mode instance to two independently destroyed systems.
+The default render mode is shared by the implementation. A custom render mode supplied to a system is owned by that system. Do not give the same owned mode instance to two independently destroyed systems.
 
 ## Change modules deliberately
 
@@ -74,29 +68,25 @@ A module order is part of the effect. A later absolute scale or color module can
 
 ## Death hooks and gameplay
 
-Death records contain the result of the final integration step and every update module, including final velocity, scale and color. Death modules are useful for secondary visual effects. CPU and GPU death reporting have different timing and buffering costs. GPU reporting uses three asynchronous readback slots and a capacity-sized backlog, delivering batches in submission order and records within each batch in slot order. Overflow drops excess callbacks with a development warning. Clearing or destroying a system cancels pending callbacks; do not use it as an unqualified, same-frame gameplay authority.
+Death records contain the result of the final integration step and every update module, including final velocity, scale and color. Death modules are useful for secondary visual effects. CPU and GPU death reporting have different timing and buffering costs. GPU reporting uses three asynchronous readback slots and a capacity-sized backlog, delivering batches in submission order and records within each batch in slot order. Overflow drops excess callbacks with a development warning. Clearing or destroying a system cancels pending callbacks. Do not use it as an unqualified, same-frame gameplay authority.
 
 Bound secondary emissions so one burst cannot recursively create an unbounded effect. Setting a spawn rate to zero stops future rate-based spawning; existing particles continue until they expire or are explicitly cleared. Destroying the system ends its lifetime rather than merely fading its current population.
 
 ## Colour
 
-Particle colours are authored sRGB `Color` values. Keyframes in `ColorGradient` and the colour modules interpolate the authored components, so the CPU and both GPU paths agree numerically, and each particle's colour is converted to linear light and premultiplied once, in the render vertex stage. The particle texture is ordinary colour, and a system without a texture draws solid quads from a white colour default. Additive blending sums linear light, so overlapping particles accumulate in the same domain the rest of the scene is lit in; the sum is only carried above display white when the application uses an HDR working format. See [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/).
+Particle colors are authored sRGB `Color` values. Keyframes in `ColorGradient` and the color modules interpolate the authored components, so the CPU and both GPU paths agree numerically, and each particle's color is converted to linear light and premultiplied once, in the render vertex stage. The particle texture is ordinary color, and a system without a texture draws solid quads from a white color default. Additive blending sums linear light, so overlapping particles accumulate in the same domain the rest of the scene is lit in. The sum is only carried above display white when the application uses an HDR working format. See [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/).
 
 ## Own textures and systems separately
 
 A texture acquired through `this.loader` remains scene-loader-owned. The particle system uses it but is not permission to destroy a resource shared by another scope. Conversely, destroying a texture claim does not stand in for releasing a caller-owned system or custom render mode.
 
-Register the system with the scope that should update it. A scene-owned registry follows scene pause and teardown; an application-owned registry outlives an individual scene. Keep that choice explicit for effects that span navigation.
+Register the system with the scope that should update it. A scene-owned registry follows scene pause and teardown. An application-owned registry outlives an individual scene. Keep that choice explicit for effects that span navigation.
 
 ## Measure the complete effect
 
 Count, lifetime, module complexity, fill area, blend mode, readback, and target resolution all contribute to cost. Use `slotUpperBound` as the exclusive upper bound for particle indices. The range can contain holes. With host ownership, `aliveCount` reports live occupancy. With device ownership it reports the latest requested snapshot, or zero until `readGpuDiagnostics()` completes.
 
-<ExamplePreview chapter="particles" slug="emitter-basics" />
-
-Set Rate / s to zero without pausing the example. The main flame thins and disappears over the configured lifetime; the separate spark system keeps emitting. Restore the rate, then lengthen Lifetime / s while holding the rate fixed to see more flame particles coexist.
-
-<ExamplePreview chapter="particles" slug="gpu-particles" />
+[Open gpu particles in the Playground](/ExoJS/playground/?version=current&example=particles/gpu-particles)
 
 The GPU demonstration reports the selected simulation backend and frame interval. Its chosen particle budgets are illustrative, not benchmark results. See [Performance](/ExoJS/guide/debugging/performance/) for controlled comparisons and the [`ParticleSystem` reference](/ExoJS/api/particle-system/) for exact module and lifetime contracts.
 

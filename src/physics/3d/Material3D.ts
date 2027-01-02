@@ -1,6 +1,7 @@
 import type { Vector3Like } from '#math/Vector3';
 import { coefficient, ContactMaterial, type MaterialCombine, type MaterialOptions, mix, rule } from '#physics/ContactMaterial';
 
+/** Extends contact material settings with surface velocity and resistance to twisting around the contact normal. */
 export interface ContactMaterialOptions3D extends MaterialOptions {
   /** World velocity in m/s projected onto the contact tangent plane. */
   surfaceVelocity?: Vector3Like;
@@ -25,6 +26,7 @@ export interface ContactModifierContext3D {
   torsionalFriction: number;
 }
 
+/** Receives the current contact context so a simulation can adjust its response for that contact. */
 export type ContactModifier3D = (contact: ContactModifierContext3D) => void;
 
 export class Material3D extends ContactMaterial {

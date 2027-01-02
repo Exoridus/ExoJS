@@ -1,5 +1,6 @@
 import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 
+import { findApiTarget, parseApiNavigation } from '../lib/api-navigation';
 import { searchExamples } from '../lib/example-search';
 import { hasVisibleModal, isGlobalSearchShortcut } from '../lib/search-shortcuts';
 import { versionRouteBase, type VersionSearchScope } from '../lib/version-content';
@@ -83,6 +84,36 @@ interface SearchHit {
   marked?: boolean;
 }
 
+// Search the same channel-local names as the reference sidebar, before truncating Pagefind results.
+const namesByBase = new Map<string, Promise<ReturnType<typeof parseApiNavigation>>>();
+
+const exactApiHit = async (base: string, query: string): Promise<SearchHit | null> => {
+  if (!/^[a-z_$][\w$]*$/iu.test(query)) {
+    return null;
+  }
+
+  let pending = namesByBase.get(base);
+
+  if (!pending) {
+    pending = fetch(`${base}api-navigation/all.json`)
+      .then(async response => (response.ok ? parseApiNavigation(await response.json()) : null))
+      .catch(() => null);
+    namesByBase.set(base, pending);
+  }
+
+  const items = await pending;
+
+  if (!items) {
+    namesByBase.delete(base);
+
+    return null;
+  }
+
+  const match = findApiTarget(items, query);
+
+  return match ? { href: `${base}api/${match.path}`, title: match.title, excerpt: '', group: 'API' } : null;
+};
+
 type SearchStatus = 'idle' | 'searching' | 'done' | 'partial' | 'unavailable';
 
 // A settled search, tagged with the query it was computed for. Keeping the
@@ -144,10 +175,11 @@ const useGlobalSearch = (
                   })),
                 )
                 .catch(() => null);
-        const [pagefind, examples, archived] = await Promise.all([
+        const [pagefind, examples, archived, symbol] = await Promise.all([
           scope === 'stable' ? null : loadPagefind(baseUrl),
           scope === 'stable' ? null : searchExamples(baseUrl, trimmed),
           archive,
+          scope === 'stable' ? null : exactApiHit(baseUrl, trimmed),
         ]);
 
         if (id !== requestIdRef.current) {
@@ -173,9 +205,17 @@ const useGlobalSearch = (
           marked: true,
         }));
         const exampleHits = examples ?? [];
-        const combined = [...exampleHits.slice(0, 6), ...documentation, ...exampleHits.slice(6)];
+        const combined = [...(symbol ? [symbol] : []), ...exampleHits.slice(0, 6), ...documentation, ...exampleHits.slice(6)];
         const unique = [...new Map(combined.map(hit => [hit.href, hit])).values()];
-        const localAvailable = data !== null || examples !== null;
+        const localAvailable = data !== null || examples !== null || symbol !== null;
+        // Pagefind can rank ApplicationOptions above Application. Keep an
+        // exact title in view before the combined version list is truncated.
+        const exact = symbol ? 0 : unique.findIndex(hit => hit.title.toLowerCase() === trimmed.toLowerCase());
+
+        if (exact > 0) {
+          unique.unshift(...unique.splice(exact, 1));
+        }
+
         const currentHits = unique.slice(0, archived?.length ? 6 : MAX_HITS);
         const hits = scope === 'stable' ? (archived ?? []) : [...currentHits, ...(archived ?? [])];
         let status: SearchResult['status'] = 'done';

@@ -1,0 +1,49 @@
+---
+import { parseApiProse } from '../lib/api-prose';
+import type { SignatureLink } from './ApiSignature.astro';
+import InlineCode from './InlineCode.astro';
+
+interface Props {
+  links?: ReadonlyMap<string, SignatureLink>;
+  text: string;
+}
+
+const { text, links } = Astro.props;
+const paragraphs = parseApiProse(text);
+---
+
+{paragraphs.map(paragraph => (
+  <p>
+    {paragraph.runs.map(run => {
+      if (run.kind === 'code') {
+        const target = links?.get(run.text);
+
+        if (target) {
+          return (
+            <a href={target.href}>
+              <InlineCode text={run.text} />
+            </a>
+          );
+        }
+
+        return <InlineCode text={run.text} />;
+      }
+
+      if (run.kind === 'strong') {
+        return <strong>{run.text}</strong>;
+      }
+
+      if (run.kind === 'link') {
+        const external = /^https?:\/\//i.test(run.href);
+
+        return (
+          <a href={run.href} rel={external ? 'noreferrer noopener' : undefined} target={external ? '_blank' : undefined}>
+            {run.text}
+          </a>
+        );
+      }
+
+      return run.text;
+    })}
+  </p>
+))}

@@ -116,7 +116,7 @@ it('fits bars in displayed pixels and reports the unobstructed height', () => {
   const panel = demoPanel({ layout: 'bar', controls: {}, hint: 'Drag the subject' });
   Object.defineProperty(panel.element, 'offsetHeight', { value: 48 });
   const viewport = panel.fit({ width: 1280, height: 720 }, canvas);
-  expect(viewport).toEqual({ scale: 2.5, width: 512, height: 288, compact: true, contentHeight: 240 });
+  expect(viewport).toEqual({ scale: 2.5, width: 512, height: 288, compact: true, contentHeight: 240, topWidth: 512 });
   expect(panel.element.style.transform).toBe('scale(1)');
   expect(panel.fit({ width: 1280, height: 720 }, canvas)).toBe(viewport);
   panel.dispose();

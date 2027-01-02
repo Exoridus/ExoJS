@@ -2,11 +2,13 @@ import { Quaternion } from '#math/Quaternion';
 import { Vector3 } from '#math/Vector3';
 import type { Node3D } from '#rendering/3d/Node3D';
 
+/** Modifies local pose positions and rotations for one sample. Apply the supplied weight once and leave the pose untouched at zero. */
 export interface PoseModifier3D {
   /** Apply the supplied influence once to local position/rotation only. Zero must leave the pose unchanged. */
   apply(time: number, weight: number): void;
 }
 
+/** Places a weighted modifier in the pose, contact or finishing stage of the animation stack. */
 export interface PosePass3D {
   readonly stage: 'pose' | 'contact' | 'finish';
   readonly modifier: PoseModifier3D;

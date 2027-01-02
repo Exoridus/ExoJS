@@ -6,6 +6,7 @@ export const ASSET_PACK_ASSET_ROW_SIZE = 112;
 export const ASSET_PACK_BLOCK_ROW_SIZE = 112;
 export const ASSET_PACK_VERSION = 1;
 
+/** Compression applied to a stored block. Use none for uncompressed bytes or deflate-raw for a raw DEFLATE stream. */
 export type AssetPackCodec = 'none' | 'deflate-raw';
 
 /** Limits are checked before allocations or decoder invocation. */
@@ -25,6 +26,7 @@ export const DEFAULT_ASSET_PACK_LIMITS = Object.freeze({
   maxReadBytes: 256 * 1024 * 1024,
 });
 
+/** Locates the index and signature within an ExoPack file. Offsets and lengths are measured in bytes. */
 export interface AssetPackHeader {
   readonly flags: number;
   readonly byteLength: number;
@@ -36,6 +38,7 @@ export interface AssetPackHeader {
   readonly indexHash: string;
 }
 
+/** A byte range within a decoded block. An asset can span several blocks. */
 export interface AssetPackSpan {
   readonly block: number;
   readonly offset: number;
@@ -56,6 +59,7 @@ export interface AssetPackEntry {
   readonly options?: unknown;
 }
 
+/** Describes one stored block. Use storedSize for the byte range to read and decodedSize for the size after decoding. */
 export interface AssetPackBlock {
   readonly offset: number;
   readonly storedSize: number;

@@ -5,6 +5,7 @@ import { Container } from '#rendering/Container';
 import { Mesh } from '#rendering/mesh/Mesh';
 import { Texture } from '#rendering/texture/Texture';
 
+/** Selects the font container used by the loader, such as WOFF2 or TrueType. */
 export type FontFormat = 'woff2' | 'woff' | 'ttf' | 'otf';
 
 const fontMime: Record<FontFormat, string> = {
@@ -20,6 +21,7 @@ const assertPositiveFinite = (name: string, value: number): void => {
   }
 };
 
+/** Sets CSS, dimensions and raster resolution for text rendered from HTML. */
 export interface HTMLTextOptions {
   /**
    * CSS injected inside a &lt;style&gt; tag within the SVG foreignObject. There

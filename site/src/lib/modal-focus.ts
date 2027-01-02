@@ -51,7 +51,10 @@ export const activateModalFocus = (root: HTMLElement, onClose: () => void, getOp
       return;
     }
 
-    focusFirst();
+    // Somebody can be faster than this frame. Their place in the modal stays.
+    if (document.activeElement === root || !root.contains(document.activeElement)) {
+      focusFirst();
+    }
   };
 
   frame = requestAnimationFrame(focusWhenVisible);

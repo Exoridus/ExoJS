@@ -15,6 +15,7 @@ import type { CameraRig } from './CameraRig';
 import type { CameraState } from './CameraState';
 import { CameraTransition } from './CameraTransition';
 
+/** Sets the duration, easing and path used to move between camera states. */
 export interface CameraTransitionOptions {
   /** Transition time in seconds. Omit for an immediate cut. */
   readonly duration?: Seconds | number;

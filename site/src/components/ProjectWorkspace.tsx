@@ -13,6 +13,7 @@ import type { PlaygroundProject } from '../lib/project-types';
 import { siteBuild } from '../lib/site-build-info';
 import { buildPublicUrl } from '../lib/url-builder';
 import { Editor, type EditorProps } from './Editor';
+import { Glyph } from './Glyph';
 import styles from './ProjectWorkspace.module.scss';
 import { css } from './react-utils';
 
@@ -380,71 +381,73 @@ const LoadedWorkspace = ({
     </>
   );
 
+  const context = (
+    <div className={css(styles, 'header')} data-example-header>
+      {props.showSidebarToggle && (
+        <button
+          type="button"
+          ref={sidebarToggleRef}
+          className={css(styles, 'navigation-toggle')}
+          aria-label="Toggle example navigation"
+          aria-expanded={props.sidebarOpen}
+          onClick={props.onToggleSidebar}
+          title="Examples (Ctrl+Shift+E)"
+        >
+          <Glyph name="list" />
+          <span>Examples</span>
+        </button>
+      )}
+      <a
+        className={css(styles, 'back')}
+        href={galleryUrl}
+        onClick={event => {
+          if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+            event.preventDefault();
+            void session.flush().then(saved => {
+              if (saved) {
+                props.onBack?.();
+              }
+            });
+          }
+        }}
+      >
+        Gallery
+      </a>
+      <svg className={css(styles, 'separator')} viewBox="0 0 8 12" width="6" height="10" aria-hidden="true">
+        <path d="m1.5 1.5 4.5 4.5-4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+      <h1 className={css(styles, 'project-title')} title={project.name}>
+        {project.name}
+      </h1>
+      <span
+        className={css(styles, 'save')}
+        role="status"
+        data-status={status}
+        title={
+          {
+            pristine: undefined,
+            saving: 'Saving...',
+            saved: 'Saved in this browser',
+            unsaved: 'Not saved',
+            conflict: 'Changed in another tab',
+          }[status]
+        }
+      >
+        {status !== 'pristine' && (
+          <>
+            <span aria-hidden="true">{{ saved: '✓', saving: '○', unsaved: '!', conflict: '!' }[status]}</span>
+            <span className={css(styles, 'save-label')}>
+              {{ saving: 'Saving...', saved: 'Saved', unsaved: 'Not saved', conflict: 'Conflict' }[status]}
+            </span>
+          </>
+        )}
+      </span>
+    </div>
+  );
+
   return (
     <section className={css(styles, 'root')} aria-label="Project workspace" data-project-id={project.id}>
-      <header className={css(styles, 'header')} data-example-header>
-        {props.showSidebarToggle && (
-          <button
-            type="button"
-            ref={sidebarToggleRef}
-            className={css(styles, 'navigation-toggle')}
-            aria-label="Toggle example navigation"
-            aria-expanded={props.sidebarOpen}
-            onClick={props.onToggleSidebar}
-            title="Examples (Ctrl+Shift+E)"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.5" />
-              <path d="M9 4v16M5.5 8h1M5.5 12h1" stroke="currentColor" strokeWidth="1.5" />
-            </svg>
-          </button>
-        )}
-        <a
-          className={css(styles, 'back')}
-          href={galleryUrl}
-          onClick={event => {
-            if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-              event.preventDefault();
-              void session.flush().then(saved => {
-                if (saved) {
-                  props.onBack?.();
-                }
-              });
-            }
-          }}
-        >
-          Gallery
-        </a>
-        <span className={css(styles, 'separator')} aria-hidden="true">
-          /
-        </span>
-        <h1 className={css(styles, 'project-title')} title={project.name}>
-          {project.name}
-        </h1>
-        <span
-          className={css(styles, 'save')}
-          role="status"
-          data-status={status}
-          title={
-            {
-              pristine: undefined,
-              saving: 'Saving...',
-              saved: 'Saved in this browser',
-              unsaved: 'Not saved',
-              conflict: 'Changed in another tab',
-            }[status]
-          }
-        >
-          {status !== 'pristine' && (
-            <>
-              <span aria-hidden="true">{{ saved: '✓', saving: '○', unsaved: '!', conflict: '!' }[status]}</span>
-              <span className={css(styles, 'save-label')}>
-                {{ saving: 'Saving...', saved: 'Saved', unsaved: 'Not saved', conflict: 'Conflict' }[status]}
-              </span>
-            </>
-          )}
-        </span>
-      </header>
+      {context}
       {incompatible && (
         <div className={css(styles, 'compatibility')} role="status">
           <p>

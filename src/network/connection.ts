@@ -1,5 +1,6 @@
 /** Reliable messages are FIFO. Latest packets may be dropped or reordered. */
 export type Delivery = 'ordered' | 'latest';
+/** Pairs a serialized message with the delivery policy the transport should use. */
 export interface NetworkPacket {
   readonly text: string;
   readonly delivery: Delivery;
@@ -17,6 +18,7 @@ export interface NetworkConnection {
   close(reason?: string): void;
 }
 
+/** Bounds packet size and queue capacity and provides a high-water threshold for flow control. */
 export interface NetworkLimits {
   /** UTF-8 bytes per message. Defaults to 16 KiB. */
   maxBytes?: number;

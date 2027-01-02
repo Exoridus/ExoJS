@@ -62,7 +62,7 @@ const makeZonePlate = (): HTMLCanvasElement => {
 const controls = {
   magnify: slider('Magnify', { min: 1, max: 8, value: 3, step: 0.1 }),
   minify: slider('Minify', { min: 0.1, max: 0.5, value: 0.25, step: 0.01 }),
-  snap: choice('Pixel snap', ['None', 'Position', 'Geometry']),
+  snap: choice('Pixel snap', ['Compare', 'None', 'Position', 'Geometry']),
   motion: toggle('Motion', true),
 };
 class TextureSamplingScene extends Scene {
@@ -122,8 +122,14 @@ class TextureSamplingScene extends Scene {
     }
 
     this.root.setScale(view.scale);
-    const drift = Math.sin(this.elapsed * 1.8) * 0.45;
-    const snap = { None: PixelSnapMode.None, Position: PixelSnapMode.Position, Geometry: PixelSnapMode.Geometry }[this.panel.values.snap];
+    const compare = this.panel.values.snap === 'Compare';
+    const drift = compare ? Math.sin(this.elapsed * 0.6) * 8 : Math.sin(this.elapsed * 1.8) * 0.45;
+    const snap = {
+      Compare: PixelSnapMode.None,
+      None: PixelSnapMode.None,
+      Position: PixelSnapMode.Position,
+      Geometry: PixelSnapMode.Geometry,
+    }[this.panel.values.snap];
     this.grid.clear();
     this.grid.lineWidth = 1;
     this.grid.lineColor = new Color(255, 255, 255, 0.12);
@@ -136,13 +142,26 @@ class TextureSamplingScene extends Scene {
       this.grid.drawLine(0, y, view.width, y);
     }
 
+    // Scale both rows together so each column shows the same two source regions.
+    const magnified = 32 * this.panel.values.magnify;
+    const minified = 256 * this.panel.values.minify;
+    const fit = Math.max(
+      0.1,
+      Math.min(1, (view.topWidth / 3 - 18) / Math.max(magnified, minified), (view.contentHeight - 34) / (magnified + minified)),
+    );
+    const top = 24 + Math.max(0, view.contentHeight - 34 - (magnified + minified) * fit) / 2;
+
     for (let i = 0; i < 3; i++) {
-      const x = (view.width * (i + 0.5)) / 3;
-      this.magnified[i].setPosition(x + drift, view.contentHeight * 0.34).setScale(this.panel.values.magnify);
-      this.minified[i].setPosition(x + drift, view.contentHeight * 0.77).setScale(this.panel.values.minify);
-      this.magnified[i].pixelSnapMode = snap;
-      this.minified[i].pixelSnapMode = snap;
-      this.labels[i].setPosition(x * view.scale, 14 * view.scale).setScale(view.scale);
+      const x = (view.topWidth * (i + 0.5)) / 3;
+      this.magnified[i].setPosition(x + drift, top + (magnified * fit) / 2).setScale(this.panel.values.magnify * fit);
+      this.minified[i].setPosition(x + drift, top + 6 + (magnified + minified / 2) * fit).setScale(this.panel.values.minify * fit);
+      const sample = [PixelSnapMode.None, PixelSnapMode.Position, PixelSnapMode.Geometry][i];
+      this.labels[i].text = compare ? ['None', 'Position', 'Geometry'][i] : MODES[i].label;
+      this.magnified[i].texture!.scaleMode = compare ? ScaleModes.Nearest : MODES[i].scaleMode;
+      this.magnified[i].pixelSnapMode = compare ? sample : snap;
+      this.minified[i].pixelSnapMode = compare ? sample : snap;
+      this.labels[i].style.fontSize = Math.min(14, view.topWidth / 20);
+      this.labels[i].setPosition(x * view.scale, 12 * view.scale).setScale(view.scale);
     }
 
     this.app.rendering.view
@@ -150,7 +169,7 @@ class TextureSamplingScene extends Scene {
       .setZoom(this.zoom);
     const canvas = this.app.canvas as HTMLCanvasElement;
     this.panel.status(
-      `CSS ${view.width.toFixed(0)}x${view.height.toFixed(0)} | logical ${this.app.width}x${this.app.height} | buffer ${canvas.width}x${canvas.height} | DPR ${devicePixelRatio} | ratio ${this.app.pixelRatio} | zoom ${this.zoom.toFixed(2)} | camera ${this.cameraMotion ? 'moving' : 'still'}`,
+      `Fit ${Math.round(fit * 100)}% | CSS ${view.width.toFixed(0)}x${view.height.toFixed(0)} | logical ${this.app.width}x${this.app.height} | buffer ${canvas.width}x${canvas.height} | DPR ${devicePixelRatio} | ratio ${this.app.pixelRatio} | zoom ${this.zoom.toFixed(2)} | camera ${this.cameraMotion ? 'moving' : 'still'}`,
     );
   }
 

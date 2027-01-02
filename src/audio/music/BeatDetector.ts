@@ -23,6 +23,7 @@ import type { ManualMeter, MeterEstimate } from './meterTypes';
  */
 export type BeatDetectorSource = AudioBus | Voice | MediaStream | AudioNode | null;
 
+/** Bounds the tempo search and sets the FFT and hop sizes. Separate time windows let the detector report rapid changes and a steadier estimate. */
 export interface BeatDetectorOptions {
   /** Minimum detectable BPM. Positive and finite, below maxBpm. Default 50. */
   minBpm?: number;
@@ -103,6 +104,7 @@ export interface BeatDetectorOptions {
   justBeatWindow?: number;
 }
 
+/** Reports the detected pulse on the audio clock. Use beat confidence separately from the confidence of the tempo estimate. */
 export interface BeatInfo {
   /** audioContext.currentTime when the beat occurred. */
   audioTime: number;
@@ -136,6 +138,7 @@ export interface BeatInfo {
   status: 'provisional' | 'locked';
 }
 
+/** Reports a bar boundary with its audio-clock time, bar number and tempo confidence. */
 export interface BarInfo {
   audioTime: number;
   tempo: number;
@@ -144,17 +147,20 @@ export interface BarInfo {
   barNumber: number;
 }
 
+/** Specifies the count and note division of a musical measure. For example, 3 over 4 represents three quarter notes per bar. */
 export interface TimeSignature {
   numerator: number;
   denominator: number;
 }
 
+/** Pairs a possible tempo in beats per minute with the evidence score used to rank it. */
 export interface TempoCandidate {
   bpm: number;
   /** Relative periodicity score; neither normalized nor a calibrated probability. */
   score: number;
 }
 
+/** Splits measured energy into low, middle and high frequency bands for frequency-sensitive reactions. */
 export interface BandEnergy {
   low: number;
   mid: number;

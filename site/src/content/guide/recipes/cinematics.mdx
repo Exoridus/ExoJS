@@ -11,6 +11,11 @@ import Callout from '../../../components/Callout.astro';
 
 A cinematic (or cutscene) is a choreographed sequence where the camera moves, dialogue appears, characters animate, music swells, and the player's input is temporarily suspended, all driven by timing. ExoJS provides tweens and `TweenSequencer` for animation timing, `View` for camera movement, scene-owned audio for music, and `app.scenes.change(...)` for transitioning between game states. This recipe coordinates a short sequence with independent tweens and delays.
 
+<a id="boss-intro-cinematic"></a>
+<ExamplePreview chapter="showcase" slug="boss-intro-cinematic" />
+
+A boss-intro cutscene: shutter bars open, camera pans, boss scales up, title reveals character-by-character, music swells. All driven by parallel tweens with staggered delays.
+
 ## Approach
 
 A cinematic is a scene. Tweens drive its camera pan, title reveal, character entrance, and music fade. Create them through `this.tweens` and play music through `this.audio` so they stop when the scene ends. Keep references to the sequence's own tweens so skip can stop them without interrupting animation elsewhere in the application. `CinematicScene` below implements the visuals; `CutsceneFlowScene` extends it with skip input and a return to gameplay.
@@ -21,7 +26,7 @@ A cinematic is a scene. Tweens drive its camera pan, title reveal, character ent
   source="examples/guides/cinematics/cinematic-scene.ts"
   region="cinematic-scene"
   language="ts"
-  title="examples/guides/cinematics/cinematic-scene.ts"
+  title="Cinematic scene"
 />
 
 ## The timeline
@@ -37,7 +42,7 @@ The sequence above runs as follows:
 | 2.6s | The full title is visible. |
 | 2.9s | Boss reaches its final scale. |
 | 3.5s | The flow scene starts closing the shutter bars. |
-| 4.1s | The bars are closed; the return to gameplay begins. |
+| 4.1s | The bars are closed. The return to gameplay begins. |
 
 Each tween operates independently — they don't need to know about each other. The `delay()` method offsets the start time. The `.onUpdate()` callback on the title tween drives the character reveal, mirroring the typewriter pattern from [Dialogues and progress](/ExoJS/guide/runtime/ui-and-widgets/#dialogues-and-progress).
 
@@ -49,7 +54,7 @@ Navigate to the cinematic scene from the game to fully replace the active scene 
   source="examples/guides/cinematics/cutscene-flow.ts"
   region="enter-cinematic"
   language="ts"
-  title="examples/guides/cinematics/cutscene-flow.ts"
+  title="Enter cinematic"
 />
 
 `scenes.change` is asynchronous — the incoming scene's `load()` has to run before it can activate — and the `void` says the caller is not waiting for it. Switching from an input handler or a tween callback, as here, is exactly that case: there is nothing to hand the promise to. Await it instead when the code around the switch depends on the new scene being live, and catch it if a failed switch needs to reach the player.
@@ -60,7 +65,7 @@ Because the cinematic is now the only active scene, the game scene neither rende
   source="examples/guides/cinematics/cutscene-flow.ts"
   region="return-to-game"
   language="ts"
-  title="examples/guides/cinematics/cutscene-flow.ts"
+  title="Return to game"
 />
 
 The closing shutter bars animate over the scene, then `change(...)` transitions back to the game with a fade.
@@ -73,7 +78,7 @@ If you want the shutter bars or subtitle text to stay in screen space and be imm
   source="examples/guides/cinematics/letterbox.ts"
   region="letterbox-bars"
   language="ts"
-  title="examples/guides/cinematics/letterbox.ts"
+  title="Letterbox bars"
 />
 
 Use `scene.ui` for any overlay that must remain fixed to the screen — subtitles, dialogue boxes, skip prompts.
@@ -90,16 +95,16 @@ Call `stop()` on the stored tween references, then explicitly assign the camera,
   source="examples/guides/cinematics/cutscene-flow.ts"
   region="skip-input"
   language="ts"
-  title="examples/guides/cinematics/cutscene-flow.ts"
+  title="Skip input"
 />
 
-The return timer and skip input call the same guarded method. `stopAndSnap()` stops this sequence's stored tweens and assigns its final state before navigation; the guard prevents two input events from starting concurrent changes:
+The return timer and skip input call the same guarded method. `stopAndSnap()` stops this sequence's stored tweens and assigns its final state before navigation. The guard prevents two input events from starting concurrent changes:
 
 <SourceSnippet
   source="examples/guides/cinematics/cutscene-flow.ts"
   region="skip-stop-snap"
   language="ts"
-  title="examples/guides/cinematics/cutscene-flow.ts"
+  title="Skip stop snap"
 />
 
 ## Orchestrating beats with a `Sequencer`
@@ -110,19 +115,19 @@ When beats depend on each other - wait for a sound, then for the player, then ha
   source="examples/showcase/boss-intro-sequence.ts"
   region="boss-intro-sequence"
   language="ts"
-  title="examples/showcase/boss-intro-sequence.ts"
+  title="Boss intro sequence"
 />
 
 - Every wait is delegated with `yield*`, and its result is the value of the expression: `const [winner] = yield* context.waitFor(roundEnded)`, `const delta = yield* context.nextFrame()`.
-- `context.waitFor` takes a `Signal`, a condition, a promise or a native `Completion`. A condition is first checked on the tick after the wait began, so `() => confirm.pressed` waits for a fresh press of the action. A key already held, or one the player rebinds away from, does not count. Conditions must return synchronously. Pass a promise directly to `waitFor` when waiting for asynchronous work; an async condition fails the wait instead of advancing the next beat.
-- `context.all([...])` runs branches side by side until every one completes; `context.race([...])` stops at the first and cancels the sequence branches it started. Join inputs can be generator functions of their own context, existing sequence handles or native completions. Pass existing operations directly with `yield* context.all([pan, playback, fade])`; completions use the same next-tick delivery as `waitFor`. Supplied handles and operations are borrowed by the join: abandoning it does not cancel them. Their original ownership remains, so a handle created with `context.start(...)` is still cancelled when its owning step ends. To own an operation, use a branch such as `c => c.waitFor(pan, { cancelOnExit: true })`. Function inputs must return sequence generators; they remain useful when the branch should start the work itself. Continue to wrap promises with `c => c.waitFor(promise)`.
-- `context.start(branch)` starts a sequence in the background and returns a handle to join later with `yield* context.waitFor(handle)`; it is cancelled if it is still running when its owner ends, and its failure is thrown into its owner.
+- `context.waitFor` takes a `Signal`, a condition, a promise or a native `Completion`. A condition is first checked on the tick after the wait began, so `() => confirm.pressed` waits for a fresh press of the action. A key already held, or one the player rebinds away from, does not count. Conditions must return synchronously. Pass a promise directly to `waitFor` when waiting for asynchronous work. An async condition fails the wait instead of advancing the next beat.
+- `context.all([...])` runs branches side by side until every one completes; `context.race([...])` stops at the first and cancels the sequence branches it started. Join inputs can be generator functions of their own context, existing sequence handles or native completions. Pass existing operations directly with `yield* context.all([pan, playback, fade])`; completions use the same next-tick delivery as `waitFor`. Supplied handles and operations are borrowed by the join: abandoning it does not cancel them. Their original ownership remains, so a handle created with `context.start(...)` is still cancelled when its owning step ends. To own an operation, use a branch such as `c => c.waitFor(pan, { cancelOnExit: true })`. Function inputs must return sequence generators. They remain useful when the branch should start the work itself. Continue to wrap promises with `c => c.waitFor(promise)`.
+- `context.start(branch)` starts a sequence in the background and returns a handle to join later with `yield* context.waitFor(handle)`. It is cancelled if it is still running when its owner ends, and its failure is thrown into its owner.
 - Calling another generator with `yield* step(context)` nests it in the same flow.
 - `yield* context.waitFor(tween.start())` waits for that particular run, including its repeats. If the sequence stops waiting, the run keeps going. Pass `{ cancelOnExit: true }` when the sequence owns the action and should stop it as part of cleanup. Use `tween.play()` to start the tween and retain the tween itself, as the first example does with its list of tweens to stop.
 
 A `Completion<T>` describes one execution. Its `outcome` is undefined while running, then stays completed with a value, cancelled, or failed with an error. `TweenRun`, `CameraTransition` and `AnimationPlayback` implement this contract. Starting the same tween again cancels its previous run; cancelling that old handle cannot stop the replacement. In a generator, `waitFor` returns the completed value and throws on failure or cancellation, so a later beat only runs if its prerequisite completed. The [camera rig reveal](/ExoJS/guide/recipes/camera-follow-and-parallax/#compose-a-camera-rig) uses the same wait to hand control back after a shot.
 
-`sequencer.play(...)` returns a handle. `handle.cancel()` is the skip: every branch stops at once, entered `finally` blocks run synchronously, innermost first, and waits marked `cancelOnExit` cancel their owned runs, including the pan tween in this example. Cancellation is cooperative - it closes the generator where it waits - so a promise the sequence handed to other code keeps running; pass `context.signal` to APIs that accept an `AbortSignal`. Ending the scene cancels its sequences the same way, and each `play` is an independent run, so replaying is playing again. `await handle.done` resolves with how the run ended - completed, cancelled or failed - without changing when anything runs.
+`sequencer.play(...)` returns a handle. `handle.cancel()` is the skip: every branch stops at once, entered `finally` blocks run synchronously, innermost first, and waits marked `cancelOnExit` cancel their owned runs, including the pan tween in this example. Cancellation is cooperative - it closes the generator where it waits - so a promise the sequence handed to other code keeps running. Pass `context.signal` to APIs that accept an `AbortSignal`. Ending the scene cancels its sequences the same way, and each `play` is an independent run, so replaying is playing again. `await handle.done` resolves with how the run ended - completed, cancelled or failed - without changing when anything runs.
 
 A run cancelled before its first sequencer update never enters its generator body or `finally`. Acquire resources and change reversible presentation state inside the generator's `try`. If the caller changes a flag or acquires a resource before `play`, it also needs an idempotent cleanup path for cancellation before the run starts.
 
@@ -134,16 +139,11 @@ For a single boss intro, one scene with delayed tweens is sufficient. For sequen
 
 ## Examples
 
-<a id="boss-intro-cinematic"></a>
-<ExamplePreview chapter="showcase" slug="boss-intro-cinematic" />
-
-A boss-intro cutscene: shutter bars open, camera pans, boss scales up, title reveals character-by-character, music swells. All driven by parallel tweens with staggered delays.
-
 <a id="boss-intro-sequence"></a>
-<ExamplePreview chapter="showcase" slug="boss-intro-sequence" />
+[Open boss intro sequence in the Playground](/ExoJS/playground/?version=current&example=showcase/boss-intro-sequence)
 
 An in-game boss introduction written as one sequence: it takes over input and camera while the world keeps moving, pans to the boss, plays a spatial roar with a shake, waits for a confirming press and hands control back. Skip, pause, replay and scene replacement each leave nothing behind.
 
 ## Where to go next
 
-Continue with [Build Collect & Survive](/ExoJS/guide/recipes/build-orb-dodge/), which combines input, collision, scoring and scene changes in one small game. If overlap checks are new to you, read [Collision detection](/ExoJS/guide/recipes/gameplay-collision/) first. To experiment with any pattern from the Guide, open the [Playground](/ExoJS/playground/) and edit the examples directly.
+For a related example, see [Build Collect & Survive](/ExoJS/guide/recipes/build-orb-dodge/), which combines input, collision, scoring and scene changes in one small game. If overlap checks are new to you, read [Collision detection](/ExoJS/guide/recipes/gameplay-collision/) first. To experiment with any pattern from the Guide, open the [Playground](/ExoJS/playground/) and edit the examples directly.

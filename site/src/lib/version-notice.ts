@@ -48,8 +48,8 @@ export const channelVersionNotice = (build: VersionBuildIdentity): VersionNotice
   if (build.channel === 'next') {
     return {
       tone: 'development',
-      title: 'Next · Development preview',
-      message: `Unreleased APIs may change · commit ${build.sourceSha.slice(0, 12)}.`,
+      title: 'Next:',
+      message: 'unreleased documentation',
       stableHref,
     };
   }

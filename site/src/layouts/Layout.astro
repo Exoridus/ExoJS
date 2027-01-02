@@ -6,11 +6,12 @@ interface Props {
   description?: string;
   fillViewport?: boolean;
   compact?: boolean;
+  noindex?: boolean;
 }
 
 const { title = 'ExoJS', description = 'ExoJS docs', fillViewport = false, compact = false } = Astro.props;
 ---
 
-<AppShell title={title} description={description} fillViewport={fillViewport} compact={compact}>
+<AppShell noindex={Astro.props.noindex} title={title} description={description} fillViewport={fillViewport} compact={compact}>
   <slot />
 </AppShell>

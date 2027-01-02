@@ -17,6 +17,7 @@ export interface ParticleInheritance {
   readonly seed?: boolean;
 }
 
+/** Selects the event that spawns particles, the properties they inherit and the maximum number to emit. */
 export interface SpawnOnEventOptions {
   readonly trigger: ParticleEventTrigger;
   readonly inherit?: ParticleInheritance;

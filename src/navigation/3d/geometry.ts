@@ -19,6 +19,7 @@ export const point = (p: Vector3Like): Vector3Like => {
   return { x, y, z };
 };
 
+/** Delimits a spatial query with minimum and maximum corners. */
 export interface NavigationBounds3D {
   readonly min: Vector3Like;
   readonly max: Vector3Like;

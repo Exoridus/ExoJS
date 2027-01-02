@@ -13,6 +13,7 @@ export interface MelodyObservation {
   readonly sequence?: number;
 }
 
+/** Aligns pitch observations to a reference start time and sets the tolerated timing gaps and pitch error in cents. */
 export interface MelodyMatcherOptions {
   /** Observation clock time of chart zero, before latency compensation. Defaults to zero. */
   referenceStartAudioTime?: number;

@@ -936,6 +936,8 @@ export interface DemoViewport {
   readonly height: number;
   readonly compact: boolean;
   readonly contentHeight: number;
+  /** Width available beside the Guide's top-right control. */
+  readonly topWidth: number;
 }
 
 export type DemoStatusTone = 'neutral' | 'info' | 'warning' | 'success' | 'error';
@@ -969,7 +971,7 @@ export const unitsPerCssPixel = (app: { height: number }, host: HTMLElement): nu
 };
 
 const createOverlayFitter = (element: HTMLElement, corner: OverlayCorner, bar: boolean) => {
-  const viewport = { scale: 0, width: 0, height: 0, compact: false, contentHeight: 0 };
+  const viewport = { scale: 0, width: 0, height: 0, compact: false, contentHeight: 0, topWidth: 0 };
 
   let lastZoom = 0;
 
@@ -1002,6 +1004,7 @@ const createOverlayFitter = (element: HTMLElement, corner: OverlayCorner, bar: b
       }
     }
 
+    viewport.topWidth = width;
     viewport.contentHeight = Math.max(0, height - element.offsetHeight - (bar ? 0 : 24));
 
     return viewport;
@@ -1301,6 +1304,21 @@ export const demoPanel = <const C extends Record<string, DemoControlSpec>>(
   const element = new Panel();
   element.zIndex = 100;
   scene.ui.addChild(element);
+  // In a Guide frame the scene owns the available height until the reader opens the controls.
+  const disclosure = document.body.hasAttribute('data-guide')
+    ? new Button({ label: 'Controls', width: 96, height: 40, fontSize: 14 })
+    : null;
+
+  if (disclosure) {
+    element.visible = false;
+    scene.ui.addChild(disclosure);
+    disclosure.onClick.add(() => {
+      element.visible = !element.visible;
+      disclosure.label = element.visible ? 'Close' : 'Controls';
+      dirty = true;
+    });
+  }
+
   const title = new Label(options.title ?? '', { fontSize: 16 });
   element.addChild(title);
   const hint = new Label(options.hint ?? '', { fontSize: 13 });
@@ -1323,7 +1341,7 @@ export const demoPanel = <const C extends Record<string, DemoControlSpec>>(
   let dirty = true;
   let statusTone: DemoStatusTone = 'neutral';
   let lastRootScale = 0;
-  const viewport = { scale: 0, width: 0, height: 0, compact: false, contentHeight: 0 };
+  const viewport = { scale: 0, width: 0, height: 0, compact: false, contentHeight: 0, topWidth: 0 };
 
   const commit = <K extends keyof C>(key: K, value: DemoControlValue<C[K]>): void => {
     if (syncing || disposed) {
@@ -1488,8 +1506,23 @@ export const demoPanel = <const C extends Record<string, DemoControlSpec>>(
     dirty = false;
     lastRootScale = rootScale;
     Object.assign(viewport, { scale, width, height, compact: width < 720 || height < 420 });
+
+    viewport.topWidth = disclosure ? Math.max(1, width - 108) : width;
+
+    if (disclosure) {
+      disclosure.setScale(scale / rootScale).setPosition((Math.max(0, width - 102) * scale) / rootScale, (6 * scale) / rootScale);
+
+      if (!element.visible) {
+        viewport.contentHeight = height;
+
+        return viewport;
+      }
+    }
+
     const bar = options.layout === 'bar' || viewport.compact;
-    const corner = bar ? 'bottom-left' : (options.corner ?? 'bottom-left');
+    // The Guide button only conflicts with the top right. Preserve a
+    // bottom-right rail when the scene leaves space for it on wide canvases.
+    const corner = bar || (disclosure && options.corner === 'top-right') ? 'bottom-left' : (options.corner ?? 'bottom-left');
     const panelWidth = bar ? width : Math.min(300, Math.max(0, width - 24));
     const innerWidth = Math.max(1, panelWidth - 24);
     const columns = Math.max(1, Math.floor((innerWidth + 12) / 220));
@@ -1564,6 +1597,7 @@ export const demoPanel = <const C extends Record<string, DemoControlSpec>>(
     if (!disposed) {
       disposed = true;
       app.onFrame.remove(onFrame);
+      disclosure?.destroy();
 
       if (!element.destroyed) {
         element.destroy();

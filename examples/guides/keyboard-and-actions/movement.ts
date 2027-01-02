@@ -1,22 +1,39 @@
-import { Scene, type Seconds } from '@codexo/exojs';
+import { Application, Color, Scene, type Seconds } from '@codexo/exojs';
 import { ActionMap, ButtonAction, GamepadButton, Keyboard } from '@codexo/exojs/input';
-import { Sprite } from '@codexo/exojs/rendering';
+import { Graphics } from '@codexo/exojs/rendering';
 
-interface Player {
-  onGround: boolean;
-  velocity: { y: number };
-  jump(): void;
-  move(dx: number, dy: number): void;
+class Player extends Graphics {
+  private remaining = 0;
+
+  constructor() {
+    super();
+    this.fillColor = new Color(120, 214, 248);
+    this.drawCircle(0, 0, 16);
+    this.setPosition(320, 180);
+  }
+
+  get onGround(): boolean {
+    return this.remaining <= 0;
+  }
+
+  jump(): void {
+    this.remaining = 0.4;
+  }
+
+  advance(delta: Seconds): void {
+    this.remaining = Math.max(0, this.remaining - delta);
+    this.setScale(1 + 0.5 * Math.sin((Math.PI * this.remaining) / 0.4));
+  }
 }
 
 class WasdScene extends Scene {
-  private sprite = new Sprite();
+  private player = new Player();
   private move = { left: 0, right: 0, up: 0, down: 0 };
-  private player!: Player;
 
   // #region guide:wasd-movement
   override init(): void {
-    this.move = { left: 0, right: 0, up: 0, down: 0 };
+    this.addChild(this.player);
+    this.bindJump();
 
     this.inputs.onActive(Keyboard.A, () => {
       this.move.left = 1;
@@ -48,7 +65,8 @@ class WasdScene extends Scene {
     const speed = 280 * delta;
     const dx = (this.move.right - this.move.left) * speed;
     const dy = (this.move.down - this.move.up) * speed;
-    this.sprite.move(dx, dy);
+    this.player.move(dx, dy);
+    this.player.advance(delta);
   }
   // #endregion guide:wasd-movement
 
@@ -62,7 +80,7 @@ class WasdScene extends Scene {
 }
 
 class IntentScene extends Scene {
-  declare private readonly player: Player;
+  private readonly player = new Player();
 
   // #region guide:shared-intent
   private readonly controls = new ActionMap({
@@ -70,10 +88,13 @@ class IntentScene extends Scene {
   });
 
   override init(): void {
+    this.addChild(this.player);
     this.inputs.attach(this.controls);
   }
 
-  override fixedUpdate(): void {
+  override fixedUpdate(delta: Seconds): void {
+    this.player.advance(delta);
+
     if (this.controls.jump.tick.pressed && this.player.onGround) {
       this.player.jump();
     }
@@ -81,4 +102,5 @@ class IntentScene extends Scene {
   // #endregion guide:shared-intent
 }
 
-export { IntentScene, WasdScene };
+const app = new Application({ scenes: { WasdScene, IntentScene }, canvas: { width: 640, height: 360, mount: document.body, tabIndex: 0 } });
+await app.start(location.hash === '#actions' ? IntentScene : WasdScene);

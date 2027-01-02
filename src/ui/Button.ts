@@ -22,6 +22,7 @@ import {
 import { Widget } from './Widget';
 import { type UIBackgroundNode, WidgetBackground } from './WidgetBackground';
 
+/** Sets the hit area, label and colors for normal, hovered, pressed and disabled button states. */
 export interface ButtonOptions {
   width?: number;
   height?: number;

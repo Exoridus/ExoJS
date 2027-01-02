@@ -7,9 +7,15 @@ import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 import TryIt from '../../../components/TryIt.astro';
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
 # Character movement
 
-A platformer character is a kinematic body that should behave as if it had weight: it stands on the ground, walks up gentle slopes and over small steps, falls when there is nothing below it, and rides whatever it stands on. [`CharacterMovementComponent`](/ExoJS/api/character-movement-component/) in `@codexo/exojs/physics/2d` provides that physical behaviour. What the character is _allowed_ to do — when it may jump, how often, whether it can drop through a platform — stays in your game code.
+A platformer character is a kinematic body that should behave as if it had weight: it stands on the ground, walks up gentle slopes and over small steps, falls when there is nothing below it, and rides whatever it stands on. [`CharacterMovementComponent`](/ExoJS/api/character-movement-component/) in `@codexo/exojs/physics/2d` provides that physical behavior. What the character is _allowed_ to do — when it may jump, how often, whether it can drop through a platform — stays in your game code.
+
+<ExamplePreview chapter="guide-fixtures" slug="platform-jump" />
+
+Hold either side to walk (A/D). Tap the center twice (Space) to reach the green ledge. Tap the bottom center (S) to drop through it. The rabbit lands when the bottom of its capsule reaches the grass. The artwork below the grass has no collider. The next example adds animation and allows only one jump.
 
 ## Idle, walk, and jump in one scene
 
@@ -21,17 +27,17 @@ Hold D against an obstacle: with this example's input-driven rule the walk clip 
 
 The clip priority is airborne first, then walking intent, then idle. `play` normally restarts a clip, so it is called only when `currentClip` changes. Use actual movement velocity instead of input intent when walking into a wall should display idle. Animation is registered with `SceneAvailability.Active`; physics, inputs, nodes, and assets have the scene's lifetime. The capsule deliberately fits the visible body inside transparent atlas padding rather than the whole cell. Jump count, coyote time, and buffering remain project rules.
 
-The `platformer` starter demonstrates the other valid approach: a dynamic body with a ground ray and direct frame selection. Choose dynamic simulation when forces/contact response should drive the player; choose this kinematic character path for motor-controlled slopes, steps, and grounding. Neither requires another Actor or state-controller abstraction.
+The `platformer` starter demonstrates the other valid approach: a dynamic body with a ground ray and direct frame selection. Choose dynamic simulation when forces/contact response should drive the player. Choose this kinematic character path for motor-controlled slopes, steps, and grounding. Neither requires another Actor or state-controller abstraction.
 
 ## Three layers, one authority
 
 A character is built from three components on the same node, each with one job:
 
 <SourceSnippet
-  source="examples/guides/character-movement/character-movement.ts"
+  source="examples/guide-fixtures/platform-jump.ts"
   region="layers"
   language="ts"
-  title="examples/guides/character-movement/character-movement.ts"
+  title="Layers"
 />
 
 - [`PhysicsBodyComponent`](/ExoJS/api/physics-body-component/) owns the body: its position, its colliders and its place in the world. It is the only transform authority.
@@ -45,18 +51,18 @@ While the character is enabled it is the motor's only source of commands: `movem
 `move(input)` walks along the ground at the motor's `maxSpeed` times `input`, positive towards the right of `up`. Like a motor command it lasts for one advance of the world, so issue it every fixed step. `launch(velocity)` throws the character into the air:
 
 <SourceSnippet
-  source="examples/guides/character-movement/character-movement.ts"
+  source="examples/guide-fixtures/platform-jump.ts"
   region="controls"
   language="ts"
-  title="examples/guides/character-movement/character-movement.ts"
+  title="Controls"
 />
 
-Read presses from fixed-step code through an action's `tick` view, as `jump.tick.pressed` does here. It hands each press to exactly one fixed step: a frame that runs no step keeps the press for the next one, a frame that runs several delivers it to the first, and a press a pause interrupted never fires after resume. The frame API, `jump.pressed`, is `true` in every fixed step of the frame it happened in, or in none — see [Fixed steps and the tick view](/ExoJS/guide/input/keyboard-and-actions/#fixed-steps-and-the-tick-view).
+Read presses from fixed-step code through an action's `tick` view, as `jump.tick.pressed` does in the double jump below. It hands each press to exactly one fixed step: a frame that runs no step keeps the press for the next one, a frame that runs several delivers it to the first, and a press a pause interrupted never fires after resume. The frame API, `jump.pressed`, is `true` in every fixed step of the frame it happened in, or in none — see [Fixed steps and the tick view](/ExoJS/guide/input/keyboard-and-actions/#fixed-steps-and-the-tick-view).
 
 Walking speed and airborne velocity are separate. A launch is not capped by `maxSpeed`, and walking input keeps steering sideways in the air. Submit walking input on each simulation step. Gravity integrates once per step and a launch applies once.
 
 <Callout type="hint" title="Read state in fixedUpdate">
-`grounded`, `groundNormal`, `groundBody`, `onWall`, `wallNormal`, `onCeiling` and `velocity` describe the end of the latest completed physics step. A behaviour's `fixedUpdate` runs right before the world steps, so it sees the pose the character is actually in — not the one from a step earlier. `velocity` is what the character actually moved at, after collisions and including a platform carrying it.
+`grounded`, `groundNormal`, `groundBody`, `onWall`, `wallNormal`, `onCeiling` and `velocity` describe the end of the latest completed physics step. A behavior's `fixedUpdate` runs right before the world steps, so it sees the pose the character is actually in — not the one from a step earlier. `velocity` is what the character actually moved at, after collisions and including a platform carrying it.
 </Callout>
 
 ## Surfaces
@@ -74,14 +80,14 @@ Sensors never support a character, and neither does anything its collision filte
 An open [`ChainShape`](/ExoJS/api/chain-shape/) collides only from the side its normal points to, which is exactly a one-way platform: the character jumps through it from below and lands on it from above. Dropping through it is a game decision, made with the collision filter:
 
 <SourceSnippet
-  source="examples/guides/character-movement/character-movement.ts"
+  source="examples/guide-fixtures/platform-jump.ts"
   region="one-way"
   language="ts"
-  title="examples/guides/character-movement/character-movement.ts"
+  title="One way"
 />
 
 <Callout type="info" title="Contact modifiers do not apply">
-A world's `contactModifier` adjusts contacts the solver resolves between dynamic bodies. Kinematic movement does not go through the solver, so a contact modifier cannot make a platform one-way for a character; use a chain.
+A world's `contactModifier` adjusts contacts the solver resolves between dynamic bodies. Kinematic movement does not go through the solver, so a contact modifier cannot make a platform one-way for a character. Use a chain.
 </Callout>
 
 ## Moving platforms
@@ -89,10 +95,10 @@ A world's `contactModifier` adjusts contacts the solver resolves between dynamic
 A character standing on a moving body is carried with the body's velocity at the character's position, rotation included. Move platforms by velocity — a kinematic body with its velocity set each fixed step, or one driven by its own `KinematicMovementComponent` — rather than by teleporting it with `setTransform`, which carries nothing:
 
 <SourceSnippet
-  source="examples/guides/character-movement/character-movement.ts"
+  source="examples/guide-fixtures/platform-jump.ts"
   region="moving-platform"
   language="ts"
-  title="examples/guides/character-movement/character-movement.ts"
+  title="Moving platform"
 />
 
 The carry is resolved against everything but the platform itself, so a wall or ceiling stops the character while the platform moves on. Walking off the platform keeps its velocity, and launching from it adds its velocity to the launch.
@@ -102,17 +108,17 @@ The carry is resolved against everything but the platform itself, so a wall or c
 The component has no jump counter, no coyote time, no jump buffering and no wall-jump policy. `launch` works whether or not the character is grounded — the decision is yours, made from the state it reports. A double jump is a few lines:
 
 <SourceSnippet
-  source="examples/guides/character-movement/character-movement.ts"
+  source="examples/guide-fixtures/platform-jump.ts"
   region="double-jump"
   language="ts"
-  title="examples/guides/character-movement/character-movement.ts"
+  title="Double jump"
 />
 
 Coyote time is the same pattern: remember the last fixed step on which `grounded` was true and allow a ground jump for a few steps after it. A wall jump reads `onWall` and launches along `wallNormal`.
 
 ## Limits
 
-- The character translates; it never rotates, even on a rotating platform.
+- The character translates. It never rotates, even on a rotating platform.
 - A character standing on another character may be carried with that character's velocity from the previous step: both resolve in the same phase, in the order they were enabled.
 - It does not push dynamic bodies, and dynamic bodies do not push it — they block its casts like any collider.
 - A platform that moves into a character from the side, or squeezes it against a ceiling, is not resolved: kinematic bodies do not push each other.

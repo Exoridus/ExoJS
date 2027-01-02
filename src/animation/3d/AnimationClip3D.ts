@@ -6,9 +6,12 @@ import type { Vector3 } from '#math/Vector3';
 
 import { quaternionBlendSign } from './quaternionBlending';
 
+/** The property a channel animates on its target node. Use weights for morph targets. */
 export type AnimationClipPath3D = 'translation' | 'rotation' | 'scale' | 'weights';
+/** How to sample between keys. Channels default to LINEAR. CUBICSPLINE also requires incoming and outgoing tangents. */
 export type AnimationClipInterpolation3D = 'STEP' | 'LINEAR' | 'CUBICSPLINE';
 
+/** Key times and values for one property of one node. Each key must have the number of components required by its path. */
 export interface AnimationClipChannel3D {
   readonly nodeIndex: number;
   readonly path: AnimationClipPath3D;
@@ -21,6 +24,7 @@ export interface AnimationClipChannel3D {
   readonly itemSize: number;
 }
 
+/** Build a clip from channels and optional events. Duration is in seconds and must include the last key and event. Looping is off by default. */
 export interface AnimationClipOptions3D<E extends AnimationEvent = AnimationEvent> {
   readonly name?: string;
   readonly duration?: number;

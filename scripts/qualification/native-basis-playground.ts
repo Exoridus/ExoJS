@@ -603,7 +603,7 @@ try {
     save();
   }
 
-  await page.locator('[data-project-id] > header [data-status="saved"]').waitFor();
+  await page.locator('[data-example-header] [data-status="saved"]').waitFor();
   assert.equal(await page.evaluate(() => (window as MonacoWindow).monaco!.editor.getEditors()[0].getValue()), authored);
   await page.getByRole('button', { name: 'Run', exact: true }).click();
   await page.waitForFunction(

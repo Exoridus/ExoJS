@@ -456,7 +456,7 @@ if (values['self-check']) {
           quads: scene.wrapped.pageQuads.length,
         };
       });
-      assert.equal(initial.maxWidth, 760);
+      assert.equal(initial.maxWidth, 980);
       assert(initial.glyphs > 0 && initial.pages > 0 && initial.quads > 0);
       await frame.waitForFunction(
         previous => (window.__preservation.app.scenes.currentScene as unknown as FixtureScene).frame > previous + 3,
@@ -473,10 +473,10 @@ if (values['self-check']) {
         'narrowing the bitmap layout wraps into more lines',
       );
       assert.notEqual(wrapped.counter, initial.counter, 'counter advances through real frames');
-      await frame.evaluate(() => {
+      await frame.evaluate(maxWidth => {
         const scene = window.__preservation.app.scenes.currentScene as unknown as FixtureScene;
-        scene.wrapped.layout = { ...scene.wrapped.layout, maxWidth: 760 };
-      });
+        scene.wrapped.layout = { ...scene.wrapped.layout, maxWidth };
+      }, initial.maxWidth);
 
       return { initial, narrow: wrapped };
     }

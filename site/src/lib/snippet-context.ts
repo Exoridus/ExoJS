@@ -2,6 +2,15 @@ import ts from 'typescript';
 
 import { readSnippetSource, snippetRegionLines } from './source-snippets';
 
+const EXAMPLE_ONLY_MODULES = new Set(['@codexo/exojs-assets', '@examples/runtime']);
+
+const exampleDependency = (name: string): boolean =>
+  EXAMPLE_ONLY_MODULES.has(name) || name.startsWith('@examples/') || name.startsWith('@codexo/exojs-assets/');
+
+export const requiresPlayground = (text: string): boolean =>
+  /(?:vendor\/|guide-art\/)/u.test(text) ||
+  ts.preProcessFile(text, true, true).importedFiles.some(({ fileName }) => exampleDependency(fileName) || fileName.startsWith('.'));
+
 /** What a listing needs besides the lines it shows. */
 export interface SnippetContext {
   /** `program` starts an application on its own, `module` is complete, `excerpt` depends on the rest of its file. */
@@ -16,7 +25,29 @@ export interface SnippetContext {
   readonly needsExampleProject: boolean;
 }
 
-const EXAMPLE_ONLY_MODULES = new Set(['@codexo/exojs-assets', '@examples/runtime']);
+/** A Guide listing can be copied on its own only if it includes its dependencies. */
+export const describeListing = (code: string, context: SnippetContext) => {
+  const { kind, needsExampleProject, imports } = context;
+  const local = /(?:from\s+|import\s*\(?\s*)['"]\./u.test(code);
+  const assets =
+    /['"`][^'"\n`]*\.(?:ldtk|tmj|tmx|tsj|glb|gltf|png|jpe?g|webp|svg|ogg|mp3|wav|flac|mp4|webm|woff2?|ttf|otf|fnt|json|aseprite|wgsl|glsl|ktx2?)(?:[?#][^'"\n`]*)?['"`]/iu.test(
+      code,
+    );
+  const packages = [...new Set(imports.map(statement => statement.split("'")[1]))];
+  let label = 'Module';
+
+  if (kind === 'excerpt') {
+    label = 'Excerpt';
+  } else if (needsExampleProject || local) {
+    label = 'Project file';
+  } else if (assets) {
+    label = 'Needs assets';
+  } else if (kind === 'program') {
+    label = 'Complete';
+  }
+
+  return { label, local, assets, packages };
+};
 
 /** Single-file program: enough to resolve names lexically, without reading the engine or any dependency. */
 const bindSource = (fileName: string, text: string): { file: ts.SourceFile; checker: ts.TypeChecker } => {
@@ -162,14 +193,22 @@ export const describeSnippetText = (text: string, filePath: string, region: stri
 
   const enclosing = enclosingLabel(file, start, end);
   const imports = [...imported].sort(([a], [b]) => a.pos - b.pos).map(([declaration, names]) => importStatement(declaration, names));
+  const module =
+    file.statements.every(inside) ||
+    file.statements.some(
+      statement =>
+        inside(statement) &&
+        ts.canHaveModifiers(statement) &&
+        ts.getModifiers(statement)?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword),
+    );
   const complete = startsApplication ? 'program' : 'module';
 
   return {
-    kind: imports.length === 0 && elsewhere.size === 0 && enclosing === null ? complete : 'excerpt',
+    kind: imports.length === 0 && elsewhere.size === 0 && enclosing === null && (startsApplication || module) ? complete : 'excerpt',
     imports,
     declaredElsewhere: [...elsewhere],
     enclosing,
-    needsExampleProject: [...modules].some(name => EXAMPLE_ONLY_MODULES.has(name)),
+    needsExampleProject: [...modules].some(exampleDependency),
   };
 };
 

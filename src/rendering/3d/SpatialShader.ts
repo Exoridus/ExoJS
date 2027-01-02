@@ -4,6 +4,7 @@ import { resolveShaderIncludes } from '#rendering/shader/shaderIncludes';
 
 let nextShaderId = 1;
 
+/** Declares the location and component count a shader expects for a vertex input, with an optional default value. */
 export interface SpatialShaderAttribute {
   readonly location: number;
   readonly components: 1 | 2 | 3 | 4;
@@ -11,6 +12,7 @@ export interface SpatialShaderAttribute {
   readonly defaultValue?: readonly number[];
 }
 
+/** Supplies spatial shader programs and their vertex inputs, including variants for shadows or weighted transparency. */
 export interface SpatialShaderOptions {
   /** Complete GLSL ES 3 vertex source; built-in attributes occupy locations 0..4. */
   readonly vertex: string;

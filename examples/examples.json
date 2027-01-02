@@ -15,7 +15,7 @@
       "path": "getting-started/hello-world.js",
       "language": "typescript",
       "title": "First Animated Sprite",
-      "description": "Load a sprite and rotate it with delta time. Click the visible key or press Space to pause and resume.",
+      "description": "Load a sprite and rotate it with delta time. Click the rabbit or press Space to pause and resume.",
       "backend": "core",
       "tags": ["scene", "sprite", "rendering"],
       "level": "intro",
@@ -48,11 +48,11 @@
       "path": "application-scenes/loading-transition.js",
       "language": "typescript",
       "title": "Loading Transition",
-      "description": "Cover a scene change with a custom progress overlay while the incoming scene preloads. Space enters the level, Escape returns.",
+      "description": "Cover a scene change with a custom progress overlay while the incoming scene preloads. Tap to enter and return, or use Space and Escape.",
       "backend": "core",
       "tags": ["scene", "transition", "loading", "progress"],
       "level": "intermediate",
-      "capabilities": ["keyboard"]
+      "capabilities": ["keyboard", "pointer"]
     },
     {
       "slug": "transition-gallery",
@@ -105,7 +105,7 @@
       "path": "input/gamepad.js",
       "language": "typescript",
       "title": "Controller Inspector",
-      "description": "Connect a controller to inspect live stick and button values; see a clear waiting state while disconnected. Axes and buttons update live.",
+      "description": "Move the sticks and press a button to light up the matching control on the diagram.",
       "backend": "core",
       "tags": ["input", "gamepad"],
       "capabilities": ["gamepad"],

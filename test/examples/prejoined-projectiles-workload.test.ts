@@ -2,8 +2,15 @@ import { type Application, Scene, Signal, Time } from '@codexo/exojs';
 
 import { SceneScope } from '#core/scene/SceneScope';
 
-import { ProjectileMotion } from '../../examples/guides/components/pooled-projectiles';
-import { Projectile, ProjectilePool } from '../../examples/guides/components/projectile-pool';
+import { Projectile, ProjectileMotion, ProjectilePool } from '../../examples/guide-fixtures/pooled-projectiles';
+
+// The browser entry starts a renderer. These tests drive the real scene through SceneScope.
+vi.mock(import('@codexo/exojs'), async original => ({
+  ...(await original()),
+  Application: class {
+    public async start(): Promise<void> {}
+  } as unknown as typeof Application,
+}));
 
 const step = Time.seconds(1 / 120);
 

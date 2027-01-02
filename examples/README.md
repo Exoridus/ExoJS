@@ -23,17 +23,19 @@
 
 ## Complete guide workflows
 
-`guides/` contains authored TypeScript programs embedded by `SourceSnippet` in the Guide. They are typechecked with the examples but are not separate Playground catalog entries and do not generate JavaScript siblings. Programs that import demo media use the workspace’s `@codexo/exojs-assets` library alongside Core; no Playground runtime globals are required.
+`guide-fixtures/` contains runnable Guide scenes. Each scene has a direct Playground route and a project download. The Guide uses named regions from those files for excerpts.
+
+`guides/` contains additional programs and modules for specific lessons. The examples typecheck covers them without generating JavaScript siblings. Programs that import demo media use the workspace's `@codexo/exojs-assets` library alongside Core.
 
 | Workflow                              | Authored source                                                          |
 | ------------------------------------- | ------------------------------------------------------------------------ |
 | Sprite, named animation, and pause    | [sprite-animation.ts](guides/animation/sprite-animation.ts)              |
 | Sprite, collider, and movement        | [sprite-movement.ts](guides/physics-basics/sprite-movement.ts)           |
 | Character with Idle/Walk/Jump         | [animated-character.ts](guides/character-movement/animated-character.ts) |
-| Button, text field, and shared submit | [name-form.ts](guides/ui-and-widgets/name-form.ts)                       |
+| Button, text field, and shared submit | [name-form.ts](guide-fixtures/name-form.ts)                              |
 | Preload, transition, and scene audio  | [scene-navigation.ts](guides/model-b-plus/scene-navigation.ts)           |
-| Enemies, filters, and sensor cleanup  | [enemy-sensors.ts](guides/gameplay-collision/enemy-sensors.ts)           |
-| Camera, parallax, and world picking   | [parallax.ts](guides/camera-follow-and-parallax/parallax.ts)             |
+| Enemies, filters, and sensor cleanup  | [enemy-sensors.ts](guide-fixtures/enemy-sensors.ts)                      |
+| Camera, parallax, and world picking   | [parallax-scene.ts](guide-fixtures/parallax-scene.ts)                    |
 | System, web, and bitmap fonts         | [font-types.ts](guides/text/font-types.ts)                               |
 
 Use the corresponding guide's ownership/readiness and input instructions when copying a program. Keep one application entry point per page, mount its canvas, and give it keyboard focus for keyboard recipes.

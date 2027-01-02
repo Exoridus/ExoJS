@@ -1,20 +1,24 @@
 .root {
   display: inline-flex;
+  width: fit-content;
 }
 
 .theme-toggle {
-  display: inline-flex;
-  align-items: center;
+  align-items: stretch;
+  gap: 2px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--color-border);
 }
 
 .theme-toggle button {
-  border: 0;
-  width: 36px;
-  height: 36px;
   display: inline-grid;
   place-items: center;
-  color: var(--color-text-faint);
+  width: 32px;
+  padding: 0;
+  border: 0;
   background: transparent;
+  color: var(--color-text-faint);
   cursor: pointer;
   transition:
     background var(--transition-fast),
@@ -26,18 +30,22 @@
 }
 
 .theme-toggle button[data-active='true'] {
-  background: var(--color-sun);
-  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-text) 14%, transparent);
+  color: var(--color-text);
 }
 
 .theme-toggle button:focus-visible {
+  z-index: 1;
   outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
-@media (width <= 900px) {
+@media (width <= 840px), (pointer: coarse) {
+  .theme-toggle {
+    height: 50px;
+  }
+
   .theme-toggle button {
-    width: 44px;
-    height: 44px;
+    width: 56px;
   }
 }

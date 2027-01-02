@@ -50,6 +50,7 @@ class TiledInfiniteMapScene extends Scene {
     }
 
     // The runtime map is ours; its tileset textures remain loader-owned.
+    // #region guide:stream-map
     const runtimeMap = this.track(source.toTileMap());
 
     this.borders = new Graphics();
@@ -83,6 +84,7 @@ class TiledInfiniteMapScene extends Scene {
 
     this.groundStreamer = this.track(new ChunkStreamer(ground, groundSource, this.camera));
     this.propsStreamer = this.track(new ChunkStreamer(props, propsSource, this.camera));
+    // #endregion guide:stream-map
   }
 
   override init(): void {
@@ -90,15 +92,12 @@ class TiledInfiniteMapScene extends Scene {
     this.legend = new Container();
     const background = new Graphics();
     background.fillColor = new Color(17, 35, 50, 0.92);
-    background.drawRoundedRectangle(0, 0, 332, 64, 6);
-    const legend = new Text(
-      'Visible = ground chunks in view\nLoaded = held data · Resident = cached chunks\nBlue = no authored tiles · Explore or WASD',
-      {
-        fontSize: 12,
-        lineHeight: 1.5,
-        fillColor: new Color(218, 237, 247),
-      },
-    ).setPosition(10, 5);
+    background.drawRoundedRectangle(0, 0, 224, 64, 6);
+    const legend = new Text('Visible = ground chunks in view\nLoaded = held, resident = cached\nBlue = empty. Explore or WASD.', {
+      fontSize: 12,
+      lineHeight: 1.5,
+      fillColor: new Color(218, 237, 247),
+    }).setPosition(10, 5);
     this.legend.addChild(background, legend);
     this.ui.addChild(this.legend);
     this.hud = demoPanel({
@@ -121,7 +120,8 @@ class TiledInfiniteMapScene extends Scene {
   override update(delta: Seconds): void {
     const { x, y } = this.actions.move.value;
     const fit = this.hud.fit(this.app, this.app.canvas as HTMLCanvasElement);
-    this.legend.setPosition(12 * fit.scale, 12 * fit.scale).setScale(fit.scale * Math.min(1, (fit.width - 24) / 332));
+    this.legend.visible = fit.contentHeight > 140;
+    this.legend.setPosition(8 * fit.scale, 8 * fit.scale).setScale(fit.scale * Math.min(1, (fit.topWidth - 12) / 224));
 
     // Keep the camera's scale stable while the control bar changes height.
     const visibleHeight = fit.contentHeight * fit.scale;

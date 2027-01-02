@@ -31,5 +31,5 @@ it('reports the real atlas claim count using the current catalog URL', () => {
   scene.pending = null;
   scene.panel = { actions: { 'Cancel pending': {}, 'Unload room': {} } };
   expect(scene.describeResidency()).toContain('shared atlas 2 claim(s)');
-  expect(scene.ownership.text).toContain('Shared atlas: 2 claim(s)');
+  expect(scene.ownership.text).toContain('Atlas × 2');
 });

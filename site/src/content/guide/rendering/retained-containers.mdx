@@ -9,7 +9,7 @@ import Callout from '../../../components/Callout.astro';
 
 # Retained containers
 
-The scene graph earns its keep on content that changes: every frame the engine walks the tree, resolves transforms, culls, and rebuilds the render plan. For a subtree that is _mostly static and/or moves as a whole_ — a decorated tilemap, a parallax backdrop, a built-once UI panel with hundreds of icons — that per-frame walk is pure overhead. You already know the subtree looks the same as last frame; the engine re-derives it anyway.
+The scene graph earns its keep on content that changes: every frame the engine walks the tree, resolves transforms, culls, and rebuilds the render plan. For a subtree that is _mostly static and/or moves as a whole_ — a decorated tilemap, a parallax backdrop, a built-once UI panel with hundreds of icons — that per-frame walk is pure overhead. You already know the subtree looks the same as last frame. The engine re-derives it anyway.
 
 [`RetainedContainer`](/ExoJS/api/retained-container/) is a [`Container`](/ExoJS/api/container/) that lets you _declare_ that fact. While its subtree is unchanged, the whole previously-collected command range is spliced straight into the render plan — no walk, no per-child culling, no material keys — and moving the container (or the camera over it) changes exactly one per-group GPU matrix instead of touching every descendant.
 
@@ -17,7 +17,11 @@ It is the third rendering tier, sitting between the two you already have:
 
 - **Plain scene graph** — the default. Flexible, re-walked every frame. Right for anything that changes.
 - **`RetainedContainer`** — a static subtree that replays whole and moves as a unit.
-- **[Immediate mode](/ExoJS/guide/rendering/immediate-mode/)** — no nodes at all; you draw geometry yourself each frame. Right for throwaway, procedural, or self-simulated content.
+- **[Immediate mode](/ExoJS/guide/rendering/immediate-mode/)** — no nodes at all. You draw geometry yourself each frame. Right for throwaway, procedural, or self-simulated content.
+
+Tap the field to rebuild the same sprites in the other container. The two CPU frame times are smoothed samples from successive runs. Only the active mode updates. Hold the camera and mutation settings constant, and allow several frames for the reading to settle after a switch.
+
+<ExamplePreview chapter="scene-graph" slug="retained-container" />
 
 ## When to reach for it
 
@@ -50,7 +54,7 @@ Fill it once with static children, add it to your scene, and move only the group
   source="examples/guides/retained-containers/decor-layer.ts"
   region="retained-layer"
   language="ts"
-  title="examples/guides/retained-containers/decor-layer.ts"
+  title="Retained layer"
 />
 
 ## Transform semantics: group-local space
@@ -58,7 +62,7 @@ Fill it once with static children, add it to your scene, and move only the group
 The speed comes from a deliberate trade: descendants of an engaged group resolve their transforms in **group-local space**, and the group matrix is applied once, on the GPU, at playback. That is invisible to rendering — the pixels are identical to a plain container — but it changes what spatial queries return _inside_ the group.
 
 - [`getBounds()`](/ExoJS/api/scene-node/) and hit-testing on a child report **group-local** coordinates, not world coordinates.
-- Per-child view culling is disabled inside the group; the group is culled as a whole.
+- Per-child view culling is disabled inside the group. The group is culled as a whole.
 - `pixelSnapMode` is resolved entirely on the GPU against the composed world origin in **both** modes — `position` rounds the origin, `geometry` additionally rounds the boundaries — so snapping stays correct inside a group and never opts it out of batch recording.
 
 For a true world-space position or orientation of a node inside the group — picking, spatial audio, physics, any math against nodes outside the group — use [`getWorldTransform()`](/ExoJS/api/scene-node/), which composes through the group boundary and returns the real world matrix:
@@ -67,7 +71,7 @@ For a true world-space position or orientation of a node inside the group — pi
   source="examples/guides/retained-containers/decor-layer.ts"
   region="group-local-bounds"
   language="ts"
-  title="examples/guides/retained-containers/decor-layer.ts"
+  title="Group local bounds"
 />
 
 <Callout type="warning" title="getBounds() inside a group is group-local">
@@ -92,11 +96,11 @@ The whole-range splice described above is the fragment's first tier — call it 
 
 On the first clean frame after a capture, each backend (WebGL2 and WebGPU alike, across every renderer — sprites, nine-slices, repeating sprites, meshes, tilemap chunks, and text) uses that entry replay as the source for a second, faster tier: it **records** a compact, backend-native instruction set — the batches it would submit to the GPU — instead of re-deriving them from entries every frame. Every subsequent clean frame **replays that recorded instruction set directly**: no entries, no per-drawable material-key resolution, just the already-batched GPU work reissued with the group's current matrix.
 
-That is what makes the cost **O(batches)** rather than O(nodes) in the group. It is also why rendering the same retained subtree through more than one [`View`](/ExoJS/api/view/) at once — split-screen, a minimap, picture-in-picture — stays cheap: each additional view replays the same recorded batches, it does not re-walk or re-collect the subtree per view. An eligible descendant transform move can patch that node's row in place; any structural change (add/remove/texture swap) drops the recording and the next clean frame re-records it from a fresh entry replay.
+That is what makes the cost **O(batches)** rather than O(nodes) in the group. It is also why rendering the same retained subtree through more than one [`View`](/ExoJS/api/view/) at once — split-screen, a minimap, picture-in-picture — stays cheap: each additional view replays the same recorded batches, it does not re-walk or re-collect the subtree per view. An eligible descendant transform move can patch that node's row in place. Any structural change (add/remove/texture swap) drops the recording and the next clean frame re-records it from a fresh entry replay.
 
 ### Adaptive WebGPU command reuse
 
-WebGPU can promote sufficiently large, stable recorded groups to native render bundles. Supported sprite, scalable-sprite geometry, text and tilemap batches then reuse their encoded draw commands while camera, transform and uniform-buffer updates remain live. Promotion observes consecutive replay frames and limits construction per frame; its thresholds are internal heuristics, not an API or a guarantee of faster rendering.
+WebGPU can promote sufficiently large, stable recorded groups to native render bundles. Supported sprite, scalable-sprite geometry, text and tilemap batches then reuse their encoded draw commands while camera, transform and uniform-buffer updates remain live. Promotion observes consecutive replay frames and limits construction per frame. Its thresholds are internal heuristics, not an API or a guarantee of faster rendering.
 
 Recording replacement or resource identity changes discard native commands and restart observation. Stencil, writable-depth and multiple-color-attachment passes use ordinary recorded replay. Device invalidation and group destruction release the cached commands. There is no application setting to enable this tier, and WebGL2 continues to use recorded-batch replay. Measure your actual workload: stable history does not guarantee enough future reuse to recover native construction cost.
 
@@ -110,7 +114,7 @@ Adding, removing and destroying children all work exactly as on a plain containe
 
 The fragment holds the whole previously-collected command range, so it keeps references to the resources of every child until something drops it. That something is the structure revision: [`destroy()`](/ExoJS/api/scene-node/) unlinks the node from its parent, and that removal bumps the revision up to the group boundary. Whether you call `retained.removeChild(child)` first or destroy the child in place, the next frame re-collects without it — no stale replay of freed resources either way. Destroying the whole `RetainedContainer` tears down its subtree and releases the retained GPU bundle together.
 
-The reverse direction matters just as much: **a render root you never destroy holds GPU memory for as long as the backend lives.** From the frame it is first recorded, a root owns a group-scoped instance, transform and tint buffer, and the backend keeps that bundle in its registry until either the root is destroyed or the backend itself is. A plain `Container` you simply drop on the floor costs nothing GPU-side; a retained one does. Deterministic `destroy()` is the ownership contract here by design — the engine deliberately does not hang GPU lifetime off garbage collection, because the collector decides neither when nor in what order memory comes back, and it would reclaim last exactly under the load where you need it most. Drop a retained root the way you drop a texture: destroy it.
+The reverse direction matters just as much: **a render root you never destroy holds GPU memory for as long as the backend lives.** From the frame it is first recorded, a root owns a group-scoped instance, transform and tint buffer, and the backend keeps that bundle in its registry until either the root is destroyed or the backend itself is. A plain `Container` you simply drop on the floor costs nothing GPU-side. A retained one does. Deterministic `destroy()` is the ownership contract here by design — the engine deliberately does not hang GPU lifetime off garbage collection, because the collector decides neither when nor in what order memory comes back, and it would reclaim last exactly under the load where you need it most. Drop a retained root the way you drop a texture: destroy it.
 
 ## Effects on children: supported, with one depth rule
 
@@ -120,15 +124,12 @@ Nesting such an effect-bearing node _deeper_ than one level below the group boun
 
 ## Performance, honestly
 
-The retained tier removes **CPU** work: the per-frame subtree walk, per-child transform resolution, per-child culling, and render-plan rebuilding. It does not change the number of draw calls — batching is identical to a plain container — so a GPU-bound scene will not get faster, and a small subtree will not show a measurable difference because its walk was already cheap.
+The retained tier removes **CPU** work: the per-frame subtree walk, per-child transform resolution, per-child culling, and render-plan rebuilding. It does not change the number of draw calls — batching is identical to a plain container — so a GPU-bound scene may show little change. Small subtrees already cost little to walk.
 
 Where it wins is a large, static subtree that the camera pans across: the walk that a plain container repeats every frame collapses to an O(batches) replay plus one matrix update. The gap grows with child count and is widest on lower-end machines and mobile. Measure it in your scene rather than assuming — the [Performance](/ExoJS/guide/debugging/performance/) chapter and the debug overlay's frame-time and submitted-node counters are the right instruments.
 
 ## Worked example
 
-The example holds a field of several thousand static sprites and pans it as a camera along a slow path. Toggle between the retained tier and a plain container holding the identical field, and watch the smoothed frame-time readout: same pixels, same draw calls, different CPU cost per frame.
-
-<ExamplePreview chapter="scene-graph" slug="retained-container" />
 
 ## Where to go next
 

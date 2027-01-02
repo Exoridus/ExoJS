@@ -12,6 +12,9 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 Loading answers two questions: **when is a value usable, and who keeps it alive?** The loader handles acquisition and decoding. A loader scope holds claims that keep the resulting resources resident.
 
+<a id="warm-cache"></a>
+<ExamplePreview chapter="guide-fixtures" slug="application-loading" />
+
 ## The short path: construct from a path
 
 Run this program in the Playground. For the minimal starter, save [the satellite](/ExoJS/vendor/exojs-assets/media/images/kenney-satellite-c.png) in `public/vendor/exojs-assets/media/images/` and replace `src/main.ts`. Look for the satellite at the top left. If the image is missing, check the request URL. The loader adds the directory, so give the sprite only the filename.
@@ -30,14 +33,14 @@ A `Texture(path)` or `Sound(path)` alone names a resource; construction does not
 | --- | --- | --- |
 | `new Sprite(path)` attached to `scene.root` or `scene.ui` | The node's scene claim starts loading and follows attachment; detach or texture replacement releases that claim. | Empty until its texture is ready; await the texture's `loaded` promise when dimensions matter. |
 | `new Texture(path)` / `new Sound(path)` | An idle handle until explicitly acquired, or used by a consumer with its own acquisition contract. | Construction is not readiness. |
-| `await scene.assets.load({ hero: 'hero.png', sound })` | Scene-owned claims, released by permanent scene teardown. | The returned values are ready; a failed or cancelled queue rejects. |
+| `await scene.assets.load({ hero: 'hero.png', sound })` | Scene-owned claims, released by permanent scene teardown. | The returned values are ready. A failed or cancelled queue rejects. |
 | `await app.assets.load({ hero: 'hero.png', sound })` | Application-owned claims, independent of scene changes. | Ready after the queue resolves; release at the application boundary. |
 | `scope.get(...)` / `scope.load(...)` | Claims belong to that loader scope; `get` starts loading too. | `get` returns a placeholder/ref; `load` is awaitable. |
 | `context.render(node)` / `scene.track(node)` | Rendering submits work; tracking arranges destruction. Neither creates asset claims for a detached render root. | Acquire required textures explicitly before rendering. |
 | `scene.audio.play(sound)` | Owns the returned voice, not a sound asset claim. | Preload the sound and wait for audio unlock; unavailable playback may return an ended voice. |
 | Filter, lighting, mesh, or particle texture input | Each consumer has its own borrowed/owned resource contract. | Do not infer Sprite-style acquisition from a field named `texture`. |
 
-An acquired path handle binds to its first loader. Reuse the source path or passive descriptor in a second application to create a fresh handle there; do not share a bound handle across applications. See [Serialization and prefabs](/ExoJS/guide/runtime/serialization-and-prefabs/#asset-readiness-by-serializer) for the corresponding per-serializer rules.
+An acquired path handle binds to its first loader. Reuse the source path or passive descriptor in a second application to create a fresh handle there. Do not share a bound handle across applications. See [Serialization and prefabs](/ExoJS/guide/runtime/serialization-and-prefabs/#asset-readiness-by-serializer) for the corresponding per-serializer rules.
 
 <GuideDiagram kind="ownership" />
 
@@ -70,7 +73,7 @@ export const loadPortrait = (assets: AssetOwner, name: string) => assets.load({ 
 
 A descriptor is a plain object that describes an asset; writing it fetches nothing. Per-asset options are further properties on it. Streamed music and video, bitmap fonts and browser fonts load the same way and are awaited rather than handed out as placeholders.
 
-One per-asset option changes what the bytes mean. A texture is sRGB colour by default; an image that carries numbers rather than colour, such as a normal map, a displacement map or a lookup table, is loaded with `textureOptions: { colorSpace: 'none' }` so it is decoded without colour conversion and never treated as colour:
+One per-asset option changes what the bytes mean. A texture is sRGB color by default. An image that carries numbers rather than color, such as a normal map, a displacement map or a lookup table, is loaded with `textureOptions: { colorSpace: 'none' }` so it is decoded without color conversion and never treated as color:
 
 ```ts
 import { type AssetOwner } from '@codexo/exojs/assets';
@@ -79,7 +82,7 @@ import { Texture } from '@codexo/exojs/rendering';
 export const loadHeightMap = (assets: AssetOwner) => assets.load({ type: Texture, source: 'terrain/height.png', textureOptions: { colorSpace: 'none' } });
 ```
 
-The [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/) chapter explains colour, data and alpha.
+The [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/) chapter explains color, data and alpha.
 
 ## Name a type, and sources that are not paths
 
@@ -109,11 +112,11 @@ class Noise {
 export const loadNoise = (assets: AssetOwner, seed: number) => assets.load({ type: Noise, seed, size: 64 });
 ```
 
-The factory receives such a source unfetched and uncached, and every other property as its options. Descriptors that share the same source object, or the same primitive value, share one resource. A source-free descriptor is one resource per descriptor object unless its type declares a `resourceIdentity`; keep the descriptor to release it, or release the loaded resource itself. Without a locator there is no placeholder or file to watch, so such an asset cannot be held by a catalog, handed out by `get()`, loaded at background priority or saved as a reference in a scene document. A factory that explicitly supports reload can regenerate it from the same descriptor; mutations of direct source objects are not automatically observed.
+The factory receives such a source unfetched and uncached, and every other property as its options. Descriptors that share the same source object, or the same primitive value, share one resource. A source-free descriptor is one resource per descriptor object unless its type declares a `resourceIdentity`. Keep the descriptor to release it, or release the loaded resource itself. Without a locator there is no placeholder or file to watch, so such an asset cannot be held by a catalog, handed out by `get()`, loaded at background priority or saved as a reference in a scene document. A factory that explicitly supports reload can regenerate it from the same descriptor; mutations of direct source objects are not automatically observed.
 
 ## Use a placeholder deliberately
 
-`get()` returns synchronously and acquires a claim. It is **not** a passive cache lookup. For supported resource types it returns a handle that can be used while loading and is filled in place. For value types such as JSON it returns an `AssetRef`; read `.value` only after it is ready.
+`get()` returns synchronously and acquires a claim. It is **not** a passive cache lookup. For supported resource types it returns a handle that can be used while loading and is filled in place. For value types such as JSON it returns an `AssetRef`. Read `.value` only after it is ready.
 
 Use a placeholder for optional decoration or progressive content whose layout does not depend on the final result. Observe the handle's readiness and error state, or await its `loaded` promise when a later operation needs completion. Do not assume an immediate `get()` has finished a network request.
 
@@ -123,7 +126,7 @@ Use the loader's `peek` API to inspect residency without acquiring or starting w
 
 ## Handle failures at the calling boundary
 
-Invalid input or a missing installed asset type can throw synchronously. Fetching or decoding can fail later. `load()` rejects its awaitable queue; a placeholder reports failure through its state, error, and `loaded` promise. The loader also reports asynchronous failures through `onError`.
+Invalid input or a missing installed asset type can throw synchronously. Fetching or decoding can fail later. `load()` rejects its awaitable queue. A placeholder reports failure through its state, error, and `loaded` promise. The loader also reports asynchronous failures through `onError`.
 
 ```ts
 import { type AssetOwner } from '@codexo/exojs/assets';
@@ -145,12 +148,12 @@ Catching an error should lead to an intentional fallback or a retry UI, not an u
 | --- | --- | --- |
 | Invalid arguments, unknown type, or foreign-loader handle | A synchronous contract error can be thrown before a queue is returned. | Correct the request or materialize a fresh handle for this loader. |
 | Fetch, cache, or decode failure | The load rejects; placeholders expose their error and the loader reports `onError`. | Report the failed resource, retry, or choose a fallback. |
-| Pending queue cancellation | `queue.cancel()` rejects with `AbortError`, withdraws only this operation's stake, and does not report a loader failure. | Stop the loading UI; keep unrelated owners and already-settled scope claims. |
-| Sound not ready or audio locked | A `play` call may return an already-ended voice; it does not enqueue a sound load. | Await the asset separately and use an unlock-aware playback path. |
+| Pending queue cancellation | `queue.cancel()` rejects with `AbortError`, withdraws only this operation's stake, and does not report a loader failure. | Stop the loading UI. Keep unrelated owners and already-settled scope claims. |
+| Sound not ready or audio locked | A `play` call may return an already-ended voice. It does not enqueue a sound load. | Await the asset separately and use an unlock-aware playback path. |
 
 Do not label every rejected load as cancelled. Cancellation only aborts the underlying request when no other owner still needs it. Cancelling an already-settled queue does not release the scope's successful claim. [The preload example](/ExoJS/playground/?version=current&example=application-scenes/explicit-preload) separates cancellation from load failure.
 
-`onLoadComplete` means the batch has **settled**, including failures; it is not proof that every asset succeeded. A loading screen can display progress while the awaited queue remains responsible for success or failure. Keep subscriptions owned and remove them when the loading UI ends.
+`onLoadComplete` means the batch has **settled**, including failures. It is not proof that every asset succeeded. A loading screen can display progress while the awaited queue remains responsible for success or failure. Keep subscriptions owned and remove them when the loading UI ends.
 
 ## Own the lifetime, not the cache entry
 
@@ -166,7 +169,7 @@ Do not call `texture.destroy()` to release an asset that a loader scope owns. Ot
 
 ## Group and prefetch related assets
 
-Use an [asset catalog](/ExoJS/guide/assets/typed-asset-contents/#group-a-feature-into-a-catalog) for a named, typed group. `await scope.load(catalog)` resolves to a new map of finished values; the catalog's original leaves also become ready in place. These are related views of the same load, not the same returned object.
+Use an [asset catalog](/ExoJS/guide/assets/typed-asset-contents/#group-a-feature-into-a-catalog) for a named, typed group. `await scope.load(catalog)` resolves to a new map of finished values. The catalog's original leaves also become ready in place. These are related views of the same load, not the same returned object.
 
 Background priority is available on catalog and catalog-leaf loads:
 
@@ -184,13 +187,13 @@ The caller handles a rejected prefetch promise just as it handles another load. 
 
 ### A native loading screen with retry
 
-The queue's `progress` snapshot and `onProgress` signal count requested resources: `total`, successfully `loaded`, still `pending`, and unsuccessful `failed` items. They do not measure transfer bytes, decode percentages or GPU upload completion. Required dependencies finish before their parent item succeeds; they are not added as separate items to this queue's total. Cancellation is identified by `queue.cancelled` and the rejected `AbortError`; do not interpret an unsuccessful item count as a network-error count after cancellation.
+The queue's `progress` snapshot and `onProgress` signal count requested resources: `total`, successfully `loaded`, still `pending`, and unsuccessful `failed` items. They do not measure transfer bytes, decode percentages or GPU upload completion. Required dependencies finish before their parent item succeeds. They are not added as separate items to this queue's total. Cancellation is identified by `queue.cancelled` and the rejected `AbortError`. Do not interpret an unsuccessful item count as a network-error count after cancellation.
 
-This example binds those counts to native JSX widgets through `Observable`. Each attempt owns a child scope. The destination scene acquires its own claims before the loading scene releases its preload scope, and the application keeps the shared logo across transitions. A failed or cancelled attempt releases its partial results. The progress subscription ends with the attempt; there is no frame polling.
+This example binds those counts to native JSX widgets through `Observable`. Each attempt owns a child scope. The destination scene acquires its own claims before the loading scene releases its preload scope, and the application keeps the shared logo across transitions. A failed or cancelled attempt releases its partial results. The progress subscription ends with the attempt. There is no frame polling.
 
 <SourceSnippet source="examples/guides/loading-and-resources/group-loading-screen.tsx" region="group-loading-screen" language="tsx" title="Grouped resources, native progress, cancellation and retry" />
 
-The complete source exports `startGroupedLoading()`. Supply `public/assets/ui/logo.png`, `public/assets/characters/hero.png` and `public/assets/world/terrain.png`, then call it from an entry module. To exercise recovery, remove a level image, start loading, restore it and press **Load / retry**. The shared logo is application-owned; the hero and terrain leave residency after their final scene or preload claim is released.
+The complete source exports `startGroupedLoading()`. Supply `public/assets/ui/logo.png`, `public/assets/characters/hero.png` and `public/assets/world/terrain.png`, then call it from an entry module. To exercise recovery, remove a level image, start loading, restore it and press **Load / retry**. The shared logo is application-owned. The hero and terrain leave residency after their final scene or preload claim is released.
 
 ## Demo media for prototypes
 
@@ -250,7 +253,7 @@ A same-size image update can refresh a texture already used by an atlas, tileset
 
 Keep the Texture object rather than caching its `source` bitmap: a successful replacement can close the retired factory-owned bitmap. Auxiliary texture slots in a custom Material do not automatically invalidate cached consumers; invalidate the affected render cache explicitly. Bitmap-font text caches and skeleton instance reconstruction have separate lifecycle requirements and are not covered by the automatic consumer list above.
 
-The loader uses the dependency claims it already owns. A custom composite adapter can acquire a different dependency set for its candidate; those claims become authoritative only when the parent is accepted. While the loader remains alive, a failed reload candidate is disposed before its dependency scope is released. If custom asynchronous construction ignores cancellation, its existing dependency claims remain alive until that construction settles; new acquisitions through the abandoned scope are rejected. Full loader destruction releases all scopes without waiting for an unfinished factory, so a late disposer cannot rely on its dependencies still being usable. Observe the factory context signal, settle promptly, and make cleanup safe after shutdown.
+The loader uses the dependency claims it already owns. A custom composite adapter can acquire a different dependency set for its candidate. Those claims become authoritative only when the parent is accepted. While the loader remains alive, a failed reload candidate is disposed before its dependency scope is released. If custom asynchronous construction ignores cancellation, its existing dependency claims remain alive until that construction settles; new acquisitions through the abandoned scope are rejected. Full loader destruction releases all scopes without waiting for an unfinished factory, so a late disposer cannot rely on its dependencies still being usable. Observe the factory context signal, settle promptly, and make cleanup safe after shutdown.
 
 ### Observe a value replacement
 
@@ -282,7 +285,7 @@ Keep parsers synchronous and free of acquisition side effects. If validation or 
 
 ### Inspect ownership and generations
 
-`app.loader.inspect()` returns detached, read-only snapshots. Each row includes the current generation, whether a reload is pending, the last rejected reload message, current dependency keys, and the scopes retaining the resource. Generation one is the initial loaded value; a successful reload increments it, while failure leaves it unchanged. Eviction removes this history. A ready row can have a pending reload because its last valid payload remains available.
+`app.loader.inspect()` returns detached, read-only snapshots. Each row includes the current generation, whether a reload is pending, the last rejected reload message, current dependency keys, and the scopes retaining the resource. Generation one is the initial loaded value. A successful reload increments it, while failure leaves it unchanged. Eviction removes this history. A ready row can have a pending reload because its last valid payload remains available.
 
 Inspection runs only when requested. It is suitable for a developer panel or a lifecycle assertion, rather than a per-frame polling loop. The existing byte estimates are not measurements of GPU memory.
 
@@ -290,29 +293,27 @@ Inspection runs only when requested. It is suitable for a developer panel or a l
 
 The runtime never watches files or opens a development connection by itself. Standalone Vite projects can opt into `assetReloadPlugin()` from `@codexo/exojs-build` in their Vite configuration and connect selected ordinary descriptors with `connectAssetReload()` from `@codexo/exojs-build/asset-reload`. The build package README contains the complete configuration and browser setup.
 
-The browser connection belongs inside `if (import.meta.hot)`. It reuses Vite's existing HMR channel, coalesces rapid file notifications, and schedules one more reload when a file changes during an active request. Invalid or partial writes report an error and preserve the last valid resource; a later valid save retries. Dispose the returned connection when the application ends. Production builds omit the guarded browser client and do not install the development watcher.
+The browser connection belongs inside `if (import.meta.hot)`. It reuses Vite's existing HMR channel, coalesces rapid file notifications, and schedules one more reload when a file changes during an active request. Invalid or partial writes report an error and preserve the last valid resource. A later valid save retries. Dispose the returned connection when the application ends. Production builds omit the guarded browser client and do not install the development watcher.
 
-Register only descriptors whose factories support reload. To refresh an atlas or map's image dependency, register the image's Texture descriptor as well; the application loader can reload it while the parent asset owns it. This integration does not infer a general atomic transaction spanning multiple separately edited files, and it does not restart the application to conceal an unsupported structural change.
+Register only descriptors whose factories support reload. To refresh an atlas or map's image dependency, register the image's Texture descriptor as well. The application loader can reload it while the parent asset owns it. This integration does not infer a general atomic transaction spanning multiple separately edited files, and it does not restart the application to conceal an unsupported structural change.
 
-Image-only atlas iteration requires unchanged frame definitions and page dimensions. For an export that changes metadata and packed images together, prepare the complete replacement in a separate scope with distinct versioned locators for the root document and every changed dependency. For example, `assets/rev-42/atlas.json` can refer to pages inside `assets/rev-42/`. A new scope alone still shares the old resident resource for an unchanged canonical descriptor; a query token on the root document alone does not version its relative page URLs.
+Image-only atlas iteration requires unchanged frame definitions and page dimensions. For an export that changes metadata and packed images together, prepare the complete replacement in a separate scope with distinct versioned locators for the root document and every changed dependency. For example, `assets/rev-42/atlas.json` can refer to pages inside `assets/rev-42/`. A new scope alone still shares the old resident resource for an unchanged canonical descriptor. A query token on the root document alone does not version its relative page URLs.
 
 Validate the complete candidate and construct its consumers before switching the application to them. Release the old scope only after the switch succeeds. On failure, destroy the candidate consumers and scope while retaining the previous consumers and their scope. The application owns this reconstruction boundary, including any world, collision or animation state it chooses to preserve.
 
-Do not independently watch metadata and pages as though their updates were an atomic atlas transaction. Reloading a custom parent also reuses compatible resident dependencies; it does not automatically fetch every descendant again.
+Do not independently watch metadata and pages as though their updates were an atomic atlas transaction. Reloading a custom parent also reuses compatible resident dependencies. It does not automatically fetch every descendant again.
 
 <TryIt examples={['application-scenes/loading-screen', 'tilemap/level-loading-and-ownership', 'debug-layer/asset-browser']} api={['loader', 'loader-scope', 'asset-descriptor', 'assets', 'asset-ref', 'loading-queue']} />
 
 ## Application-level progress and warm navigation
 
-The focused loading example explains named failures and retry. This runnable recipe keeps application-loader progress signals and warm-cache scene navigation visible. Press Space after loading to revisit resources that the application still owns.
-
-<ExamplePreview chapter="guide-fixtures" slug="application-loading" />
+The focused loading example explains named failures and retry. This runnable recipe keeps application-loader progress signals and warm-cache scene navigation visible. Tap or press Space in the [loading example](#warm-cache) to revisit resources that the application still owns.
 
 ## Upgrade custom assets and saved scenes
 
 ### Your own asset types
 
-Register a type per application, either at construction or later with `app.assets.define()`. The `type` string is the stable name stored in caches and saved scenes. `decode` receives the fetched data and returns the resource, synchronously or as a promise; the loader keeps fetching, caching, deduplication and ownership. `read` chooses whether `decode` gets bytes (the default), `'text'`, `'json'` or a `'blob'`, and a document `parser` validates the data before `decode` runs. Load a custom type with a descriptor naming its class, `{ type: Palette, source }`, so the result is typed without declaring anything else.
+Register a type per application, either at construction or later with `app.assets.define()`. The `type` string is the stable name stored in caches and saved scenes. `decode` receives the fetched data and returns the resource, synchronously or as a promise. The loader keeps fetching, caching, deduplication and ownership. `read` chooses whether `decode` gets bytes (the default), `'text'`, `'json'` or a `'blob'`, and a document `parser` validates the data before `decode` runs. Load a custom type with a descriptor naming its class, `{ type: Palette, source }`, so the result is typed without declaring anything else.
 
 Create `public/intro.dialogue.json` with the following content. An application with no loader prefix reads it from the site root. The document reader checks the type and version, then passes the body to the parser. Try removing `$type`. The loader rejects the document before it can call your decoder. The scene logs the lines and does not draw a dialogue box.
 
@@ -328,7 +329,7 @@ A binary format needs only `decode`:
 
 <SourceSnippet source="examples/guides/model-b-plus/custom-type.ts" region="custom-binary" language="ts" title="A custom binary format" />
 
-A type id belongs to one class, and a class has one active definition. Defining the same class and id again before its first request replaces it. A `decode` that throws or rejects fails the load, and the next load retries. Use `context.signal` in long-running decoding; it aborts once no owner needs the result. Add `dispose` when a resource holds something the garbage collector cannot reclaim. A type that needs per-application state, such as a worker, supplies a `loader` factory instead of `decode`. A versioned, migrating document type adds `version` and `migrations` to its `parser`; see [Authoring extensions](/ExoJS/guide/debugging/authoring-extensions/).
+A type id belongs to one class, and a class has one active definition. Defining the same class and id again before its first request replaces it. A `decode` that throws or rejects fails the load, and the next load retries. Use `context.signal` in long-running decoding. It aborts once no owner needs the result. Add `dispose` when a resource holds something the garbage collector cannot reclaim. A type that needs per-application state, such as a worker, supplies a `loader` factory instead of `decode`. A versioned, migrating document type adds `version` and `migrations` to its `parser`. See [Authoring extensions](/ExoJS/guide/debugging/authoring-extensions/).
 
 ### From `Asset.type()` and typed tuples
 
@@ -361,4 +362,4 @@ Preload prepares the level's texture and sound; Enter uses `LoadingSceneTransiti
 
 <SourceSnippet source="examples/guides/model-b-plus/scene-navigation.ts" region="scene-navigation" language="ts" title="Prepare, activate, unlock, play, and clean up" />
 
-A preload may run `load` and `init` without activation, so neither is a reason to start application-owned audio. For a cancellable user-controlled asset batch, use `LoadingQueue.cancel()` and distinguish `AbortError` from fetch/decode failures as in [Loading and resources](/ExoJS/guide/assets/loading-and-resources/#handle-failures-at-the-calling-boundary). To discard a director-managed preload, use `app.scenes.unload(LevelScene, { instance: 'preloaded' })`; its pending preparation observes the scene lifecycle signal before teardown.
+A preload may run `load` and `init` without activation, so neither is a reason to start application-owned audio. For a cancellable user-controlled asset batch, use `LoadingQueue.cancel()` and distinguish `AbortError` from fetch/decode failures as in [Loading and resources](/ExoJS/guide/assets/loading-and-resources/#handle-failures-at-the-calling-boundary). To discard a director-managed preload, use `app.scenes.unload(LevelScene, { instance: 'preloaded' })`. Its pending preparation observes the scene lifecycle signal before teardown.

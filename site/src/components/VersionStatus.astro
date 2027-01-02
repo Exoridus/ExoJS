@@ -4,37 +4,100 @@ import { channelVersionNotice, previewNumber } from '../lib/version-notice';
 
 const notice = channelVersionNotice(siteBuild);
 const pr = previewNumber(siteBuild.basePath);
-const commitHref = `https://github.com/Exoridus/ExoJS/commit/${siteBuild.sourceSha}`;
+const route = Astro.url.pathname.slice(siteBuild.basePath.length);
+const stablePath = !pr && notice ? notice.stableHref + route : notice?.stableHref;
 ---
 
 {notice && (
-  <aside class="version-notice" data-tone={notice.tone} role="note" aria-label="Version status">
-    <div>
-      <strong>{notice.title}</strong>
-      <span>{notice.message}</span>
+  <aside
+    class="version-notice"
+    data-tone={notice.tone}
+    data-next={!pr && siteBuild.channel === 'next' ? '' : undefined}
+    role="note"
+    aria-label="Version status"
+  >
+    <p>
+      <span>
+        <strong>{notice.title}</strong> {notice.message}
+      </span>
       {pr && (
         <Fragment>
-          <a href={commitHref} title={siteBuild.sourceSha}>
-            Commit {siteBuild.sourceSha.slice(0, 12)}
-          </a>
           <a href={`https://github.com/Exoridus/ExoJS/pull/${pr}`}>View PR</a>
           <span data-preview-status={siteBuild.basePath} data-preview-commit={siteBuild.sourceSha} aria-live="polite"></span>
         </Fragment>
       )}
-    </div>
-    <a href={notice.stableHref}>Open stable</a>
+      <a href={stablePath} data-stable>
+        Switch to stable
+      </a>
+    </p>
+    {!pr && (
+      <button type="button" aria-label="Dismiss version notice">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="m3 3 10 10M13 3 3 13"></path>
+        </svg>
+      </button>
+    )}
   </aside>
 )}
+{notice && !pr && <script is:inline>
+  // Before the first paint, so a dismissed notice never moves the page.
+  try {
+    document.querySelector('.version-notice[data-next]').hidden = localStorage.getItem('exo-next-dismissed') === '1';
+  } catch {
+    // Private browsing may allow dismissal only for this page.
+  }
+</script>}
 
 <script>
   const notice = document.querySelector<HTMLElement>('.version-notice');
   const shell = notice?.closest<HTMLElement>('.app-shell');
 
+  if (notice?.hasAttribute('data-next')) {
+    const link = notice.querySelector<HTMLAnchorElement>('[data-stable]');
+    const close = notice.querySelector('button');
+    close?.addEventListener('click', () => {
+      notice.hidden = true;
+      // The picker is inside the closed menu on phones.
+      const picker = document.querySelector<HTMLElement>('.version-picker summary');
+      const target = picker?.getClientRects().length ? picker : document.querySelector<HTMLElement>('main');
+      target?.focus({ preventScroll: true });
+      try {
+        localStorage.setItem('exo-next-dismissed', '1');
+      } catch {
+        // The notice remains dismissed in memory.
+      }
+    });
+    if (link && !notice.hidden) {
+      const target = link.pathname;
+      let fallback: string | undefined;
+      const sync = (): void => {
+        link.href = fallback ?? target + location.search + location.hash;
+      };
+      sync();
+      window.addEventListener('hashchange', sync);
+      window.addEventListener('popstate', sync);
+      // Filters and backend controls use replaceState, which emits neither event.
+      for (const event of ['focus', 'pointerdown', 'click', 'auxclick', 'contextmenu']) {
+        link.addEventListener(event, sync);
+      }
+      // Next-only pages may be absent from the published release.
+      const section = target.match(/^\/ExoJS\/(api|guide)\/.+$/)?.[1];
+      if (section) {
+        void fetch(target, { method: 'HEAD' })
+          .then(response => {
+            if (response.status === 404) {
+              fallback = `/ExoJS/${section}/`;
+              sync();
+            }
+          })
+          .catch(() => undefined);
+      }
+    }
+  }
+
   if (notice && shell) {
     const updateHeight = (): void => {
-      const { marginBlockStart, marginBlockEnd } = getComputedStyle(notice);
-      const height = notice.getBoundingClientRect().height + parseFloat(marginBlockStart) + parseFloat(marginBlockEnd);
-      shell.style.setProperty('--site-context-height', `${height}px`);
+      shell.style.setProperty('--site-context-height', `${notice.getBoundingClientRect().height}px`);
     };
 
     updateHeight();
@@ -76,30 +139,65 @@ const commitHref = `https://github.com/Exoridus/ExoJS/commit/${siteBuild.sourceS
 <style>
   .version-notice {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
     align-items: center;
-    gap: 8px 20px;
-    padding: 10px clamp(20px, 4vw, 64px);
-    background: var(--color-surface);
+    justify-content: space-between;
+    gap: var(--s-2);
+    padding-inline: var(--page-gutter) calc(var(--page-gutter) - 11px);
+    border-bottom: 1px solid var(--color-border-soft);
+    background: var(--bar-ground, var(--color-surface));
     color: var(--color-text);
-    font-size: 0.925rem;
+    font-size: var(--text-sm);
+    line-height: 1.4;
   }
 
-  .version-notice div {
+  .version-notice p {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 12px;
-    align-items: baseline;
-  }
-
-  .version-notice span {
-    color: var(--color-text-muted);
+    gap: 2px 14px;
+    margin: 0;
+    padding-block: 9px;
   }
 
   .version-notice a {
-    flex-shrink: 0;
     font-weight: 600;
-    text-decoration: underline;
+  }
+
+  .version-notice[hidden] {
+    display: none;
+  }
+
+  .version-notice button {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .version-notice button:hover {
+    background: var(--color-here-wash);
+    color: var(--color-text);
+  }
+
+  .version-notice :is(button, a):focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+
+  @media (pointer: coarse) {
+    .version-notice button {
+      width: 44px;
+      height: 44px;
+    }
+
+    .version-notice p a {
+      padding-block: 4px;
+      margin-block: -4px;
+    }
   }
 </style>

@@ -20,9 +20,6 @@ class MouseAndPointerScene extends Scene {
     this.pointer.y = pointer.y;
     this.buttons = pointer.buttons;
   };
-  private readonly onButtons = (pointer: Pointer): void => {
-    this.buttons = pointer.buttons;
-  };
   private readonly onCancel = (): void => {
     this.buttons = 0;
   };
@@ -47,8 +44,8 @@ class MouseAndPointerScene extends Scene {
     this.crosshair = new Graphics();
 
     app.input.onPointerMove.add(this.onMove);
-    app.input.onPointerDown.add(this.onButtons);
-    app.input.onPointerUp.add(this.onButtons);
+    app.input.onPointerDown.add(this.onMove);
+    app.input.onPointerUp.add(this.onMove);
     app.input.onPointerCancel.add(this.onCancel);
     app.input.onPointerTap.add(this.onTap);
 
@@ -71,7 +68,7 @@ class MouseAndPointerScene extends Scene {
     this.previous.y = this.pointer.y;
 
     this.hud.setStatus(
-      `x ${Math.round(this.pointer.x)}, y ${Math.round(this.pointer.y)} · Δ ${this.deltaX >= 0 ? '+' : ''}${this.deltaX.toFixed(0)}, ${this.deltaY >= 0 ? '+' : ''}${this.deltaY.toFixed(0)} · buttons: ${this.buttonLabel()} · clicks: ${this.clicks}`,
+      `x ${Math.round(this.pointer.x)}, y ${Math.round(this.pointer.y)}   Δ ${this.deltaX >= 0 ? '+' : ''}${this.deltaX.toFixed(0)}, ${this.deltaY >= 0 ? '+' : ''}${this.deltaY.toFixed(0)}  ${this.buttonLabel()}  Taps: ${this.clicks}`,
     );
   }
 
@@ -79,7 +76,7 @@ class MouseAndPointerScene extends Scene {
     context.render(this.root);
 
     this.crosshair.clear();
-    this.crosshair.lineWidth = 2;
+    this.crosshair.lineWidth = 4;
     this.crosshair.lineColor = new Color(255, 220, 80);
     this.crosshair.drawLine(this.pointer.x - 12, this.pointer.y, this.pointer.x + 12, this.pointer.y);
     this.crosshair.drawLine(this.pointer.x, this.pointer.y - 12, this.pointer.x, this.pointer.y + 12);
@@ -88,8 +85,8 @@ class MouseAndPointerScene extends Scene {
 
   override destroy(): void {
     this.app.input.onPointerMove.remove(this.onMove);
-    this.app.input.onPointerDown.remove(this.onButtons);
-    this.app.input.onPointerUp.remove(this.onButtons);
+    this.app.input.onPointerDown.remove(this.onMove);
+    this.app.input.onPointerUp.remove(this.onMove);
     this.app.input.onPointerCancel.remove(this.onCancel);
     this.app.input.onPointerTap.remove(this.onTap);
     this.hud.dispose();

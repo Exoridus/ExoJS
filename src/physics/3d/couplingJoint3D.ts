@@ -4,6 +4,7 @@ import { AngularResponse, type Body } from './Body';
 import { Joint, type JointAnchors3D, type PhysicsJoint3D } from './joint3D';
 import { clamp, dot, Rot, scalar, validate, Vec } from './math';
 
+/** Specifies the rotation axis of each body and the gear ratio that couples them. */
 export interface GearJointOptions3D extends Omit<JointAnchors3D, 'anchorA' | 'anchorB'> {
   /** Fixed world shaft direction for A. Provide a bearing separately. */
   axisA: Vector3Like;

@@ -1,6 +1,6 @@
 .root {
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: 240px minmax(0, 1fr);
   align-items: start;
   min-height: calc(100dvh - var(--header-height) - var(--site-context-height));
   background: var(--bg-canvas);
@@ -12,7 +12,7 @@
 
 .side-content {
   position: sticky;
-  top: var(--header-height);
+  top: var(--header-offset);
   height: calc(100dvh - var(--header-height) - var(--site-context-height));
   min-width: 0;
   border-right: 1px solid var(--line);
@@ -21,10 +21,10 @@
 
 .main-content {
   min-width: 0;
-  padding: 0 12px 12px;
 }
 
 .sheet-navigation {
+  margin: calc(-1 * var(--s-4)) calc(-1 * var(--s-4)) 0;
   height: min(76dvh, 720px);
   min-height: 0;
 }

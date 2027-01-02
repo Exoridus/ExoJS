@@ -1,20 +1,22 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Assets } from '@codexo/exojs/assets';
 import { ActionMap, GamepadAxis, Keyboard, VectorAction } from '@codexo/exojs/input';
-import { Container, Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
+import { Container, type RenderingContext, Sprite, Text } from '@codexo/exojs/rendering';
+import { spaceCharge, spaceHazard, spaceShipBlue, spaceStars } from '@codexo/exojs-assets/textures';
 
 // #region guide:constants
 const CANVAS_WIDTH = 1280;
 const CANVAS_HEIGHT = 720;
-const PLAYER_RADIUS = 18;
+const PLAYER_RADIUS = 34;
 const PLAYER_SPEED = 260;
-const ORB_RADIUS = 14;
+const ORB_RADIUS = 26;
 const SPAWN_INTERVAL = 0.9;
 const ORB_SPEED_MIN = 80;
 const ORB_SPEED_MAX = 200;
 // #endregion guide:constants
 
 interface OrbData {
-  gfx: Graphics;
+  sprite: Sprite;
   vx: number;
   vy: number;
   danger: boolean;
@@ -22,10 +24,11 @@ interface OrbData {
 
 class PlayScene extends Scene {
   private world!: Container;
-  private player!: Graphics;
+  private player!: Sprite;
   private orbs: OrbData[] = [];
   private px = CANVAS_WIDTH / 2;
   private py = CANVAS_HEIGHT / 2;
+  private target?: { x: number; y: number };
   private readonly actions = new ActionMap({
     move: new VectorAction([
       {
@@ -44,74 +47,57 @@ class PlayScene extends Scene {
   private timeText!: Text;
 
   // #region guide:play-init
+  private readonly art = Assets.from({ ship: spaceShipBlue, pickup: spaceCharge, hazard: spaceHazard, stars: spaceStars });
+
+  override async load(): Promise<void> {
+    await this.loader.load(this.art);
+  }
+
   override init(): void {
-    this.px = CANVAS_WIDTH / 2;
-    this.py = CANVAS_HEIGHT / 2;
-    this.score = 0;
-    this.elapsed = 0;
-    this.spawnTimer = 0;
-    this.orbs = [];
     this.inputs.attach(this.actions);
+    this.track(
+      this.app.input.onPointerDown.subscribe(({ x, y }) => {
+        this.target = { x, y };
+      }),
+    );
 
     this.world = new Container();
+    const sky = new Sprite(this.art.stars).setScale(5);
+    this.player = new Sprite(this.art.ship).setAnchor(0.5).setScale(0.75).setPosition(this.px, this.py);
+    this.world.addChild(sky, this.player);
 
-    this.player = new Graphics();
-    this.player.fillColor = new Color(80, 160, 255);
-    this.player.drawCircle(0, 0, PLAYER_RADIUS);
-    this.player.setPosition(this.px, this.py);
-    this.world.addChild(this.player);
+    // Give the player a safe first catch before the random spawns begin.
+    this.addOrb(930, 360, -110, 0, false);
+    this.addOrb(275, 175, 85, 40, false);
+    this.addOrb(960, 550, -125, -20, true);
+    this.addOrb(330, 570, 45, -105, true);
 
-    this.scoreText = this.track(new Text('Score: 0', { fillColor: Color.white, fontSize: 20 }));
+    this.scoreText = this.track(new Text('Score: 0', { fillColor: Color.white, fontSize: 46 }));
     this.scoreText.setPosition(16, 14);
 
-    this.timeText = this.track(new Text('0.0 s', { fillColor: Color.white, fontSize: 20 }));
-    this.timeText.setPosition(CANVAS_WIDTH - 90, 14);
+    this.timeText = this.track(new Text('0.0 s', { fillColor: Color.white, fontSize: 46 }));
+    this.timeText.setAnchor(1, 0).setPosition(CANVAS_WIDTH - 20, 14);
   }
 
   // #endregion guide:play-init
   // #region guide:spawn-orb
+  private addOrb(x: number, y: number, vx: number, vy: number, danger: boolean): void {
+    const sprite = new Sprite(danger ? this.art.hazard : this.art.pickup).setAnchor(0.5).setScale(1.5).setPosition(x, y);
+    this.world.addChild(sprite);
+    this.orbs.push({ sprite, vx, vy, danger });
+  }
+
   private spawnOrb(): void {
-    const danger = Math.random() < 0.4;
-    const side = Math.floor(Math.random() * 4);
-    let ox: number;
-    let oy: number;
-
-    switch (side) {
-      case 0:
-        ox = Math.random() * CANVAS_WIDTH;
-        oy = -ORB_RADIUS;
-        break;
-      case 1:
-        ox = CANVAS_WIDTH + ORB_RADIUS;
-        oy = Math.random() * CANVAS_HEIGHT;
-        break;
-      case 2:
-        ox = Math.random() * CANVAS_WIDTH;
-        oy = CANVAS_HEIGHT + ORB_RADIUS;
-        break;
-      default:
-        ox = -ORB_RADIUS;
-        oy = Math.random() * CANVAS_HEIGHT;
-        break;
-    }
-
-    const tx = CANVAS_WIDTH / 2 + (Math.random() - 0.5) * (CANVAS_WIDTH * 0.6);
-    const ty = CANVAS_HEIGHT / 2 + (Math.random() - 0.5) * (CANVAS_HEIGHT * 0.6);
-    const dist = Math.hypot(tx - ox, ty - oy) || 1;
+    const horizontal = Math.random() < 0.5;
+    const edge = Math.random() < 0.5 ? 0 : 1;
+    const x = horizontal ? Math.random() * CANVAS_WIDTH : edge * (CANVAS_WIDTH + 2 * ORB_RADIUS) - ORB_RADIUS;
+    const y = horizontal ? edge * (CANVAS_HEIGHT + 2 * ORB_RADIUS) - ORB_RADIUS : Math.random() * CANVAS_HEIGHT;
+    const dx = (0.2 + 0.6 * Math.random()) * CANVAS_WIDTH - x;
+    const dy = (0.2 + 0.6 * Math.random()) * CANVAS_HEIGHT - y;
     const speed = ORB_SPEED_MIN + Math.random() * (ORB_SPEED_MAX - ORB_SPEED_MIN);
+    const scale = speed / Math.hypot(dx, dy);
 
-    const gfx = new Graphics();
-    gfx.fillColor = danger ? new Color(255, 80, 80) : new Color(80, 220, 120);
-
-    if (danger) {
-      gfx.drawStar(0, 0, 4, ORB_RADIUS * 1.25, ORB_RADIUS * 0.68, Math.PI / 4);
-    } else {
-      gfx.drawCircle(0, 0, ORB_RADIUS);
-    }
-
-    gfx.setPosition(ox, oy);
-    this.world.addChild(gfx);
-    this.orbs.push({ gfx, vx: ((tx - ox) / dist) * speed, vy: ((ty - oy) / dist) * speed, danger });
+    this.addOrb(x, y, dx * scale, dy * scale, Math.random() < 0.4);
   }
 
   // #endregion guide:spawn-orb
@@ -126,7 +112,18 @@ class PlayScene extends Scene {
       this.spawnOrb();
     }
 
-    const { x, y } = this.actions.move.value;
+    let { x, y } = this.actions.move.value;
+
+    if (x || y) {
+      this.target = undefined;
+    } else if (this.target) {
+      const dx = this.target.x - this.px;
+      const dy = this.target.y - this.py;
+      const length = Math.max(Math.hypot(dx, dy), PLAYER_SPEED * delta, 1);
+      x = dx / length;
+      y = dy / length;
+    }
+
     const mag = Math.max(1, Math.hypot(x, y));
 
     if (x !== 0 || y !== 0) {
@@ -139,57 +136,28 @@ class PlayScene extends Scene {
     this.player.setPosition(this.px, this.py);
 
     // #region guide:collision-loop
-    let gameEnded = false;
-    const survived: OrbData[] = [];
+    for (let i = this.orbs.length - 1; i >= 0; i--) {
+      const { sprite, vx, vy, danger } = this.orbs[i]!;
+      sprite.move(vx * delta, vy * delta);
+      const hit = Math.hypot(sprite.x - this.px, sprite.y - this.py) < PLAYER_RADIUS + ORB_RADIUS;
 
-    for (const orb of this.orbs) {
-      orb.gfx.move(orb.vx * delta, orb.vy * delta);
+      if (hit && danger) {
+        void app.scenes.change(GameOverScene, { data: { score: this.score, time: this.elapsed } });
 
-      if (gameEnded) {
-        this.world.removeChild(orb.gfx);
-        orb.gfx.destroy();
-        continue;
+        return;
       }
 
-      const ox = orb.gfx.x;
-      const oy = orb.gfx.y;
-
-      if (ox < -80 || ox > CANVAS_WIDTH + 80 || oy < -80 || oy > CANVAS_HEIGHT + 80) {
-        this.world.removeChild(orb.gfx);
-        orb.gfx.destroy();
-        continue;
+      if (hit) {
+        this.scoreText.text = `Score: ${++this.score}`;
       }
 
-      const dist = Math.hypot(ox - this.px, oy - this.py);
+      const outside =
+        sprite.x < -ORB_RADIUS || sprite.x > CANVAS_WIDTH + ORB_RADIUS || sprite.y < -ORB_RADIUS || sprite.y > CANVAS_HEIGHT + ORB_RADIUS;
 
-      if (dist < PLAYER_RADIUS + ORB_RADIUS) {
-        this.world.removeChild(orb.gfx);
-        orb.gfx.destroy();
-
-        if (orb.danger) {
-          for (const o of survived) {
-            this.world.removeChild(o.gfx);
-            o.gfx.destroy();
-          }
-
-          gameEnded = true;
-          continue;
-        }
-
-        this.score++;
-        this.scoreText.text = `Score: ${this.score}`;
-        continue;
+      if (hit || outside) {
+        this.orbs.splice(i, 1);
+        sprite.destroy();
       }
-
-      survived.push(orb);
-    }
-
-    this.orbs = gameEnded ? [] : survived;
-
-    if (gameEnded) {
-      void app.scenes.change(GameOverScene, { data: { score: this.score, time: this.elapsed } });
-
-      return;
     }
 
     this.timeText.text = `${this.elapsed.toFixed(1)} s`;
@@ -207,10 +175,7 @@ class PlayScene extends Scene {
   // #endregion guide:play-draw
   // #region guide:play-destroy
   override destroy(): void {
-    for (const orb of this.orbs) {
-      orb.gfx.destroy();
-    }
-
+    this.orbs.length = 0;
     this.world?.destroy();
     super.destroy();
   }
@@ -233,27 +198,27 @@ class GameOverScene extends Scene<GameOverData> {
     this.title = new Text('GAME OVER', {
       align: 'center',
       fillColor: new Color(255, 80, 80),
-      fontSize: 52,
+      fontSize: 78,
       fontWeight: 'bold',
     });
     this.title.setAnchor(0.5);
-    this.title.setPosition(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 70);
+    this.title.setPosition(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 100);
 
     this.stats = new Text(`Score: ${data.score}   Time: ${data.time.toFixed(1)} s`, {
       align: 'center',
       fillColor: Color.white,
-      fontSize: 26,
+      fontSize: 44,
     });
     this.stats.setAnchor(0.5);
     this.stats.setPosition(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
 
-    this.hint = new Text('Press Space or R to play again', {
+    this.hint = new Text('Tap, Space or R to restart', {
       align: 'center',
       fillColor: new Color(160, 160, 160),
-      fontSize: 18,
+      fontSize: 46,
     });
     this.hint.setAnchor(0.5);
-    this.hint.setPosition(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 70);
+    this.hint.setPosition(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 100);
 
     this.track(this.title);
     this.track(this.stats);
@@ -263,6 +228,7 @@ class GameOverScene extends Scene<GameOverData> {
       void app.scenes.change(PlayScene);
     };
 
+    this.track(app.input.onPointerTap.subscribe(restart));
     this.inputs.onTrigger(Keyboard.Space, restart);
     this.inputs.onTrigger(Keyboard.R, restart);
   }

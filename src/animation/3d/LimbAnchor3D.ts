@@ -13,6 +13,7 @@ export interface ContactWindow3D {
   readonly end: number;
 }
 
+/** Stores a contact point relative to a frame so the anchor can follow a moving support. */
 export interface ContactAnchor3D extends Omit<LimbContact3D, 'target' | 'weight'> {
   /** Optional borrowed local frame. Pole stays in world space and endRotation stays parent-relative. */
   readonly frame?: Node3D;

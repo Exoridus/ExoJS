@@ -6,6 +6,8 @@ description: 'Load LDtk (.ldtk) level files and convert each level to a renderab
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 import Callout from '../../../components/Callout.astro';
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
 # LDtk levels
 
 [LDtk](https://ldtk.io/) is a modern, open-source level editor. The `@codexo/exojs/ldtk` importer loads an LDtk project (`.ldtk`) through the normal [`Loader`](/ExoJS/api/loader/) pipeline — fetching the JSON, loading every referenced tileset image, and converting **each LDtk level** into a runtime [`TileMap`](/ExoJS/api/tile-map/) you can drop straight into the scene graph.
@@ -17,13 +19,15 @@ import Callout from '../../../components/Callout.astro';
 
 Because each LDtk level becomes a generic `TileMap`, you render LDtk worlds with the same tilemap node used everywhere else in the engine — there is no LDtk-specific renderer.
 
+<ExamplePreview chapter="tilemap" slug="ldtk-world-import" />
+
 ## Put a level on screen
 
 Save a project to `public/levels/world.ldtk` with a level named `Level_Harbor` and a visible tile layer. Keep the exported tilesets and any external level files at the paths LDtk recorded. This complete module loads the project before activation and adds one level to the scene:
 
 <SourceSnippet source="examples/guides/ldtk/level-scene.ts" region="level-scene" language="ts" title="Load and display one LDtk level" />
 
-Replace the identifier with another exported level to change the scene. A missing identifier fails startup explicitly instead of leaving a blank canvas. Entity layers provide spawn data; they do not draw game characters automatically. For large worlds, use the on-demand `LdtkProject` path described in [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawning/).
+Replace the identifier with another exported level to change the scene. A missing identifier fails startup explicitly instead of leaving a blank canvas. Entity layers provide spawn data. They do not draw game characters automatically. For large worlds, use the on-demand `LdtkProject` path described in [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawning/).
 
 ## Loading a world
 
@@ -53,18 +57,7 @@ With "Save levels to separate files" enabled, each level lives in a sibling `<id
 Every level — and every external `.ldtkl` file — is fetched and converted up front. That is the right trade for a game whose levels all fit in memory. To load levels individually instead, each with its own asset scope, use the `LdtkProject` type: see [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawning/).
 </Callout>
 
-## Migrating from extension registration
-
-```diff
-- import { ldtkExtension } from '@codexo/exojs/ldtk';
-- const app = new Application({ extensions: [ldtkExtension] });
-- const world = await loader.load({ type: 'ldtkMap', source: 'levels/world.ldtk' });
-+ import { LdtkMap } from '@codexo/exojs/ldtk';
-+ const app = new Application();
-+ const world = await loader.load({ type: LdtkMap, source: 'levels/world.ldtk' });
-```
-
-Importing the package no longer types bare `.ldtk` paths at the TypeScript level; keep `ldtkExtension` only when you load by bare path or by type id.
+<a id="migrating-from-extension-registration"></a>
 
 ## The LdtkMap result
 
@@ -80,27 +73,13 @@ world.data;                        // the raw parsed LdtkData document
 
 Each level's `TileMap` carries the LDtk tile layers (as `TileLayer`s) and entity layers (as data-only `ObjectLayer`s, with each entity's position, size, and fields preserved as object properties). Entity positions are corrected for LDtk's per-entity `__pivot` anchor, so an object's `x`/`y` always give the bounding box's top-left corner, regardless of which pivot the entity definition uses in the editor. See [Entity field values](#entity-field-values) below for how individual field values convert.
 
-A level's background colour — its own, or the project's default level colour — becomes `TileMap.backgroundColor` as a `0xRRGGBB` number.
+A level's background color — its own, or the project's default level color — becomes `TileMap.backgroundColor` as a `0xRRGGBB` number.
 
-World-space placement is stored in `TileMap.properties` (`worldX` / `worldY`), alongside `ldtkUid` / `ldtkIid` identifiers and any custom fields set on the **level itself** in the LDtk editor (the level's own "Custom fields" tab — distinct from fields on the entities placed inside it), merged in under their own field identifier:
-
-```ts
-import type { TileMap } from '@codexo/exojs/tilemap';
-
-declare const inspectedLevel: TileMap;
-inspectedLevel.properties.worldX;       // number — level's world-space X position in pixels
-inspectedLevel.properties.musicTrack;   // whatever value the level's own custom field carries
-```
+Each converted level stores its position in `TileMap.properties.worldX` and `worldY`, in pixels. The same object contains `ldtkUid`, `ldtkIid` and any custom fields you set on the level, such as `musicTrack`. Entity fields stay on the entities.
 
 ## Multi-world projects
 
-LDtk projects can enable "Multi-Worlds" (an advanced project setting) to hold several independent worlds — each with its own set of levels — in one `.ldtk` file. When that setting is on, levels live under `data.worlds[].levels` instead of the root `data.levels`, which LDtk's format then keeps empty.
-
-The overwhelming majority of projects use a single world and never touch this setting — for those, nothing below applies and `world.levels` behaves exactly as shown above. When multi-world **is** in use, ExoJS handles it transparently: `LdtkMap.levels` and `getLevelByName()` flatten every world's levels into the same single ordered list, so the rest of this guide's API is unchanged either way. The only difference is that each converted level's `TileMap.properties` additionally carries the owning world's id under the reserved `ldtkWorldIid` key:
-
-```ts
-inspectedLevel.properties.ldtkWorldIid; // string | undefined — set only for multi-world projects
-```
+In a multi-world file, LDtk stores levels under `data.worlds[].levels` and leaves `data.levels` empty. ExoJS combines the worlds in order. You can still use `LdtkMap.levels` and `getLevelByName()`. Read `TileMap.properties.ldtkWorldIid` to identify a level's world. This field is absent in single-world projects.
 
 ## Rendering a level
 
@@ -113,7 +92,7 @@ const level = world.getLevelByName('Level_0') ?? world.levels[0];
 scene.root.addChild(new TileMapNode(level));
 ```
 
-For an eagerly loaded multi-level world, place a node per level at its authored world position. This displays the already loaded levels; it does not stream assets. For a multi-world project, select one owning world first because independent worlds can reuse coordinates:
+For an eagerly loaded multi-level world, place a node per level at its authored world position. This displays the already loaded levels. It does not stream assets. For a multi-world project, select one owning world first because independent worlds can reuse coordinates:
 
 ```ts
 for (const level of world.levels) {
@@ -162,7 +141,7 @@ if (linkedSwitch && typeof linkedSwitch === 'object' && 'kind' in linkedSwitch) 
 
 `Array<T>` fields (`Array<Int>`, `Array<Point>`, and so on) convert to a `readonly` array of the same per-element conversion — an `Array<Point>` field becomes `readonly TilePropertyPoint[]`, for example. Unset (`null`) fields, and unset elements within an array field, are omitted entirely rather than carried through as `null` properties.
 
-An entity whose definition has tags in the editor also carries them as `ldtkTags`, a `string[]` in editor order, so spawn code can dispatch on a tag such as `Enemy` without reading the raw entity. Like the reserved level keys, `ldtkTags` wins over a field of the same name. The editor tile, world position and colour of an entity stay on the raw entity, typed as `LdtkEntityInstance` and reachable through the object's `source` (`__tile`, `__worldX`/`__worldY`, `__smartColor`).
+An entity whose definition has tags in the editor also carries them as `ldtkTags`, a `string[]` in editor order, so spawn code can dispatch on a tag such as `Enemy` without reading the raw entity. Like the reserved level keys, `ldtkTags` wins over a field of the same name. The editor tile, world position and color of an entity stay on the raw entity, typed as `LdtkEntityInstance` and reachable through the object's `source` (`__tile`, `__worldX`/`__worldY`, `__smartColor`).
 
 ## IntGrid values
 
@@ -183,7 +162,7 @@ if (cell) {
 
 `getLdtkIntGridValueAt` returns `undefined` for an out-of-bounds coordinate, an empty cell (raw value `0`), a raw value with no matching definition, or a `TileLayer` that was not converted from an IntGrid layer in the first place — you don't need to special-case any of those yourself.
 
-Under the hood, the raw per-cell data is stored as JSON-encoded strings under two reserved `TileLayer.properties` keys — `ldtkIntGridCsv` (the flat `number[]` CSV, index `y * layer.width + x`) and `ldtkIntGridValues` (the layer's raw-value → name/colour definitions). Both exist for advanced consumers that want the unprocessed data; prefer `getLdtkIntGridValueAt` for everyday lookups.
+Under the hood, the raw per-cell data is stored as JSON-encoded strings under two reserved `TileLayer.properties` keys — `ldtkIntGridCsv` (the flat `number[]` CSV, index `y * layer.width + x`) and `ldtkIntGridValues` (the layer's raw-value → name/color definitions). Both exist for advanced consumers that want the unprocessed data. Prefer `getLdtkIntGridValueAt` for everyday lookups.
 
 ## Tile metadata
 
@@ -213,3 +192,5 @@ For a map you constructed and own yourself, `LdtkMap.destroy()` destroys its run
 - **API reference:** [`LdtkMap`](/ExoJS/api/ldtk-map/) documents `levels`, `getLevelByName`, and `data`; [`TileMap`](/ExoJS/api/tile-map/) and [`TileMapNode`](/ExoJS/api/tile-map-node/) document the runtime tilemap and its renderer.
 - **Streaming and spawning:** [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawning/) covers per-level loading with `LdtkProject`, the world/neighbour model, and turning authored objects into game objects.
 - **Loading model:** [Loading & resources](/ExoJS/guide/assets/loading-and-resources/) covers the asset pipeline the loader plugs into.
+
+Switch levels, then toggle the IntGrid overlay. Compare the marked cells with the visible terrain.

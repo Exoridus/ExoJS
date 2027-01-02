@@ -77,8 +77,8 @@
   align-items: center;
   min-height: 60px;
   padding: 0 24px 0 20px;
-  border: 0;
   background: var(--color-sun);
+  border: 1px solid var(--color-action-edge);
   color: var(--color-ink);
   font-size: 1.0625rem;
   font-weight: 640;
@@ -113,37 +113,23 @@
   color: var(--color-text-muted);
 }
 
-.foot ul {
-  display: flex;
-  flex: none;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.foot button {
+  align-self: start;
+  padding: 10px 18px;
+  min-height: 44px;
+  border: 1px solid var(--color-control);
+  color: var(--color-text);
+  background: var(--color-surface);
 }
 
-.foot li button {
-  display: block;
-  width: 112px;
-  padding: 0;
-  border: 0;
-  background: none;
+.uses :is(a, button):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
 }
 
-.foot li img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-}
-
-.foot li button:hover {
-  outline: 2px solid var(--color-text);
-}
-
-.foot li button[aria-pressed='true'] {
-  outline: 4px solid var(--color-here);
+.uses .screen button:focus-visible {
+  outline-offset: -5px;
+  outline-color: var(--color-ink);
 }
 
 @media (width <= 1100px) {
@@ -187,11 +173,5 @@
     gap: 18px;
     margin-top: 14px;
     padding-inline: var(--gutter);
-  }
-
-  .foot li,
-  .foot li button {
-    flex: 1;
-    width: 100%;
   }
 }

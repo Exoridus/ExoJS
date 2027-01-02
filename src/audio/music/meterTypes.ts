@@ -1,3 +1,4 @@
+/** Expresses a repeating meter as a cycle and phase in pulses, with pulse duration in seconds. */
 export interface MeterModel {
   /** Pulses per cycle of the tracked grid, not necessarily a notated numerator. */
   readonly cyclePulses: number;
@@ -8,12 +9,14 @@ export interface MeterModel {
   readonly denominator: number | null;
 }
 
+/** Pairs one proposed meter model with its evidence score. */
 export interface MeterCandidate {
   readonly model: MeterModel;
   /** Uncalibrated model strength, not a probability. */
   readonly score: number;
 }
 
+/** Explains why a meter was selected or withheld, including lack of evidence and competing interpretations. */
 export type MeterEstimateReason =
   | 'acquiring'
   | 'insufficientEvidence'
@@ -23,6 +26,7 @@ export type MeterEstimateReason =
   | 'available'
   | 'expired';
 
+/** Reports the chosen meter, competing interpretations and the time range for which the estimate remains valid. */
 export interface MeterEstimate {
   readonly selected: MeterModel | null;
   /** At most two distinct cycle models, ordered by score. */

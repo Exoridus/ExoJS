@@ -12,6 +12,7 @@ import { Mesh3D } from './Mesh3D';
 import type { Node3D } from './Node3D';
 import { InstanceFlag } from './spatialTypes';
 
+/** Restricts a picking query by distance and node filter and selects the camera and intersection mode. */
 export interface SpatialPickOptions {
   /** Bounds are conservative; triangles intersect authored positions and do not sample alpha/custom vertex displacement. */
   readonly mode?: 'bounds' | 'triangles';
@@ -20,6 +21,7 @@ export interface SpatialPickOptions {
   readonly filter?: (node: Mesh3D | InstancedMesh3D) => boolean;
 }
 
+/** Identifies the hit node, point and distance. Triangle and instance details are available for the corresponding hit kinds. */
 export interface SpatialPickResult {
   readonly node: Mesh3D | InstancedMesh3D;
   readonly point: Vector3;

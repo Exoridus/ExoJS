@@ -7,6 +7,7 @@ import { type ExoApplicationOptions, useExoApplication } from './useExoApplicati
 /** Default canvas style: block layout avoids the inline-element baseline gap. */
 const defaultCanvasStyle: CSSProperties = { display: 'block' };
 
+/** HTML attributes apply to the wrapper. Use canvasProps for the inner canvas and options.canvas for the size managed by ExoJS. */
 export interface ExoCanvasProps extends HTMLAttributes<HTMLDivElement> {
   /**
    * Options forwarded to the ExoJS {@link Application}. Pass

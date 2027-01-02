@@ -10,6 +10,7 @@ export interface MidiReadOptions {
   readonly signal?: AbortSignal;
 }
 
+/** Locates a MIDI parsing issue by track, tick or byte offset when available. */
 export interface MidiDiagnostic {
   readonly code: string;
   readonly message: string;
@@ -18,6 +19,7 @@ export interface MidiDiagnostic {
   readonly offset: number;
 }
 
+/** Records a meter change at a beat, including metronome timing and the written note division. */
 export interface MidiTimeSignature {
   readonly beat: number;
   readonly numerator: number;
@@ -28,6 +30,7 @@ export interface MidiTimeSignature {
   readonly thirtySecondsPerQuarter: number;
 }
 
+/** Associates text metadata with its track, beat and event kind. */
 export interface MidiTextEvent {
   readonly beat: number;
   readonly track: number;

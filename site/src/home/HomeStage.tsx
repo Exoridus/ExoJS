@@ -409,7 +409,7 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
           <div className={css(styles, 'hero-copy')}>
             <h1>The TypeScript engine for 2D and 3D games</h1>
             <p>
-              It runs interactive applications, too, with physics, sound and UI built in.{' '}
+              Build with sprites, mix them with 3D geometry in a 2.5D world, or load animated models.{' '}
               {playable ? 'This logo is a live scene you can walk into.' : 'This logo is a frame from a live scene.'}
             </p>
             <div className={css(styles, 'row')}>

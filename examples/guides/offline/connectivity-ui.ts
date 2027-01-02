@@ -2,17 +2,18 @@ import { Application } from '@codexo/exojs';
 
 const app = new Application();
 
-// The application's own widgets. Connectivity drives them; it does not know
-// what they are.
-declare const offlineBanner: { visible: boolean };
-declare const downloadButton: { enabled: boolean };
+const offlineBanner = document.createElement('p');
+offlineBanner.textContent = 'Offline';
+const downloadButton = document.createElement('button');
+downloadButton.textContent = 'Download';
+document.body.append(offlineBanner, downloadButton);
 
 // #region guide:connectivity-ui
 app.connectivity.onStateChange.add(state => {
-  offlineBanner.visible = state === 'offline';
+  offlineBanner.hidden = state !== 'offline';
 });
 
 app.connectivity.onModeChange.add(mode => {
-  downloadButton.enabled = mode !== 'offline';
+  downloadButton.disabled = mode === 'offline';
 });
 // #endregion guide:connectivity-ui

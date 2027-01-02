@@ -23,6 +23,7 @@ export interface NetworkPlayer<Input> {
   readonly receivedTick: number;
 }
 
+/** Pairs authoritative state with its server tick and input acknowledgement so clients can replay pending commands. */
 export interface NetworkSnapshot<State> {
   readonly tick: number;
   readonly acknowledged: number;

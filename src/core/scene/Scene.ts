@@ -29,32 +29,23 @@ import type { SceneTweens } from './SceneTweens';
 import type { ApplicationLike, ApplicationOf } from './sceneTypes';
 
 /**
- * A scene's lifecycle host. Subclass to define scene behavior:
+ * Subclass Scene to load resources, add objects to the scene and update them each frame.
+ * The first type parameter describes the data passed to {@link Scene.load} and
+ * {@link Scene.init}. Omit it for a scene that starts without data.
  *
- *   class GameScene extends Scene {
- *       override init(): void { ... }
- *       override update(delta: Seconds): void { ... }
- *       override draw(context: RenderingContext): void { ... }
+ * ```ts
+ * import { Scene } from '@codexo/exojs';
+ *
+ * class GameScene extends Scene<{ level: number }> {
+ *   override init(data: { level: number }): void {
+ *     console.log('Starting level', data.level);
  *   }
+ * }
+ * ```
  *
- * `Data` is this scene's activation-data type - the value passed to
- * {@link Scene.load} and {@link Scene.init}. Scenes that need no activation
- * data use the default:
- *
- *   class TitleScene extends Scene { ... }
- *
- * A scene that needs typed data declares it through the generic:
- *
- *   interface GameData { readonly level: number; }
- *   class GameScene extends Scene<GameData> { ... }
- *
- * `AppLike` (second generic, default {@link Application}) types
- * {@link Scene.app} as the concrete {@link Application} subclass the scene
- * runs under, so a project's own `Application` members are visible inside
- * scene code, not just at the call site that constructs it:
- *
- *   class AppScene<Data = void> extends Scene<Data, GameApplication> {}
- *   class TitleScene extends AppScene { ... } // this.app: GameApplication
+ * The second parameter, `AppLike`, defaults to {@link Application}. If your
+ * application subclass adds its own services, use `Scene<void, GameApplication>`
+ * to access them through {@link Scene.app} in a scene without activation data.
  *
  * For a project whose own base scene needs `typeof app` (an already-
  * constructed `Application` instance) rather than a named subclass, see

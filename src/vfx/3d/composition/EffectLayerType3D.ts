@@ -9,6 +9,7 @@ import type { EffectLayerDefinition3D } from './effectDefinition3D';
 /** Instance-owned native spatial layer; simulation and rendering remain with its native node. */
 export type EffectLayerRuntime3D = EffectLayerRuntime<Node3D>;
 
+/** Gives a spatial effect layer access to the playback seed, resolved resources and device. */
 export interface EffectLayerContext3D {
   readonly seed: number;
   readonly textures: ReadonlyMap<string, Texture>;

@@ -1,60 +1,70 @@
-import { Scene } from '@codexo/exojs';
-import { Container, Sprite } from '@codexo/exojs/rendering';
+import { Application, Color, Scene } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { Container, Graphics } from '@codexo/exojs/rendering';
 
 class WorldScene extends Scene {
-  private hero!: Sprite;
-  private coin!: Sprite;
-  private world = new Container();
-  private hud = new Container();
-  private player = new Container();
-  private background = new Container();
-  private foreground = new Container();
-
-  // #region guide:add-children
   override init(): void {
-    this.hero = new Sprite(this.loader.get('hero.png'));
-    this.coin = new Sprite(this.loader.get('coin.png'));
-
-    this.addChild(this.hero);
-    this.addChild(this.coin);
-  }
-  // #endregion guide:add-children
-
-  // #region guide:layers
-  private buildLayers(): void {
-    this.world = new Container();
-    this.hud = new Container();
-
-    this.world.addChild(new Sprite(this.loader.get('level.png')));
-    this.hud.addChild(new Sprite(this.loader.get('health-bar.png')));
-
-    this.addChild(this.world);
-    this.addChild(this.hud);
-  }
-  // #endregion guide:layers
-
-  private buildPlayer(): void {
+    // #region guide:layers
+    const world = new Container();
+    const hud = new Container();
+    // #endregion guide:layers
+    // #region guide:add-children
+    this.addChild(world);
+    this.addChild(hud);
+    // #endregion guide:add-children
+    // #region guide:equipment
+    const player = new Container();
+    player.name = 'player';
+    const body = new Graphics();
+    body.fillColor = new Color(84, 206, 230);
+    body.drawCircle(0, 0, 16);
+    const weapon = new Graphics();
+    weapon.fillColor = new Color(254, 182, 89);
+    weapon.drawRectangle(0, -3, 28, 6);
+    player.addChild(body, weapon);
+    // #endregion guide:equipment
     // #region guide:nested-nodes
-    this.player = new Container();
-    this.player.setPosition(100, 0);
-
-    const body = new Sprite(this.loader.get('body.png'));
-    const head = new Sprite(this.loader.get('head.png'));
-    head.setPosition(0, -32);
-
-    this.player.addChild(body);
-    this.player.addChild(head);
-    this.addChild(this.player);
+    player.setPosition(100, 50);
+    weapon.setPosition(20, 0);
     // #endregion guide:nested-nodes
-  }
-
-  private orderLayers(): void {
+    // #region guide:shear
+    body.setShear(15, -5);
+    // #endregion guide:shear
+    const background = new Graphics();
+    background.fillColor = new Color(25, 36, 55);
+    background.drawRectangle(0, 0, 400, 300);
+    const coin = new Graphics().setPosition(145, 50);
+    coin.name = 'coin';
+    coin.fillColor = new Color(254, 216, 83);
+    coin.drawCircle(0, 0, 9);
+    coin.fillColor = new Color(155, 94, 40);
+    coin.drawRectangle(-1, -6, 2, 12);
     // #region guide:draw-order
-    this.world.addChild(this.background);
-    this.world.addChild(this.player); // drawn over background
-    this.world.addChild(this.foreground); // drawn over player
+    world.addChild(background, player, coin);
     // #endregion guide:draw-order
+    // #region guide:reorder
+    world.swapChildren(player, coin);
+    world.removeChild(coin);
+    world.addChildAt(coin, 1);
+    world.setChildIndex(player, 2);
+    // #endregion guide:reorder
+    // #region guide:find
+    const character = world.find(Container, { name: 'player' });
+    const coins = world.findAll(Graphics, { name: 'coin' });
+    // #endregion guide:find
+    // #region guide:mask
+    world.mask = new Rectangle(0, 0, 400, 300);
+    // #endregion guide:mask
+    this.track(
+      this.app.input.onPointerTap.subscribe(() => {
+        character?.rotate(15);
+
+        for (const item of coins) {
+          item.rotate(15);
+        }
+      }),
+    );
   }
 }
-
-export { WorldScene };
+const app = new Application({ scenes: { WorldScene }, canvas: { mount: document.body, width: 400, height: 300 } });
+await app.start(WorldScene);

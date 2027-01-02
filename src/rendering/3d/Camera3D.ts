@@ -5,6 +5,7 @@ import { Vector3, type Vector3Like } from '#math/Vector3';
 
 import { Node3D } from './Node3D';
 
+/** Set the initial position and projection. Perspective uses a vertical field of view in radians (default Math.PI / 3). Orthographic mode uses orthoHeight instead. */
 export interface CameraOptions3D {
   readonly projection?: 'perspective' | 'orthographic';
   /** Vertical field of view, in radians. */

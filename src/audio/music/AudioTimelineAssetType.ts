@@ -28,6 +28,7 @@ export interface AudioTimelineTrackData extends Omit<AudioTimelineTrackOptions, 
   readonly type: 'sound' | 'instrument' | 'sfz';
 }
 
+/** Pairs an authored sequence with its track definitions so an audio timeline can be saved and loaded. */
 export interface AudioTimelineData extends Pick<AudioTimelineOptions, 'loop' | 'seed'> {
   readonly format: 'exojs.audio-timeline';
   readonly version: 1;

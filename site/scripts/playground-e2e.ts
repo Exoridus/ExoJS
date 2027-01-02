@@ -53,6 +53,7 @@ import { runPresentationChecks } from './playground-presentation-e2e';
 import { assertPlaygroundSuiteResults, type PlaygroundGroup, runPlaygroundGroups, selectPlaygroundGroups } from './playground-suites';
 import { runSavedWorkChecks } from './saved-work-e2e';
 import { serveBuiltSite } from './serve-built-site';
+import { checkTransformGestures, transformExamples, transformProbe } from './transform-gestures';
 import { runWorkspaceChecks } from './workspace-e2e';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -3269,11 +3270,35 @@ const nativeControlChecks = async (browser: Browser, origin: string, base: strin
     }
   });
 
+  for (const path of transformExamples) {
+    await check(`transform gestures pause and step on the canvas: ${path}`, async () => {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+      watchPage(page);
+
+      try {
+        await page.route(`**/examples/${path}.ts*`, async route => {
+          const response = await route.fetch();
+          await route.fulfill({ response, body: (await response.text()) + transformProbe });
+        });
+        await page.goto(`${origin}${base}/playground/?version=current&example=${path}`);
+        // The editor can replace its initial iframe while staging the example.
+        await page.waitForFunction(() => document.querySelector('iframe')?.contentWindow?.__transformScene?.state === 'active');
+        await checkTransformGestures(await previewFrame(page), path);
+      } catch (error) {
+        await reportFailure(page, error);
+
+        throw error;
+      } finally {
+        await page.close();
+      }
+    });
+  }
+
   await check('native control gestures run only their own action', async () => {
     for (const [path, kind] of [
       ['sprites-textures/blendmodes', 'choice'],
       ['particles/cursor-attractor-particles', 'choice'],
-      ['scene-graph/nested-transforms', 'pause'],
+      ['scene-graph/parallax-starfield', 'pause'],
       ['sprites-textures/video-drawable', 'video'],
       ['render-targets/render-to-texture', 'capture'],
     ]) {
@@ -3757,7 +3782,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
       await page.waitForFunction(restored);
       await page.reload();
       await page.waitForFunction(restored);
-      await page.locator('[data-project-id] > header [data-status="saved"]').waitFor();
+      await page.locator('[data-example-header] [data-status="saved"]').waitFor();
       assert(
         await page.evaluate("window.monaco.editor.getEditors()[0].getModel().uri.path.endsWith('/shared/runtime.ts')"),
         'Reload restores the selected helper',
@@ -3777,7 +3802,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
       await openProjectFile(page, entryPath);
       await resetProjectFile(page);
       await page.waitForFunction("!window.monaco.editor.getEditors()[0].getValue().includes('__draftEntry')");
-      await page.locator('[data-project-id] > header [data-status="saved"]').waitFor();
+      await page.locator('[data-example-header] [data-status="saved"]').waitFor();
       await page.reload();
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('await startExample')");
       assert(
@@ -3847,7 +3872,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
 
     try {
       await typeEditorText(page, '\n// preserved without the original source server');
-      await page.locator('[data-project-id] > header [data-status="saved"]').waitFor();
+      await page.locator('[data-example-header] [data-status="saved"]').waitFor();
       let sourceRequests = 0;
       await page.route(/\/examples\/getting-started\/hello-world\.(?:ts|js)(?:\?.*)?$/, route => {
         sourceRequests++;
@@ -3949,7 +3974,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
       await page.goto(`${origin}${base}/playground/?version=current&example=getting-started/hello-world`);
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('await startExample')");
       await typeEditorText(page, '\n// memory-only working copy');
-      await page.locator('[data-project-id] > header [data-status="unsaved"]').waitFor();
+      await page.locator('[data-example-header] [data-status="unsaved"]').waitFor();
       await page
         .getByRole('alert')
         .filter({ hasText: 'Browser storage is full' })
@@ -3960,9 +3985,9 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('frame-animation')");
       await page.goBack();
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('memory-only working copy')");
-      await page.locator('[data-project-id] > header [data-status="unsaved"]').waitFor();
+      await page.locator('[data-example-header] [data-status="unsaved"]').waitFor();
       assert(
-        (await page.locator('[data-project-id] > header').textContent())?.includes('Not saved'),
+        (await page.locator('[data-example-header]').textContent())?.includes('Not saved'),
         'Retained edits never claim durable persistence',
       );
     } catch (error) {

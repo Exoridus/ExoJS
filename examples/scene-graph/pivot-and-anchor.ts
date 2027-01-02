@@ -3,7 +3,7 @@ import { Keyboard } from '@codexo/exojs/input';
 import { Rectangle } from '@codexo/exojs/math';
 import { Graphics, Sprite, Text, Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
-import { demoPanel, startExample } from '@examples/runtime';
+import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
 const VARIANTS = [
   { label: 'Anchor (0, 0)', anchor: [0, 0], pivot: null },
@@ -15,7 +15,6 @@ class PivotAndAnchorScene extends Scene {
   private sprites: Sprite[] = [];
   private labels: Text[] = [];
   private readonly overlay = new Graphics();
-  private panel!: ReturnType<typeof demoPanel<Record<string, never>>>;
   private playing = true;
   private angle = 0;
 
@@ -33,23 +32,16 @@ class PivotAndAnchorScene extends Scene {
       }
 
       this.sprites.push(sprite);
-      this.labels.push(new Text(variant.label, { fillColor: Color.white, fontSize: 14, align: 'center' }).setAnchor(0.5));
+      this.labels.push(new Text(variant.label, { fillColor: Color.white, fontSize: 12, align: 'center' }).setAnchor(0.5));
     });
     this.root.addChild(...this.sprites, this.overlay, ...this.labels);
-    this.panel = demoPanel({
-      scene: this,
-      layout: 'bar',
-      controls: {},
-      actions: {
-        'Pause / Resume': () => {
-          this.playing = !this.playing;
-        },
-        'Step 15°': () => this.step(),
-      },
-    });
-    this.inputs.onTrigger(Keyboard.Space, () => {
+
+    const toggle = (): void => {
       this.playing = !this.playing;
-    });
+    };
+
+    this.track(this.app.input.onPointerTap.subscribe(toggle));
+    this.inputs.onTrigger(Keyboard.Space, toggle);
     this.inputs.onTrigger(Keyboard.Right, () => this.step());
   }
 
@@ -59,7 +51,9 @@ class PivotAndAnchorScene extends Scene {
   }
 
   override update(delta: Seconds): void {
-    const { scale, width, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const scale = unitsPerCssPixel(this.app, this.app.canvas as HTMLCanvasElement);
+    const width = this.app.width / scale;
+    const contentHeight = this.app.height / scale;
     this.root.setScale(scale);
 
     if (this.playing) {
@@ -76,7 +70,7 @@ class PivotAndAnchorScene extends Scene {
       sprite
         .setPosition(x, y)
         .setRotation(this.angle)
-        .setScale(width < 720 ? 0.8 : 2);
+        .setScale(Math.min(2, width / 790));
       const bounds = sprite.getBounds();
       this.overlay.lineColor = new Color(110, 215, 245);
       this.overlay.drawRectangle(bounds.x / scale, bounds.y / scale, bounds.width / scale, bounds.height / scale);
@@ -85,17 +79,10 @@ class PivotAndAnchorScene extends Scene {
       this.overlay.lineTo(x + 7, y);
       this.overlay.moveTo(x, y - 7);
       this.overlay.lineTo(x, y + 7);
-      this.labels[index].setPosition(x, 18);
+      const label = VARIANTS[index].label;
+      this.labels[index].text = width < 410 ? label.replace(' (', '\n(') : label;
+      this.labels[index].setPosition(x, 20);
     }
-
-    this.panel.status(
-      `${this.playing ? 'Running' : 'Paused'} | angle ${(((this.angle % 360) + 360) % 360).toFixed(0)}° | bounds are derived`,
-    );
-  }
-
-  override destroy(): void {
-    this.panel.dispose();
-    super.destroy();
   }
 }
 

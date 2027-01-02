@@ -13,6 +13,7 @@ export interface JointDrive {
   maxForce: number;
 }
 
+/** Locks or frees a joint axis, or sets limits and an optional drive for that axis. */
 export type AxisConstraint = 'locked' | 'free' | { min?: number; max?: number; drive?: JointDrive };
 
 interface Endpoints extends JointOptions {
@@ -260,6 +261,7 @@ abstract class AxisJoint extends Joint {
 
 const coordinates = ['x', 'y', 'angle'] as const;
 
+/** Defines joint frames on both bodies and the constraints that apply along each axis. */
 export interface GenericJointOptions extends Anchors {
   /** Orientation of the translation axes in A's local frame, in radians. */
   frameA?: number;
@@ -348,6 +350,7 @@ export class GenericJoint extends AxisJoint {
   }
 }
 
+/** Sets the ratio coupling the motion of the two joints in a gear constraint. */
 export interface GearJointOptions extends Endpoints {
   /** Nonzero signed coefficient of body B's angle. Positive gears counter-rotate. */
   ratio: number;
@@ -381,6 +384,7 @@ export class GearJoint extends AxisJoint {
   }
 }
 
+/** Connects bodies through two guide points with a shared length and a pulley ratio. */
 export interface PulleyJointOptions extends Anchors {
   /** First fixed guide in world pixels. */
   guideA: Readonly<PointLike>;

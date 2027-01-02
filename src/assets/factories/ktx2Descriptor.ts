@@ -59,6 +59,7 @@ export interface Ktx2DfdDescriptor {
   readonly flags: number;
 }
 
+/** Describes the dimensions, format, mip levels and compression of a KTX2 payload before texture creation. */
 export interface Ktx2Descriptor {
   readonly universal?: 'etc1s' | 'uastc';
   readonly vkFormat: number;

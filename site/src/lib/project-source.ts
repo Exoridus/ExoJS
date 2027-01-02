@@ -175,3 +175,7 @@ export const loadExampleProjectSession = async (example: Example, versionId: str
     { pristine: !draft, error: unreadable },
   );
 };
+
+/** Export the published lesson, even when the editor has a local draft of it. */
+export const loadGuideProject = (example: Example): Promise<PlaygroundProject> =>
+  loadShippedExample(example, 'current', { source: path => loadExampleSource('current', path), asset: path => readAsset(path) });

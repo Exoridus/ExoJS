@@ -6,8 +6,10 @@ import type { CharacterController3D } from './CharacterController3D';
 import { dot, Rot, scalar, squared, validate, Vec } from './math';
 import type { RayHit3D } from './RayQuery';
 
+/** Identifies the movement needed to cross an obstacle, from a step or jump to a vault, mantle or grab. */
 export type TraversalKind3D = 'step' | 'jump' | 'vault' | 'mantle' | 'grab';
 
+/** Bounds which obstacles a character can traverse using reach, clearance, drop distance and action-specific heights. */
 export interface TraversalLimits3D {
   /** Maximum horizontal travel and drop from the current soles, in meters. */
   distance: number;
@@ -26,6 +28,7 @@ export interface TraversalLimits3D {
   tolerance?: number;
 }
 
+/** Describes the intended landing and facing direction of a traversal and any grip or hanging position it requires. */
 export interface TraversalTarget3D {
   readonly kind: TraversalKind3D;
   /** World foot position, unit forward vector and optional lip contact. */

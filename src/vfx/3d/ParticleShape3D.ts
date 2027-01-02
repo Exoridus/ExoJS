@@ -20,11 +20,13 @@ import {
 export type ParticlePrimitiveOptions3D = SpatialPrimitiveSamplingOptions;
 /** Area-weighted indexed or unindexed triangle sampling in explicit output coordinates. */
 export type ParticleSurfaceOptions3D = SpatialSurfaceSamplingOptions;
+/** Controls the number and color of samples along a path and whether the last point connects to the first. */
 export interface ParticlePathOptions3D {
   readonly count: number;
   readonly closed?: boolean;
   readonly color?: number;
 }
+/** Controls sampling of particles from geometry. Triangle weights bias which surfaces receive samples. */
 export interface ParticleGeometryOptions3D {
   readonly count: number;
   readonly seed?: number;
@@ -34,6 +36,7 @@ export interface ParticleGeometryOptions3D {
   readonly color?: number;
   readonly triangleWeights?: ArrayLike<number>;
 }
+/** Selects the coordinate space in which a mesh supplies particle positions. */
 export interface ParticleMeshOptions3D extends ParticleGeometryOptions3D {
   /** World includes Mesh3D.getRenderMatrix(). Local keeps the mesh's authored geometry coordinates. Default world. */
   readonly space?: 'local' | 'world';

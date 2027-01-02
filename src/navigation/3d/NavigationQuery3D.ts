@@ -7,6 +7,7 @@ import { type NavigationWaypoint3D, smooth } from './corridor';
 import { closest, distance } from './geometry';
 import type { NavigationMesh3D } from './NavigationMesh3D';
 
+/** Reports the route status and cost alongside the polygon corridor, waypoints and reasons for rejected transitions. */
 export interface NavigationPath3D {
   readonly status: 'found' | 'partial' | 'unreachable' | 'stale';
   readonly invalidEndpoint?: 'start' | 'goal';
@@ -20,6 +21,7 @@ export interface NavigationPath3D {
   readonly cost: number;
 }
 
+/** Bounds the search by expanded nodes and controls endpoint snapping, allowed actions and the expected surface revision. */
 export interface NavigationQueryOptions3D {
   readonly maxExpandedNodes?: number;
   /** Maximum endpoint projection distance in meters. Defaults to 0.25. */

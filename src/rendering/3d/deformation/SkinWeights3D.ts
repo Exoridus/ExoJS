@@ -3,6 +3,7 @@ import { Signal } from '#core/Signal';
 import { requireValue } from '#math/deformationData';
 import type { Geometry3D } from '#rendering/3d/Geometry3D';
 
+/** Maps each vertex to joint indices and weights. The influence count determines how many entries belong to each vertex. */
 export interface SkinWeightsOptions3D {
   /** Joint indices in vertex-major order, with exactly influences entries per vertex. */
   readonly joints: ArrayLike<number>;

@@ -3,6 +3,7 @@ import { Vector3, type Vector3Like } from '#math/Vector3';
 
 import type { AnimationClip3D } from './AnimationClip3D';
 
+/** Limits motion and yaw corrections during a specific interval of an animation. */
 export interface WarpWindow3D {
   /** Clip seconds. Outside the window, preserve authored relative displacement. */
   readonly begin: number;
@@ -16,6 +17,7 @@ export interface WarpWindow3D {
   readonly maxYawSpeed?: number;
 }
 
+/** Reports the duration, maximum speed and applied correction for a motion warp. */
 export interface WarpedMotion3D {
   readonly duration: number;
   readonly maxSpeed: number;

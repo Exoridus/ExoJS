@@ -15,24 +15,38 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 ## Choose a font path
 
+For a system font, start with [a minimal text node](#a-minimal-text-node). For a pixel score or a fixed set of symbols, try [bitmap layout](#bitmap-layout-and-font-loading) and [loading an atlas](#offline-bitmap-and-distance-fonts).
+
+<a id="basic-text"></a>
+<a id="typographic-styling"></a>
+<ExamplePreview chapter="text-fonts" slug="typographic-styling" />
+
+Drag the wrap boundary narrower while keeping the font fixed. The line breaks change while the glyphs stay the same size. Then change the font at the same width: its advances change the fit. Use a width constraint for a reflowing paragraph and a node transform when you want to scale the whole label.
+
 `Text` and `BitmapText` already share `AbstractText`, layout concepts, and renderer infrastructure. `BmFont` is a resource containing metrics and atlas pages, not another text node.
 
 | Path | Construction and size | Layout and style capabilities | Readiness and lifetime |
 | --- | --- | --- | --- |
 | System font | `new Text(text, { fontFamily, fontSize })`; font size is logical pixels. | Flat layout options; runtime SDF effects, gradients and decorations. Browser-shaped/color runs have their own rendering path. | The family must exist in the host; glyph atlases are shared runtime caches. |
-| Web font | `new Text(text, { font: loadedFace, fontSize })` or its registered family. | Same Text API; await the face before dimensions-dependent layout. | Load a `font` descriptor in the intended scope; the loader owns that FontFace registration. |
-| Bitmap/color atlas | `new BitmapText(text, loadedFont, { scale, layout })`. | Baked glyph metrics and character coverage, tint/gradient; no distance-field outline or underline/strikethrough. | Preload BmFont and its pages. Font `scale`/`fontScale` scales the baked metrics. |
+| Web font | `new Text(text, { font: loadedFace, fontSize })` or its registered family. | Same Text API; await the face before dimensions-dependent layout. | Load a `font` descriptor in the intended scope. The loader owns that FontFace registration. |
+| Bitmap/color atlas | `new BitmapText(text, loadedFont, { scale, layout })`. | Baked glyph metrics and character coverage, tint/gradient. No distance-field outline or underline/strikethrough. | Preload BmFont and its pages. Font `scale`/`fontScale` scales the baked metrics. |
 | RGB MSDF atlas | The same BitmapText constructor with `msdf: true`. | RGB median distance rendering around zero 0.5; distance outline/shadow effects. | A compatible loaded atlas is required; imported metadata alone does not select a mode. |
 
-BitmapText's font comes from its second constructor argument. Inherited `font`, `fontFamily`, `fontWeight`, `fontStyle`, and `fontVariant` style fields do not replace the baked font or synthesize glyph variants. Use `scale`/`fontScale` for baked metrics rather than treating them as a new runtime font size. Text's `outlineWidth` remains a normalized distance threshold (0 to 0.5), not a pixel width; the same numeric threshold can look different across atlases, scales, and distance ranges. Shadow offsets are logical pixels and `shadowBlur` is a normalized softness value.
+BitmapText's font comes from its second constructor argument. Inherited `font`, `fontFamily`, `fontWeight`, `fontStyle`, and `fontVariant` style fields do not replace the baked font or synthesize glyph variants. Use `scale`/`fontScale` for baked metrics rather than treating them as a new runtime font size. Text's `outlineWidth` remains a normalized distance threshold (0 to 0.5), not a pixel width. The same numeric threshold can look different across atlases, scales, and distance ranges. Shadow offsets are logical pixels and `shadowBlur` is a normalized softness value.
 
-## System, web, and bitmap fonts in one scene
+<a id="system-web-and-bitmap-fonts-in-one-scene"></a>
 
-The complete program below loads a web font and an ordinary RGBA bitmap font from `@codexo/exojs-assets`, mounts its canvas, and builds the nodes only after readiness. The web-font title uses gradient, outline, and shadow; the bitmap score uses the effects its atlas supports.
+## Bitmap layout and font loading
+
+Watch the frame counter. Each digit comes from the same texture atlas as the heading. Change the wrap width in Code and run it in the Playground to see how much room the scaled glyphs need.
+
+<ExamplePreview chapter="guide-fixtures" slug="bitmap-layout" />
+
+The next Playground example loads a web font and an ordinary RGBA bitmap font from `@codexo/exojs-assets`, mounts its canvas, and builds the nodes only after readiness. The web-font title uses gradient, outline, and shadow. The bitmap score uses the effects its atlas supports.
 
 <SourceSnippet source="examples/guides/text/font-types.ts" region="font-types" language="ts" title="Three real font sources and their supported effects" />
 
-The scene owns loader claims and nodes. A loader-managed FontFace is removed from the browser font set when its owning payload is disposed; another scope's claim can keep it alive. A FontFace registered directly by Text has a different lifetime, and shared glyph-atlas caches are not evicted merely because a scene ends. Prefer loader-managed fonts for deterministic loading/failure handling; do not describe scene teardown as clearing every global font cache.
+The scene owns loader claims and nodes. A loader-managed FontFace is removed from the browser font set when its owning payload is disposed; another scope's claim can keep it alive. A FontFace registered directly by Text has a different lifetime, and shared glyph-atlas caches are not evicted merely because a scene ends. Prefer loader-managed fonts for deterministic loading/failure handling. Do not describe scene teardown as clearing every global font cache.
 
 ## A minimal text node
 
@@ -63,13 +77,13 @@ Styles can be deliberately shared by assigning the same `TextStyle` to several n
 
 ## Font loading
 
-System fonts (Arial, Times New Roman, etc.) work immediately. For custom web fonts, load one via `{ type: 'font', source }` in the scene's `load` hook — fonts aren't a seamless type, so a bare path isn't enough; an explicit descriptor is required even for a literal path, and `family` is a required option:
+System fonts (Arial, Times New Roman, etc.) work immediately. For custom web fonts, load one via `{ type: 'font', source }` in the scene's `load` hook — fonts aren't a seamless type, so a bare path isn't enough. An explicit descriptor is required even for a literal path, and `family` is a required option:
 
 <SourceSnippet
   source="examples/guides/text/custom-font.ts"
   region="font-by-family"
   language="ts"
-  title="examples/guides/text/custom-font.ts"
+  title="Font by family"
 />
 
 Loading resolves to a `FontFace`, registered with the document's `document.fonts` set. Once loaded, it becomes available to all `Text` instances via the `fontFamily` style property.
@@ -80,46 +94,30 @@ You can also hand the loaded face to the node directly through the `font` style 
   source="examples/guides/text/custom-font.ts"
   region="font-by-face"
   language="ts"
-  title="examples/guides/text/custom-font.ts"
+  title="Font by face"
 />
 
 `font` takes precedence over `fontFamily` when both are set. Direct face loading inside Text can fall back while pending and does not provide the same caller-facing load/error queue as the loader. Await loader loading when a failed font must prevent activation or layout must use final metrics.
 
-Text colours (`fillColor`, outline and shadow colours) are authored sRGB `Color` values, converted to linear light once like every other authored colour. Glyph coverage held in a signed-distance-field atlas is numeric data, not colour, and is never decoded; only colour glyphs rasterized through a canvas are colour. See [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/).
+Text colors (`fillColor`, outline and shadow colors) are authored sRGB `Color` values, converted to linear light once like every other authored color. Glyph coverage held in a signed-distance-field atlas is numeric data, not color, and is never decoded. Only color glyphs rasterized through a canvas are color. See [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/).
 
 ### Offline bitmap and distance fonts
 
 [`BitmapText`](/ExoJS/api/bitmap-text/) uses a loaded [`BmFont`](/ExoJS/api/bm-font/). The `bmFont` asset type accepts AngelCode BMFont text and the BMFont JSON shape emitted by [msdf-bmfont-xml](https://github.com/soimy/msdf-bmfont-xml). Request JSON explicitly as `bmFont`; ordinary `.json` assets keep their usual meaning.
 
-```ts
-import { BitmapText } from '@codexo/exojs/rendering';
-import { type Loader } from '@codexo/exojs/assets';
+<SourceSnippet source="examples/guides/text/recipes.ts" region="load-score" title="Load score" />
 
-declare const loader: Loader;
-const font = await loader.load({ type: 'bmFont', source: 'fonts/ui.json' });
-const label = new BitmapText('Score: 0', font, { msdf: true });
-```
-
-The supported `distanceField` extension contains `fieldType` (`sdf`, `msdf` or `mtsdf`) and an optional `distanceRange`. It uses the symmetric `msdf-bmfont-xml` convention: the range is the **full span in atlas texels**, with zero distance encoded as 0.5. Range 4 represents approximately -2 through +2 texels; it is not a four-pixel outer radius. A missing range is retained as `null`. The equivalent text tag `distanceField fieldType=msdf distanceRange=4` is also supported, but it is not part of standard BMFont and some text exporters omit it.
+The supported `distanceField` extension contains `fieldType` (`sdf`, `msdf` or `mtsdf`) and an optional `distanceRange`. It uses the symmetric `msdf-bmfont-xml` convention: the range is the **full span in atlas texels**, with zero distance encoded as 0.5. Range 4 represents approximately -2 through +2 texels. It is not a four-pixel outer radius. A missing range is retained as `null`. The equivalent text tag `distanceField fieldType=msdf distanceRange=4` is also supported, but it is not part of standard BMFont and some text exporters omit it.
 
 For missing or asymmetric encoding metadata, supply an explicit [`BmFontAssetOptions`](/ExoJS/api/bm-font-asset-options/) declaration. This replaces the descriptor's distance metadata for that request. For example, an increasing encoding covering -6 through +2 atlas texels has span 8 and zero at 0.75:
 
-```ts
-import { type Loader } from '@codexo/exojs/assets';
+<SourceSnippet source="examples/guides/text/recipes.ts" region="load-font" title="Load font" />
 
-declare const loader: Loader;
-const font = await loader.load({ type: 'bmFont', source: 'fonts/custom.fnt', distanceField: {
-        fieldType: 'mtsdf',
-        distanceRange: 8,
-        zeroDistanceValue: 0.75,
-    } });
-```
+Both `distanceRange` and `zeroDistanceValue` accept `null` when unknown. An explicit declaration never infers a radius or assumes symmetry. For known values, signed distance in atlas texels is `(sample - zeroDistanceValue) * distanceRange`, positive inside the glyph. When converting [msdf-atlas-gen metadata](https://github.com/Chlumsky/msdf-atlas-gen), its `distanceRangeMiddle` is a distance, so the normalized zero is `0.5 - distanceRangeMiddle / distanceRange`. Native `msdf-atlas-gen` JSON uses different glyph geometry and is not directly imported; convert its geometry to BMFont metrics first or construct `BmFontData` yourself. PSDF, XML and binary BMFont are not supported by this importer.
 
-Both `distanceRange` and `zeroDistanceValue` accept `null` when unknown; an explicit declaration never infers a radius or assumes symmetry. For known values, signed distance in atlas texels is `(sample - zeroDistanceValue) * distanceRange`, positive inside the glyph. When converting [msdf-atlas-gen metadata](https://github.com/Chlumsky/msdf-atlas-gen), its `distanceRangeMiddle` is a distance, so the normalized zero is `0.5 - distanceRangeMiddle / distanceRange`. Native `msdf-atlas-gen` JSON uses different glyph geometry and is not directly imported; convert its geometry to BMFont metrics first or construct `BmFontData` yourself. PSDF, XML and binary BMFont are not supported by this importer.
+Declared distance pages use numeric texture decoding, including the independent alpha distance channel of MTSDF. They are loaded without color conversion or premultiplication. An environment without numeric image decoding reports an error. Ordinary bitmap and color fonts keep the color decoder and its image-element fallback. Fonts sharing a page URL retain separate numeric and color interpretations, and pages remain owned by their font's asset dependency scope.
 
-Declared distance pages use numeric texture decoding, including the independent alpha distance channel of MTSDF. They are loaded without color conversion or premultiplication; an environment without numeric image decoding reports an error. Ordinary bitmap and color fonts keep the color decoder and its image-element fallback. Fonts sharing a page URL retain separate numeric and color interpretations, and pages remain owned by their font's asset dependency scope.
-
-Read the preserved encoding from `font.fontData.distanceField`. `padding` follows top/right/bottom/left order, `spacing` is separate, `atlasWidth`/`atlasHeight` retain declared dimensions, and each glyph retains its sampled rectangle and optional channel mask. Missing values remain absent; nothing is inferred from atlas or font size. `BitmapText.fontScale` scales glyph metrics; it does not rewrite atlas-texel metadata. The construction-time `msdf` switch remains explicit. With `msdf: true`, the declared range, zero value and padding decide how far outlines and shadows can reach, as described under [Outlines and shadows](#outlines-and-shadows); the shader always reads the RGB median.
+Read the preserved encoding from `font.fontData.distanceField`. `padding` follows top/right/bottom/left order, `spacing` is separate, `atlasWidth`/`atlasHeight` retain declared dimensions, and each glyph retains its sampled rectangle and optional channel mask. Missing values remain absent; nothing is inferred from atlas or font size. `BitmapText.fontScale` scales glyph metrics. It does not rewrite atlas-texel metadata. The construction-time `msdf` switch remains explicit. With `msdf: true`, the declared range, zero value and padding decide how far outlines and shadows can reach, as described under [Outlines and shadows](#outlines-and-shadows). The shader always reads the RGB median.
 
 ### Import support is not shader support
 
@@ -135,6 +133,8 @@ Use the RGB-MSDF loading example above only with compatible atlas data. Import t
 
 ## Style properties
 
+<ExamplePreview chapter="guide-fixtures" slug="text-styles" />
+
 The visual appearance comes from [`TextStyleOptions`](/ExoJS/api/text-style-options/). All properties are optional:
 
 | Property | Type | Default | Description |
@@ -145,26 +145,26 @@ The visual appearance comes from [`TextStyleOptions`](/ExoJS/api/text-style-opti
 | `fontStyle` | `'normal' \| 'italic' \| 'oblique'` | `'normal'` | Font style. `'oblique'` asks for a fixed slant rather than the family's own italic |
 | `fontVariant` | `'normal' \| 'small-caps'` | `'normal'` | Caps variant. Small caps come from the family's own glyphs where it has them, otherwise from the browser's synthesis |
 | `fontSize` | `number` | `20` | Font size in pixels |
-| `fillColor` | `Color` | `Color.white` | Glyph fill colour |
-| `outlineColor` | `Color` | `Color.black` | Outline colour |
+| `fillColor` | `Color` | `Color.white` | Glyph fill color |
+| `outlineColor` | `Color` | `Color.black` | Outline color |
 | `outlineWidth` | `number` | `0` | Outline extent outside the glyph edge in logical pixels; `0` disables the outline |
 | `align` | [`TextAlignment`](/ExoJS/api/text-alignment/) — `'left' \| 'center' \| 'right' \| 'justify'` | `'left'` | Horizontal alignment |
-| `textTransform` | `'none' \| 'uppercase' \| 'lowercase' \| 'capitalize'` | `'none'` | Case mapping applied before layout; the node's `text` is untouched |
+| `textTransform` | `'none' \| 'uppercase' \| 'lowercase' \| 'capitalize'` | `'none'` | Case mapping applied before layout. The node's `text` is untouched |
 | `lineHeight` | `number` | `1.2` | Line-height multiplier on `fontSize` |
 | `leading` | `number` | `0` | Extra pixel gap between lines |
-| `shadowColor` | `Color` | `Color.black` | Drop-shadow colour |
+| `shadowColor` | `Color` | `Color.black` | Drop-shadow color |
 | `shadowOffsetX` | `number` | `0` | Horizontal shadow offset in logical pixels |
 | `shadowOffsetY` | `number` | `0` | Vertical shadow offset in logical pixels |
 | `shadowAlpha` | `number` | `0` | Shadow opacity (`0`–`1`); `0` disables the shadow |
 | `shadowBlur` | `number` | `0` | Half-width of the shadow's soft edge in logical pixels |
 | `underline` | `boolean` | `false` | Draw a rule under each line |
 | `strikethrough` | `boolean` | `false` | Draw a rule through each line |
-| `decorationColor` | `Color \| null` | `null` | Rule colour; `null` follows the fill, gradient included |
+| `decorationColor` | `Color \| null` | `null` | Rule color; `null` follows the fill, gradient included |
 | `decorationThickness` | `number` | `0` | Rule thickness in pixels; `0` derives it from the font size |
 | `decorationOffset` | `number` | `0` | Extra downward offset applied to both rules |
 | `gradient` | `TextGradient \| null` | `null` | Multi-stop fill gradient; overrides `fillColor` |
 
-A `gradient` takes up to eight colour stops and an `angle` in degrees. The angle follows the CSS `linear-gradient` convention — `0` runs towards the top, `90` towards the right, increasing clockwise — and defaults to `180`, top to bottom. The ramp spans the ink extent (`getLocalBounds()`) corner to corner along that direction, not the advance box, so the first and last stops always land on the box edges:
+A `gradient` takes up to eight color stops and an `angle` in degrees. The angle follows the CSS `linear-gradient` convention — `0` runs towards the top, `90` towards the right, increasing clockwise — and defaults to `180`, top to bottom. The ramp spans the ink extent (`getLocalBounds()`) corner to corner along that direction, not the advance box, so the first and last stops always land on the box edges:
 
 ```ts
 import { Color } from '@codexo/exojs';
@@ -183,7 +183,7 @@ const banner = new Text('Level Up', {
 });
 ```
 
-Stop offsets are clamped to `0`–`1` and sorted on the way in, and the colours are cloned, so the object you pass is never aliased. Reading `style.gradient` back gives the normalized form. The ramp is evaluated in the fragment shader from the node's own packed style, so changing it costs no atlas work — it is a `'tint'` change like `fillColor`.
+Stop offsets are clamped to `0`–`1` and sorted on the way in, and the colors are cloned, so the object you pass is never aliased. Reading `style.gradient` back gives the normalized form. The ramp is evaluated in the fragment shader from the node's own packed style, so changing it costs no atlas work — it is a `'tint'` change like `fillColor`.
 
 ### Outlines and shadows
 
@@ -193,7 +193,7 @@ An effect is requested by `outlineWidth > 0` or `shadowAlpha > 0`; offsets and b
 
 | Glyphs | Outline and shadow | Reach |
 |--------|--------------------|-------|
-| `Text` (runtime SDF) | Supported | Chosen automatically; an explicit `sdfRadius` fixes it |
+| `Text` (runtime SDF) | Supported | Chosen automatically. An explicit `sdfRadius` fixes it |
 | `Text` with `colorGlyphs: true` | Not supported (`'no-distance-field'`) | Fill and tint only; RGBA content is kept |
 | `BitmapText` without `msdf` | Not supported (`'no-distance-field'`) | Fill and tint only; RGBA content is kept |
 | `BitmapText` with `msdf` and declared range, zero value and padding | Supported | `min(zeroDistanceValue × distanceRange, padding) × fontScale` |
@@ -277,13 +277,13 @@ Text flow and overflow come from [`LayoutOptions`](/ExoJS/api/layout-options/), 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `maxWidth` | `number` | — | Word-wrap boundary in pixels; longer lines break at word boundaries |
-| `maxHeight` | `number` | — | Vertical boundary in pixels; only whole lines that fit are kept. No effect on its own — pair it with `overflow` |
+| `maxHeight` | `number` | — | Vertical boundary in pixels. Only whole lines that fit are kept. No effect on its own — pair it with `overflow` |
 | `maxLines` | `number` | — | Hard cap on the laid-out line count, applied after wrapping. Clips on its own; pair with `overflow: 'ellipsis'` for a marker |
 | `overflow` | `'visible' \| 'clip' \| 'ellipsis'` | `'visible'` | What happens to lines that do not fit `maxHeight` or `maxLines`: keep them all, drop them, or drop them and mark the last visible line |
 | `ellipsis` | `string` | `'…'` | Marker appended under `overflow: 'ellipsis'`. `'...'` for the three-period spelling, `''` to truncate silently |
 | `letterSpacing` | `number` | `0` | Extra pixel gap between glyphs |
 | `tabSize` | `number` | `8` | Tab stop spacing in space widths, matching the CSS `tab-size` initial value. Only preserved tabs reach it — see `whiteSpace` |
-| `direction` | `'ltr' \| 'rtl'` | `'ltr'` | `'rtl'` reverses each line's glyphs after wrapping; no full bidi or Arabic shaping, and `align` stays literal |
+| `direction` | `'ltr' \| 'rtl'` | `'ltr'` | `'rtl'` reverses each line's glyphs after wrapping. No full bidi or Arabic shaping, and `align` stays literal |
 | `breakWords` | `boolean` | `false` | Break words wider than `maxWidth` at character boundaries |
 | `whiteSpace` | `'normal' \| 'pre' \| 'pre-line'` | `'pre-line'` | Whitespace handling |
 
@@ -342,7 +342,7 @@ const wrapped = new Text(longString, {
 
 ### Clamping to a line count
 
-`maxLines` caps how many lines survive, counted after wrapping. It clips on its own, so it needs no `overflow` policy; add `overflow: 'ellipsis'` when the truncation should be visible:
+`maxLines` caps how many lines survive, counted after wrapping. It clips on its own, so it needs no `overflow` policy. Add `overflow: 'ellipsis'` when the truncation should be visible:
 
 ```ts
 import { Text } from '@codexo/exojs/rendering';
@@ -396,7 +396,7 @@ const jp = new Text('日本語のテキストは自動的に折り返されま�
 });
 ```
 
-`locale` selects the segmentation locale. It picks no font and loads nothing; leave it out and the platform default applies.
+`locale` selects the segmentation locale. It picks no font and loads nothing. Leave it out and the platform default applies.
 
 ### Shaping: when a glyph needs its neighbours
 
@@ -474,7 +474,7 @@ As a `Drawable`, `Text` carries position, rotation, scale, origin, and anchor li
   source="examples/guides/text/custom-font.ts"
   region="hud-label"
   language="ts"
-  title="examples/guides/text/custom-font.ts"
+  title="Hud label"
 />
 
 The glyph geometry is not a child node — it lives on the `Text` itself as per-atlas-page quad data the text renderer consumes. Nothing you assign lays the text out on the spot: assigning `text.text`, `text.layout` or a whole new `text.style`, and mutating `style` fields (e.g. `text.style.fillColor = ...`), all just mark the geometry stale. Any number of changes in one frame coalesce into **at most one layout pass**, which runs the moment something reads the node — its bounds, its measurements, or the renderer's collect phase, whichever comes first. Assigning the same string is a no-op, so changing the text every frame only costs a pass on the frames it actually changes. `text.syncDirty()` forces the pass early, but you rarely need it: every read resolves on its own.
@@ -494,31 +494,24 @@ Use the advance to size a panel around a label or to position something next to 
   source="examples/guides/text/custom-font.ts"
   region="text-bounds"
   language="ts"
-  title="examples/guides/text/custom-font.ts"
+  title="Text bounds"
 />
 
 Both reads resolve a pending layout pass first, so the number you get always reflects the changes you have made — including a style mutation on the line above.
 
 To measure without a node at all — sizing a button before you have anything to put in it, deciding whether a caption fits — use the static counterpart. It takes the same options as the constructor and runs the same layout pass over the same shared font metrics, so it answers exactly what the node's `textBounds` would:
 
-```ts
-import { BitmapText, Text, type BmFont } from '@codexo/exojs/rendering';
-
-declare const font: BmFont;
-
-const { width } = Text.measure('Continue', { fontSize: 24 });
-const { height } = BitmapText.measure('Continue', font, { scale: 2 });
-```
+<SourceSnippet source="examples/guides/text/recipes.ts" region="measure-text" title="Measure text" />
 
 `Text.measure` costs one canvas measurement per glyph it has not seen before and nothing else: it creates no atlas, rasterizes no glyph and claims no atlas space. Its answer is therefore also independent of `pixelRatio` — see below. `BitmapText.measure` reads a pre-built atlas and costs nothing beyond the layout.
 
 ## HiDPI: glyph raster density
 
-Glyphs are rasterized onto a real pixel grid, so on a high-density display they need more of them. A text node therefore rasterizes at the `pixelRatio` of the [`Application`](/ExoJS/api/application/) that draws it — set `canvas.pixelRatio: 2` and its glyphs are rendered from a 2x font onto a 2x atlas tile (small text gets more, see below). You do not have to do anything for that; it is the default, and it is deterministic: nothing in the text stack consults `window.devicePixelRatio`, so an application pinned at 2 renders text at 2 on a device that reports 3.
+Glyphs are rasterized onto a real pixel grid, so on a high-density display they need more of them. A text node therefore rasterizes at the `pixelRatio` of the [`Application`](/ExoJS/api/application/) that draws it — set `canvas.pixelRatio: 2` and its glyphs are rendered from a 2x font onto a 2x atlas tile (small text gets more, see below). You do not have to do anything for that. It is the default, and it is deterministic: nothing in the text stack consults `window.devicePixelRatio`, so an application pinned at 2 renders text at 2 on a device that reports 3.
 
-When a [sizing policy](/ExoJS/guide/getting-started/resize-dpr-and-canvas/#sizing-policies) renders more or fewer pixels than the logical view, such as `ResponsiveCanvasSizing` in a window larger than the base view or `CappedResolutionCanvasSizing` on a small screen, the raster density follows the pixels the canvas actually renders per logical unit. It is rounded up to the next quarter, so resizing the window does not create a new atlas for every size it passes through. The same applies to a canvas shown smaller or larger through CSS scaling, which those two policies compensate for; see [Displayed size and sharpness](/ExoJS/guide/getting-started/resize-dpr-and-canvas/#displayed-size-and-sharpness).
+When a [sizing policy](/ExoJS/guide/getting-started/resize-dpr-and-canvas/#sizing-policies) renders more or fewer pixels than the logical view, such as `ResponsiveCanvasSizing` in a window larger than the base view or `CappedResolutionCanvasSizing` on a small screen, the raster density follows the pixels the canvas actually renders per logical unit. It is rounded up to the next quarter, so resizing the window does not create a new atlas for every size it passes through. The same applies to a canvas shown smaller or larger through CSS scaling, which those two policies compensate for. See [Displayed size and sharpness](/ExoJS/guide/getting-started/resize-dpr-and-canvas/#displayed-size-and-sharpness).
 
-Small text gets twice that. When a glyph's em would cover fewer than 16 device pixels, such as a 12px label at ratio 1 or a 10px label at ratio 1.5, the node rasterizes at twice the surface ratio; colour glyphs keep the surface ratio. A distance field built from fewer texels rounds thin strokes into blobs and makes letter spacing look uneven. Measured against native canvas text at ratio 1, doubling removed the emboldening of 10 to 14px text, while 16px and larger text showed no gain and stays at the surface ratio. The cost is atlas memory for those sizes: an ASCII stress set of 95 glyphs at ten sizes from 9 to 24px in three weights grew from three to six 1024x1024 pages at ratio 1, and was unchanged at ratio 2. An explicit `pixelRatio` is never doubled.
+Small text gets twice that. When a glyph's em would cover fewer than 16 device pixels, such as a 12px label at ratio 1 or a 10px label at ratio 1.5, the node rasterizes at twice the surface ratio; color glyphs keep the surface ratio. A distance field built from fewer texels rounds thin strokes into blobs and makes letter spacing look uneven. Measured against native canvas text at ratio 1, doubling removed the emboldening of 10 to 14px text, while 16px and larger text showed no gain and stays at the surface ratio. The cost is atlas memory for those sizes: an ASCII stress set of 95 glyphs at ten sizes from 9 to 24px in three weights grew from three to six 1024x1024 pages at ratio 1, and was unchanged at ratio 2. An explicit `pixelRatio` is never doubled.
 
 `Text.pixelRatio` decouples one node's glyph raster from the surface it is drawn on:
 
@@ -535,7 +528,7 @@ const label = new Text('Ammo 24/60', { fontSize: 9 });
 const crisp = new Text('Ammo 24/60', { fontSize: 9, pixelRatio: 3 });
 ```
 
-Both nodes lay out identically. The logical font size, the advances, kerning, wrapping, line breaks, alignment, the reach of an outline or shadow, and everything `textBounds` and `Text.measure` report are the same at every ratio — only sharpness, atlas tile size and memory change. `text.pixelRatio` reports the override and is `undefined` when there is none; assign `undefined` to go back to inheriting. `text.rasterPixelRatio` reports the density actually in force.
+Both nodes lay out identically. The logical font size, the advances, kerning, wrapping, line breaks, alignment, the reach of an outline or shadow, and everything `textBounds` and `Text.measure` report are the same at every ratio — only sharpness, atlas tile size and memory change. `text.pixelRatio` reports the override and is `undefined` when there is none. Assign `undefined` to go back to inheriting. `text.rasterPixelRatio` reports the density actually in force.
 
 **The value to want is usually the inherited one.** Lowering it lowers the raster resolution the distance field is built from, so the quality floor it eventually hits depends on the glyph — its size, the thinnest stroke in the typeface, the SDF radius, an outline — rather than on the ratio alone. Small text reaches that floor first: on an iPhone 13 Pro, 9 and 11px rows pinned to ratio 1 lost their stems while the 16px row held.
 
@@ -547,32 +540,22 @@ Antialiasing is not part of this decision. The shader derives its edge width fro
 
 ## Text constraints
 
-- One glyph atlas is shared per font variant (family, style, weight, colour mode, SDF radius, raster pixel ratio), so nodes that differ only in size or colour reuse the same atlas — and nodes that differ in family, weight or pixel ratio do not. The atlas grows by adding 1024×1024 pages as needed; large sets of unique glyph/size combinations cost VRAM rather than failing, but a single glyph larger than one page throws.
+- One glyph atlas is shared per font variant (family, style, weight, color mode, SDF radius, raster pixel ratio), so nodes that differ only in size or color reuse the same atlas — and nodes that differ in family, weight or pixel ratio do not. The atlas grows by adding 1024×1024 pages as needed; large sets of unique glyph/size combinations cost VRAM rather than failing, but a single glyph larger than one page throws.
 - Browser-shaped lines are owned by the node that laid them out rather than pooled, so identical contextual strings in different nodes each hold their own raster. There is no shared shaped-line cache.
 - `Text` does not expose per-character styling. Use separate `Text` instances for mixed-style strings.
 - `Text` is a leaf drawable, not a container — it takes no children.
-- Loader-based `FontAsset` loading is the built-in path for custom fonts; any font family available to the browser's canvas text engine can be used once loaded.
+- Loader-based `FontAsset` loading is the built-in path for custom fonts. Any font family available to the browser's canvas text engine can be used once loaded.
 
 ## Examples
 
-<a id="basic-text"></a>
-<a id="typographic-styling"></a>
-<ExamplePreview chapter="text-fonts" slug="typographic-styling" />
-
-Drag the wrap boundary narrower while keeping the font fixed. The line breaks change while the glyphs stay the same size. Then change the font at the same width: its advances change the fit. Use a width constraint for a reflowing paragraph and a node transform when you want to scale the whole label.
-
 <a id="multiline-and-wrap"></a>
-<ExamplePreview chapter="text-fonts" slug="multiline-and-wrap" />
+[Open multiline and wrap in the Playground](/ExoJS/playground/?version=current&example=text-fonts/multiline-and-wrap)
 
 Compare word wrapping, long-token breaking and deliberate no-wrap overflow. Alignment, line height and underline are described above.
 
 ### Font layout and decorations
 
 The compact Text Layout and Bitmap Text examples focus on one comparison at a time. The recipes below retain loaded-font comparison, underline, gradient, outline, shadow, atlas glyphs, kerning and bitmap wrapping. Alignment and line-height recipes remain in the sections above.
-
-<ExamplePreview chapter="guide-fixtures" slug="text-styles" />
-
-<ExamplePreview chapter="guide-fixtures" slug="bitmap-layout" />
 
 ## Where to go next
 

@@ -13,6 +13,7 @@ import {
 import { Ease } from '@codexo/exojs/animation';
 import { Keyboard } from '@codexo/exojs/input';
 import { Container, Graphics, Text } from '@codexo/exojs/rendering';
+import { drawLandscape } from '@examples/gallery-transitions';
 import { GallerySceneTransition } from '@examples/gallery-transitions';
 import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
@@ -68,7 +69,7 @@ class GalleryScene extends Scene {
     this.background.drawRectangle(0, 0, 1, 1);
     this.root.addChild(this.background, this.art);
     this.art.addChild(this.sky, this.movingLight);
-    this.drawLandscape(accent);
+    drawLandscape(this.sky, this.observatory, accent);
     this.movingLight.fillColor = accent;
     this.movingLight.drawCircle(0, 0, 6);
     this.movingLight.fillColor = new Color(accent.r, accent.g, accent.b, 0.15);
@@ -81,55 +82,6 @@ class GalleryScene extends Scene {
     this.clock = new Text('', { fillColor: new Color(174, 188, 198) });
     this.root.addChild(this.location, this.clock);
     this.layout();
-  }
-
-  private drawLandscape(accent: Color): void {
-    const sky = this.sky;
-    sky.fillColor = new Color(230, 238, 247, 0.55);
-
-    for (let i = 0; i < 38; i++) {
-      sky.drawCircle(((i * 137) % 680) - 340, ((i * 71) % 220) - 190, i % 5 === 0 ? 2 : 1);
-    }
-
-    sky.fillColor = new Color(accent.r, accent.g, accent.b, 0.12);
-    sky.drawCircle(165, -105, 66);
-    sky.fillColor = accent;
-    sky.drawCircle(165, -105, this.observatory ? 30 : 19);
-    sky.fillColor = this.observatory ? new Color(65, 49, 83) : new Color(24, 67, 78);
-    sky.drawPolygon([-360, 115, -280, -30, -160, 60, -55, -85, 80, 80, 215, -20, 360, 110]);
-    sky.fillColor = this.observatory ? new Color(43, 35, 62) : new Color(16, 51, 65);
-    sky.drawPolygon([-360, 160, -270, 65, -170, 105, -45, 15, 90, 115, 240, 60, 360, 150]);
-
-    if (this.observatory) {
-      sky.fillColor = new Color(143, 115, 151);
-      sky.drawCircle(-35, 20, 68);
-      sky.fillColor = new Color(91, 72, 112);
-      sky.drawRectangle(-103, 20, 136, 101);
-      sky.fillColor = new Color(41, 33, 58);
-      sky.drawRectangle(-110, 94, 150, 30);
-      sky.fillColor = accent;
-      sky.drawRectangle(-82, 38, 94, 5);
-      sky.drawRectangle(-15, -38, 12, 62);
-      sky.drawPolygon([-18, -40, 36, -68, 47, -50, -7, -22]);
-    } else {
-      sky.fillColor = new Color(125, 170, 175);
-      sky.drawPolygon([-80, 110, -65, -58, -20, -58, -5, 110]);
-      sky.fillColor = accent;
-      sky.drawRectangle(-72, -74, 59, 19);
-      sky.fillColor = new Color(42, 89, 100);
-      sky.drawPolygon([-82, -74, -42, -108, -3, -74]);
-      sky.drawRectangle(-46, 70, 15, 40);
-      sky.fillColor = new Color(40, 103, 111);
-      sky.drawRectangle(-350, 122, 700, 60);
-      sky.fillColor = new Color(123, 232, 210, 0.25);
-
-      for (let i = 0; i < 10; i++) {
-        sky.drawRectangle(-315 + i * 68, 138 + (i % 3) * 12, 38, 2);
-      }
-    }
-
-    sky.fillColor = this.observatory ? new Color(26, 23, 40) : new Color(10, 31, 41);
-    sky.drawPolygon([-360, 180, -270, 152, -170, 168, -85, 110, 50, 125, 150, 163, 280, 145, 360, 180]);
   }
 
   private play(): void {

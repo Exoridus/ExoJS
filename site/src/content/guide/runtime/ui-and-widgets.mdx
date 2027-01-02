@@ -14,7 +14,7 @@ The UI is composed after scene transitions and frame effects, before the output 
 
 Core includes retained UI widgets. You do not need an extra package for buttons, panels, text inputs, sliders, or dropdowns. Use DOM UI instead when the surrounding application, accessibility requirements, browser-native controls, or document layout make it the better host.
 
-Widgets start with a shared dark theme, system typography, and mint accents for focus and values. No stylesheet or image pack is required. Set `scene.ui.theme = createUITheme(...)` to customize the layer, or use a widget's theme overrides for a local variation. Theme changes apply to existing labels as well as backgrounds; the surrounding website's CSS does not determine the native widget theme. The [Widget Lab](/ExoJS/tools/widget-lab/) shows every control in both the default and the site theme, with their interaction, disabled, popup and teardown behavior.
+Widgets start with a shared dark theme, system typography, and mint accents for focus and values. No stylesheet or image pack is required. Set `scene.ui.theme = createUITheme(...)` to customize the layer, or use a widget's theme overrides for a local variation. Theme changes apply to existing labels as well as backgrounds. The surrounding website's CSS does not determine the native widget theme. The [Widget Lab](/ExoJS/tools/widget-lab/) shows every control in both the default and the site theme, with their interaction, disabled, popup and teardown behavior.
 
 Buttons center their visible glyph fill in the widget. Theme insets define the content rectangle, so unequal insets shift its center. Text styles and asynchronously loaded font faces update placement automatically.
 
@@ -22,19 +22,21 @@ Buttons center their visible glyph fill in the widget. Theme insets define the c
 
 This complete scene renders only UI, so it does not need a world `draw` hook:
 
-<SourceSnippet source="examples/guides/ui/basic-hud.ts" region="basic-hud" language="ts" title="Screen-fixed labels, a health bar, and a button" />
+Choose **Take damage** twice. Only the health bar changes. Its value is a fraction, so subtracting 0.1 per click leaves 80% after two hits. The button stays against the lower right edge because its offsets are measured from that corner.
+
+<ExamplePreview chapter="guide-fixtures" slug="basic-hud" />
 
 The UI layer owns the widgets and releases them with the scene. Destroying a button releases its `onClick` listeners, including any remaining listeners in an activation already being delivered. Removing it from a parent preserves the button and its listeners for reuse. A subscription to an external application event or DOM object is a different lifetime and must be released explicitly.
 
-Do not render `scene.ui` again from `draw`; that would duplicate the automatic overlay. Add world content to `root` and render that root normally when the scene also has gameplay.
+Do not render `scene.ui` again from `draw`. That would duplicate the automatic overlay. Add world content to `root` and render that root normally when the scene also has gameplay.
 
 ## A name form with one submit rule
 
 This complete program uses `TextInput`, `Button`, `Label`, and `Stack`. Pointer activation, focused Enter/Space on the button, text-field Submit, and the explicit gamepad Confirm path all call the same validation. It needs no assets or optional runtime module.
 
-<SourceSnippet source="examples/guides/ui-and-widgets/name-form.ts" region="name-form" language="ts" title="A mounted form with shared submit validation" />
+<ExamplePreview chapter="guide-fixtures" slug="name-form" />
 
-Click or tab into the canvas. This menu explicitly claims Tab with `this.inputs.onTrigger(Keyboard.Tab)`, so Tab/Shift-Tab traverse its widgets instead of moving browser focus outside the canvas. D-pad navigation is built in; this form adds South only when the Save button is focused and effectively enabled. It does not synthesize Enter globally. The scene owns the widgets and input registrations, so they clean up together. The text field uses the DOM editing/IME bridge rather than gameplay key-to-character conversion.
+Click or tab into the canvas. This menu explicitly claims Tab with `this.inputs.onTrigger(Keyboard.Tab)`, so Tab/Shift-Tab traverse its widgets instead of moving browser focus outside the canvas. D-pad navigation is built in. This form adds South only when the Save button is focused and effectively enabled. It does not synthesize Enter globally. The scene owns the widgets and input registrations, so they clean up together. The text field uses the DOM editing/IME bridge rather than gameplay key-to-character conversion.
 
 This is a dedicated menu scene with no competing gameplay ActionMap. In an in-game dialog, combine an interaction scope with the game's input-scope/pause policy: focused widgets do not erase an action that has already been sampled. See [Keyboard and actions](/ExoJS/guide/input/keyboard-and-actions/) and [Pause menus](/ExoJS/guide/recipes/pause-menu/).
 
@@ -62,7 +64,7 @@ The API reference owns each widget's exact options, defaults, and events. The no
 
 For a live health display, `bindProperty(bar, 'value', health.map(hp => hp / 100))` sets the initial fill and follows later damage. The widget releases its binding when destroyed. Keep the input direction explicit: the button changes health, and the bar displays the result. The [health HUD](/ExoJS/guide/runtime/observable-values/#native-bindings-and-demand) includes both widgets and the scene setup.
 
-<ExamplePreview chapter="ui" slug="hud-and-widgets" />
+[Open hud and widgets in the Playground](/ExoJS/playground/?version=current&example=ui/hud-and-widgets)
 
 ## Update dropdown entries
 
@@ -74,7 +76,7 @@ Native JSX can bind the entries directly to an observable. Add this menu to `sce
 
 <SourceSnippet source="examples/guides/ui-and-widgets/reactive-dropdown.tsx" region="reactive-dropdown" language="tsx" title="Equipment entries follow observable state" />
 
-Specializing the constructor as `EquipmentDropdown` preserves the item value type in JSX props, event handlers, and refs. Constructor-based code can use `bindProperty(dropdown, 'items', equipment)`. Both forms apply the initial entries and follow later replacements. Destroying the dropdown, including through its owning UI tree, releases the subscription without destroying the shared observable. Arrays are not observed for in-place mutations; assign a replacement array to the observable to notify its consumers.
+Specializing the constructor as `EquipmentDropdown` preserves the item value type in JSX props, event handlers, and refs. Constructor-based code can use `bindProperty(dropdown, 'items', equipment)`. Both forms apply the initial entries and follow later replacements. Destroying the dropdown, including through its owning UI tree, releases the subscription without destroying the shared observable. Arrays are not observed for in-place mutations. Assign a replacement array to the observable to notify its consumers.
 
 ## Focus and modal interaction
 
@@ -88,7 +90,7 @@ Pause is a separate concern. A menu can be interactive while gameplay is paused 
 
 Text-input widgets use a DOM bridge for browser editing and composition. They are not equivalent to mapping gameplay key codes into characters. Test IME composition, selection, paste, focus transfer, and the host environment's DOM availability.
 
-`TextArea` provides its supported text-entry model, not a browser word processor. Dropdown content follows its canvas hierarchy and clipping; do not assume a browser-style portal automatically escapes a clipped scroll view. Choose layout and clipping that leave the menu usable.
+`TextArea` provides its supported text-entry model, not a browser word processor. Dropdown content follows its canvas hierarchy and clipping. Do not assume a browser-style portal automatically escapes a clipped scroll view. Choose layout and clipping that leave the menu usable.
 
 <ExamplePreview chapter="ui" slug="text-entry-and-scrolling" />
 
@@ -100,7 +102,7 @@ A world-space nameplate belongs with its world object or must be projected throu
 
 A minimap is another rendering of world content, often into a smaller viewport or render texture. It is not a special health-bar widget. Use [Render targets](/ExoJS/guide/rendering/render-targets/) for its texture lifetime and [the minimap example](/ExoJS/playground/?version=current&example=render-targets/mini-map) for a complete composition.
 
-A DOM overlay can provide native document semantics and controls while ExoJS renders the world. Define which layer owns pointer and keyboard input. Applying `pointer-events: none` to all DOM UI makes it noninteractive; use that only for genuinely display-only content.
+A DOM overlay can provide native document semantics and controls while ExoJS renders the world. Define which layer owns pointer and keyboard input. Applying `pointer-events: none` to all DOM UI makes it noninteractive. Use that only for genuinely display-only content.
 
 ## Accessibility is a product responsibility
 
@@ -120,7 +122,7 @@ A dialog system shows text one character at a time, accompanied by a subtle soun
   source="examples/guides/ui-patterns/dialog.ts"
   region="typewriter"
   language="ts"
-  title="examples/guides/ui-patterns/dialog.ts"
+  title="Typewriter"
 />
 
 The example loads both the speaker image and click sound from `@codexo/exojs-assets` before constructing the dialog. At 35 ms per character, a slow frame may reveal several letters at once. Updating the text and playing at most one click for that frame avoids a burst of overlapping sounds.
@@ -131,7 +133,7 @@ A click advances to the next line or skips the current reveal to show the full l
   source="examples/guides/ui-patterns/dialog.ts"
   region="advance-line"
   language="ts"
-  title="examples/guides/ui-patterns/dialog.ts"
+  title="Advance line"
 />
 
 Click halfway through a sentence: the current line fills immediately and remains on screen. Click again to start the next line at its first letter. The raw tap signal belongs to the application input system, so the scene removes its handler at teardown. If the dialog is modal, also gate gameplay controls while it is open.
@@ -144,10 +146,10 @@ A radial progress ring using a custom shader filter and a tween. The shader draw
   source="examples/showcase/loading-progress-with-shader.ts"
   region="progress-ring"
   language="ts"
-  title="examples/showcase/loading-progress-with-shader.ts"
+  title="Progress ring"
 />
 
-The tween interpolates `{ v: 0 }` → `{ v: 1 }` over 2.4 seconds. Each frame, `update` reads `this.progress.v` and pushes it into the shader uniform. The text label updates to show a percentage. When progress reaches 1, the tween completes. This is animated progress, not evidence that loading succeeded; a real loading screen must derive completion and errors from its loading queue.
+The tween interpolates `{ v: 0 }` → `{ v: 1 }` over 2.4 seconds. Each frame, `update` reads `this.progress.v` and pushes it into the shader uniform. The text label updates to show a percentage. When progress reaches 1, the tween completes. This is animated progress, not evidence that loading succeeded. A real loading screen must derive completion and errors from its loading queue.
 
 This pattern generalises: any uniform-driven visual can be tweened by creating a plain object as the tween target and forwarding its values to the shader in `update`.
 
@@ -159,7 +161,7 @@ In-canvas UI is right for:
 
 DOM UI (HTML/CSS rendered as overlays on top of the canvas) is better for:
 - Complex layouts with CSS grid/flexbox (inventory grids, settings panels).
-- Browser-native forms and document semantics. Core also provides `TextInput`, `TextArea`, `Dropdown`, and `Slider`; choose DOM controls when native accessibility and integration with the surrounding page are required.
+- Browser-native forms and document semantics. Core also provides `TextInput`, `TextArea`, `Dropdown`, and `Slider`. Choose DOM controls when native accessibility and integration with the surrounding page are required.
 - Text-heavy content with accessibility requirements (screen readers, selection, copy-paste).
 - Static UI that doesn't need per-frame updates.
 
@@ -173,4 +175,4 @@ The two can coexist: the canvas handles the game, a DOM layer on top handles men
 A dialogue box with character-by-character reveal. Use the Continue button, Space or the controller's South button to finish a line or advance; Tab or the D-pad chooses a reply.
 
 <a id="typewriter-text"></a>
-The same example also shows the typewriter pattern; the first Continue finishes the current line, the next one advances.
+The same example also shows the typewriter pattern. The first Continue finishes the current line, the next one advances.

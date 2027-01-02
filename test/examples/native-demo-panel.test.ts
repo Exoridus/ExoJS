@@ -49,6 +49,32 @@ it('shares typed native values with shortcuts and applies callbacks once in decl
   panel.dispose();
 });
 
+it('reserves the Guide control width both before and after the panel opens', () => {
+  const { scene } = createUIApp();
+  const canvas = scene.app.canvas as HTMLCanvasElement;
+  vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({ height: 200 } as DOMRect);
+  document.body.setAttribute('data-guide', '');
+
+  try {
+    const panel = demoPanel({ scene, corner: 'bottom-right', controls: { paused: toggle('Pause') } });
+    const fit = () => panel.fit({ width: 712, height: 400 }, canvas);
+    const button = scene.ui.children.find(node => node instanceof Button)!;
+
+    expect(fit()).toMatchObject({ width: 356, topWidth: 248, contentHeight: 200 });
+    button.onClick.dispatch(button);
+    expect(fit().topWidth).toBe(248);
+    expect(fit().contentHeight).toBeLessThan(200);
+
+    vi.mocked(canvas.getBoundingClientRect).mockReturnValue({ height: 468 } as DOMRect);
+    const wide = panel.fit({ width: 832, height: 468 }, canvas);
+    expect(wide.compact).toBe(false);
+    expect(panel.element.x).toBe(832 - panel.element.uiWidth - 12);
+    panel.dispose();
+  } finally {
+    document.body.removeAttribute('data-guide');
+  }
+});
+
 it('fits readable native controls in a scaled preview and keeps bottom lists on screen', () => {
   const { scene } = createUIApp();
   const canvas = scene.app.canvas as HTMLCanvasElement;

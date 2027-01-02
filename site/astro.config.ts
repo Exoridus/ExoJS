@@ -13,6 +13,7 @@ import { defineConfig } from 'astro/config';
 import { apiPatterns } from './scripts/api-cache';
 import { isGeneratedAstroDirective } from './scripts/astro-warning-policy';
 import { getGalleryRuntimeFingerprint } from './scripts/gallery-runtime-fingerprint';
+import { guideMarkup } from './scripts/guide-markup';
 import { installSiteBaseLinks } from './scripts/site-base-links';
 import { pinBuildApi, resolveSiteBuild, writeProvisionalSiteBuild } from './scripts/write-site-build';
 import { SHIKI_THEMES } from './src/lib/shiki-theme';
@@ -52,6 +53,17 @@ export default defineConfig({
 
           if (command !== 'preview') {
             execFileSync(process.execPath, apiCommand, { cwd: __dirname, stdio: 'inherit' });
+          }
+
+          if (command !== 'preview') {
+            const processor = config.markdown.processor as { options?: { hastPlugins?: unknown[] } };
+            const plugins = processor.options?.hastPlugins;
+
+            if (!plugins) {
+              throw new Error('Guide markup requires the Satteri HTML processor.');
+            }
+
+            plugins.push(guideMarkup(path.join(__dirname, '.api-cache/api.json'), siteBuild.basePath));
           }
 
           if (command === 'build') {
@@ -107,9 +119,6 @@ export default defineConfig({
   ],
   output: 'static',
   base: siteBuild.basePath,
-  redirects: {
-    '/playground/tools': `${siteBuild.basePath}playground/`,
-  },
   markdown: {
     syntaxHighlight: 'shiki',
     shikiConfig: {

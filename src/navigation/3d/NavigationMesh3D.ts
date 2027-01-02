@@ -16,12 +16,14 @@ import {
   portal,
 } from './geometry';
 
+/** Associates a position with a polygon and the navigation revision that resolved it. */
 export interface NavigationLocation3D {
   readonly polygon: number;
   readonly position: Vector3Like;
   readonly revision: number;
 }
 
+/** Connects a polygon to its neighbor through a left and right edge, with a crossing cost and optional traversal link. */
 export interface NavigationPortal3D {
   readonly to: number;
   readonly left: Vector3Like;

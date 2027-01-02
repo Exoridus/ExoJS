@@ -8,6 +8,7 @@ import { EffectScheduler } from '#vfx/composition/EffectScheduler';
 import type { VisualEffect3D } from './VisualEffect3D';
 import { VisualEffectInstance3D, type VisualEffectPlayOptions3D } from './VisualEffectInstance3D';
 
+/** Selects the parent node, effect capacity and shared resources for spatial effect playback. */
 export interface VisualEffectSystemOptions3D {
   /** Borrowed spatial root, already rendered through the application's native View3D. */
   readonly root: Node3D;

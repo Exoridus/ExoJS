@@ -9,8 +9,10 @@ export interface EffectAttachmentSource3D {
   getNode(): Node3D | null;
 }
 
+/** Supplies the transform for an attached effect from a spatial node or a custom attachment source. */
 export type EffectAttachmentTarget3D = Node3D | EffectAttachmentSource3D;
 
+/** Controls whether an attached effect follows rotation and scale, and what happens when its target is destroyed. */
 export interface EffectAttachmentOptions3D {
   readonly inheritRotation?: boolean;
   readonly inheritScale?: boolean;

@@ -3,6 +3,7 @@ import { WorkletEffect } from '#audio/WorkletEffect';
 
 import granularWorkletSource from '../worklets/granular.worklet.ts?worklet';
 
+/** Controls grain duration, density and pitch range. The wet mix sets how much processed audio reaches the output. */
 export interface GranularEffectOptions {
   /** Grain size in seconds. 0.005-0.5. Default 0.05 (50ms). */
   grainSize?: number;

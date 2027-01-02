@@ -18,6 +18,7 @@ import { describe, expect, it } from 'vitest';
 
 import { resolveExampleAlias } from '../../site/src/lib/example-aliases';
 import { getRunnableExamples } from '../../site/src/lib/examples-catalog';
+import { GUIDE_PROJECTS } from '../../site/src/lib/guide-projects';
 import { GUIDE_CHAPTER_BY_PATH, GUIDE_PARTS } from '../../site/src/lib/guide-structure';
 import { apiPages } from './generated-api';
 
@@ -111,7 +112,7 @@ interface Resolution {
   target: string;
 }
 
-const resolveInternal = (path: string): Resolution => {
+const resolveInternal = (path: string, fragment = ''): Resolution => {
   const seg = path.split('/');
 
   if (seg[0] === 'api') {
@@ -123,6 +124,12 @@ const resolveInternal = (path: string): Resolution => {
 
   if (seg[0] === 'guide') {
     const chapterPath = seg.slice(1).join('/');
+    const project = GUIDE_PROJECTS.find(item => chapterPath === `projects/${item.id}`);
+
+    if (project) {
+      return { kind: 'guide', ok: !fragment || project.tasks.some(task => task.id === fragment), target: chapterPath };
+    }
+
     const ok = chapterPath === '' || PART_SLUGS.has(chapterPath) || GUIDE_CHAPTER_BY_PATH.has(chapterPath);
 
     return { kind: 'guide', ok, target: chapterPath };
@@ -148,7 +155,7 @@ const collectLinks = (body: string): Array<{ raw: string; path: string; res: Res
       return;
     }
 
-    const res = resolveInternal(path);
+    const res = resolveInternal(path, raw.split('#')[1]);
 
     if (res.kind === 'other') {
       return;

@@ -8,12 +8,26 @@ const rows = replayMove(true);
   <label>
     <input type="checkbox" checked /> Server blocks the first move
   </label>
+  <svg viewBox="0 0 300 92" aria-hidden="true">
+    {rows.map((row, i) => (
+      <g transform={`translate(${42 + i * 72} 0)`}>
+        <text x="0" y="14" text-anchor="middle">
+          {row.phase}
+        </text>
+        {[3, 4, 5].map(cell => (
+          <path d={`M -24 ${80 - (cell - 3) * 24} h 48`} />
+        ))}
+        <circle cx="-10" cy={80 - (row.server - 3) * 24} r="7" />
+        <rect x="3" y={73 - (row.local - 3) * 24} width="14" height="14" />
+      </g>
+    ))}
+  </svg>
   <table>
     <thead>
       <tr>
         <th>Step</th>
-        <th>Server</th>
-        <th>Local</th>
+        <th>● Server</th>
+        <th>■ Local</th>
         <th>Pending</th>
       </tr>
     </thead>
@@ -40,6 +54,9 @@ const rows = replayMove(true);
     input.addEventListener('change', () => {
       const trace = replayMove(input.checked);
       trace.forEach(({ server, local, pending }, i) => {
+        const track = host.querySelectorAll('svg g')[i];
+        track.querySelector('circle')!.setAttribute('cy', String(80 - (server - 3) * 24));
+        track.querySelector('rect')!.setAttribute('y', String(73 - (local - 3) * 24));
         const values = cells[i].querySelectorAll('td');
         values[0].textContent = String(server);
         values[1].textContent = String(local);
@@ -74,6 +91,23 @@ const rows = replayMove(true);
     width: 20px;
     height: 20px;
     accent-color: var(--accent);
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto 12px;
+    font-size: 11px;
+    fill: currentcolor;
+  }
+
+  path {
+    stroke: var(--color-control);
+  }
+
+  rect {
+    fill: var(--accent);
   }
 
   figure table {

@@ -1,6 +1,6 @@
 ---
 interface Props {
-  kind: 'coordinates' | 'ownership' | 'scene-lifetime';
+  kind: 'coordinates' | 'ownership';
 }
 
 const { kind } = Astro.props;
@@ -103,37 +103,6 @@ const { kind } = Astro.props;
       </figcaption>
     </>
   )}
-  {kind === 'scene-lifetime' && (
-    <>
-      <ol class="lifetime-flow">
-        <li>
-          <strong>Prepare</strong>
-          <span>load() awaits assets; init() builds nodes and registers systems.</span>
-        </li>
-        <li>
-          <strong>Activate</strong>
-          <span>Components and systems enable. Frame work can run.</span>
-        </li>
-        <li class="lifetime-branches">
-          <div>
-            <strong>Pause / resume</strong>
-            <span>Same active scene. Frame work is gated; components stay enabled.</span>
-          </div>
-          <div>
-            <strong>Retain / restore</strong>
-            <span>Keep the scene instance and its state. Disable now; enable on restore.</span>
-          </div>
-        </li>
-        <li>
-          <strong>End permanently</strong>
-          <span>Disable, destroy owned nodes and tracked resources, release scene asset claims.</span>
-        </li>
-      </ol>
-      <figcaption>
-        Choose retention for state you intend to restore. Pause changes scheduling; it does not transfer ownership or dispose resources.
-      </figcaption>
-    </>
-  )}
 </figure>
 
 <style>
@@ -146,8 +115,7 @@ const { kind } = Astro.props;
   }
 
   .coordinate-pair,
-  .ownership-grid,
-  .lifetime-branches {
+  .ownership-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s-4);
@@ -196,9 +164,7 @@ const { kind } = Astro.props;
   }
 
   .diagram-node,
-  .shared-resource,
-  .lifetime-flow > li:not(.lifetime-branches),
-  .lifetime-branches > div {
+  .shared-resource {
     display: flex;
     flex-direction: column;
     gap: var(--s-2);
@@ -220,13 +186,6 @@ const { kind } = Astro.props;
     line-height: 1.6;
   }
 
-  .lifetime-flow {
-    display: grid;
-    gap: var(--s-3);
-    padding: 0;
-    list-style: none;
-  }
-
   .diagram-steps {
     padding-left: 1.25rem;
   }
@@ -237,8 +196,7 @@ const { kind } = Astro.props;
 
   @media (width <= 600px) {
     .coordinate-pair,
-    .ownership-grid,
-    .lifetime-branches {
+    .ownership-grid {
       grid-template-columns: minmax(0, 1fr);
     }
 

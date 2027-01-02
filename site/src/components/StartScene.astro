@@ -1,0 +1,156 @@
+---
+/** Small views of the three start projects. They share the sky of the home page, which follows the theme. */
+interface Props {
+  project: string;
+}
+
+const { project } = Astro.props;
+---
+
+<svg class="start-scene" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id={`sky-${project}`} x2="0" y2="1">
+      <stop class="sky-high"></stop>
+      <stop class="sky-low" offset="1"></stop>
+    </linearGradient>
+  </defs>
+  <path fill={`url(#sky-${project})`} d="M0 0h320v180H0z"></path>
+
+  {project === 'foundations' && (
+    <>
+      <path class="far" d="M0 142l58-34 50 26 66-44 62 40 84-30v80H0z" />
+      <path class="near" d="M0 160l92-18 104 14 124-20v44H0z" />
+      <g class="line">
+        <path d="M108 86a52 52 0 0 1 52-52" />
+        <path d="M212 86a52 52 0 0 1-52 52" />
+      </g>
+      <path class="ink" d="M160 26l12 8-12 8zM160 146l-12-8 12-8z" />
+      <path class="sun" d="M160 56l30 30-30 30-30-30z" />
+    </>
+  )}
+
+  {project === 'first-2d-game' && (
+    <>
+      <path class="far" d="M0 180V96h42v20h36V84h40v46h54v-24h46v38h42V92h60v88z" />
+      <path class="line" d="M78 128C112 62 150 54 190 84s52 24 74-20" />
+      <circle class="orb" cx="190" cy="84" r="9" />
+      <circle class="orb" cx="264" cy="64" r="9" />
+      <circle class="orb" cx="118" cy="76" r="9" />
+      <circle class="hazard" cx="228" cy="134" r="11" />
+      <circle class="sun" cx="78" cy="128" r="17" />
+    </>
+  )}
+
+  {project === 'first-3d-game' && (
+    <>
+      <path class="near" d="M0 112h320v68H0z" />
+      <path class="line" d="M30 158h54m150 8h60m-96-38h40" />
+      <path class="top" d="M20 104l58-20 52 20-58 22z" />
+      <path class="left" d="M20 104l52 22v22l-52-22z" />
+      <path class="right" d="M72 126l58-22v22l-58 22z" />
+      <path class="sun" d="M134 110l44-16 38 15-44 17z" />
+      <path class="sun-left" d="M134 110l38 16v12l-38-16z" />
+      <path class="sun-right" d="M172 126l44-17v12l-44 17z" />
+      <path class="top" d="M222 92l46-16 42 16-46 18z" />
+      <path class="left" d="M222 92l42 18v20l-42-18z" />
+      <path class="right" d="M264 110l46-18v20l-46 18z" />
+      <path class="parcel" d="M62 78l16-6 14 6-16 6z" />
+      <path class="parcel-left" d="M62 78l14 6v18l-14-6z" />
+      <path class="parcel-right" d="M76 84l16-6v18l-16 6z" />
+    </>
+  )}
+</svg>
+
+<style>
+  .start-scene {
+    --high: #aebdf4;
+    --low: #f6e3e0;
+    --far: #a79fd8;
+    --near: #7466b6;
+    --ink: #241a3d;
+
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+  }
+
+  :global(html[data-theme='dark']) .start-scene {
+    --high: #241a55;
+    --low: #e0677d;
+    --far: #6d3c86;
+    --near: #3d2767;
+    --ink: #fff1dc;
+  }
+
+  .sky-high {
+    stop-color: var(--high);
+  }
+
+  .sky-low {
+    stop-color: var(--low);
+  }
+
+  .far {
+    fill: var(--far);
+  }
+
+  .near {
+    fill: var(--near);
+  }
+
+  .ink {
+    fill: var(--ink);
+  }
+
+  .line {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.5;
+    stroke-dasharray: 2 7;
+    stroke-linecap: round;
+  }
+
+  .sun {
+    fill: #ffc21c;
+  }
+
+  .sun-left {
+    fill: #c98500;
+  }
+
+  .sun-right {
+    fill: #e8a400;
+  }
+
+  .orb {
+    fill: #58d8a0;
+  }
+
+  .hazard {
+    fill: #e8485c;
+  }
+
+  .top {
+    fill: #e9e2fb;
+  }
+
+  .left {
+    fill: #8d7cc8;
+  }
+
+  .right {
+    fill: #b6a8e4;
+  }
+
+  .parcel {
+    fill: #ff9d8a;
+  }
+
+  .parcel-left {
+    fill: #b04a56;
+  }
+
+  .parcel-right {
+    fill: #dd6a6c;
+  }
+</style>

@@ -4,11 +4,13 @@ import type { RenderNode } from '#rendering/RenderNode';
 
 import { Widget } from './Widget';
 
+/** Arranges stack children horizontally in a row or vertically in a column. */
 export type StackDirection = 'row' | 'column';
 
 /** Where a stack places its children on the axis it does not flow along. */
 export type StackAlign = 'start' | 'center' | 'end' | 'stretch';
 
+/** Sets how a stack lays out its children, including spacing between them, outer padding and cross-axis alignment. */
 export interface StackOptions {
   /** Flow direction. Default `'column'`. */
   direction?: StackDirection;

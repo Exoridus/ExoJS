@@ -11,16 +11,19 @@ import type { MorphTargets3D } from './MorphTargets3D';
 import type { MorphWeights3D } from './MorphWeights3D';
 import type { SkinWeights3D } from './SkinWeights3D';
 
+/** Connects the skeleton pose to the joint influences assigned to each mesh vertex. */
 export interface MeshSkinBinding3D {
   readonly pose: SkeletonPose3D;
   readonly weights: SkinWeights3D;
 }
 
+/** Pairs vertex morph targets with the weight applied to each target. */
 export interface MeshMorphBinding3D {
   readonly targets: MorphTargets3D;
   readonly weights: MorphWeights3D;
 }
 
+/** Selects skinning, morphing or both for a deformable mesh. */
 export interface MeshDeformationOptions3D {
   readonly skin?: MeshSkinBinding3D;
   readonly morph?: MeshMorphBinding3D;

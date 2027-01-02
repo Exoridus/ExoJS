@@ -24,7 +24,9 @@ import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, slider } from '@examples/runtime';
 import { fbm } from '@examples/terrain-noise';
 
+// #region guide:terrain-worker-import
 import terrainWorkerSource from './worker-streamed-terrain.worker.ts?worker';
+// #endregion guide:terrain-worker-import
 
 // Both providers sample the same terrain-noise helper, bundled into the worker at build time.
 
@@ -160,6 +162,7 @@ class WorkerStreamedTerrainScene extends Scene {
     const cost = this.extraCost;
 
     if (this.providerMode === 'worker') {
+      // #region guide:create-worker-source
       this.workerSourceHandle = createWorkerSampledChunkSource(this.terrain, {
         // The worker runs the same fbm this file imports - bundled into
         // its source string, not restated - so both providers render an
@@ -171,7 +174,9 @@ class WorkerStreamedTerrainScene extends Scene {
         mapValueToTile: value => ({ tileset: this.tileset, localTileId: biomeTileId(value), transform: TILE_TRANSFORM_IDENTITY }),
       });
       this.streamer = new ChunkStreamer(this.terrain, this.workerSourceHandle, this.camera);
+      // #endregion guide:create-worker-source
     } else {
+      // #region guide:create-terrain
       const source = createSampledChunkSource(this.terrain, {
         sample: (tx, ty) => {
           let value = fbm(seed, tx / FEATURE_SIZE, ty / FEATURE_SIZE);
@@ -185,6 +190,7 @@ class WorkerStreamedTerrainScene extends Scene {
         mapValueToTile: value => ({ tileset: this.tileset, localTileId: biomeTileId(value), transform: TILE_TRANSFORM_IDENTITY }),
       });
       this.streamer = new ChunkStreamer(this.terrain, source, this.camera);
+      // #endregion guide:create-terrain
     }
   }
 
@@ -289,6 +295,7 @@ class WorkerStreamedTerrainScene extends Scene {
     context.render(this.worldRoot, { view: this.camera });
   }
 
+  // #region guide:stop-terrain-worker
   override destroy(): void {
     this.panel?.dispose();
     this.streamer?.destroy();
@@ -296,6 +303,7 @@ class WorkerStreamedTerrainScene extends Scene {
     this.workerSourceHandle = null;
     super.destroy();
   }
+  // #endregion guide:stop-terrain-worker
 }
 
 const app = new Application({

@@ -16,7 +16,7 @@
   padding: 0.3rem 0.56rem;
   border: 1px solid var(--color-night-line);
   background: var(--color-night);
-  color: var(--fg-muted);
+  color: var(--color-night-muted);
   font-size: 0.69rem;
   line-height: 1.35;
 }
@@ -34,7 +34,7 @@
 .severity-dot {
   width: 7px;
   height: 7px;
-  background: var(--fg-faint);
+  background: var(--color-night-muted);
 }
 
 .counts {
@@ -46,7 +46,7 @@
 }
 
 .separator {
-  color: var(--fg-faint);
+  color: var(--color-night-muted);
 }
 
 .message {
@@ -55,15 +55,15 @@
   gap: 0.4rem;
   flex: 1 1 auto;
   min-width: 0;
-  color: var(--fg);
+  color: var(--color-night-text);
 }
 
 .code {
   font-family: var(--f-mono);
   font-size: 0.64rem;
   padding: 1px 5px;
-  border: 1px solid var(--line-soft);
-  color: var(--fg-faint);
+  border: 1px solid var(--color-night-line);
+  color: var(--color-night-muted);
 }
 
 .text {
@@ -76,19 +76,24 @@
   appearance: none;
   min-height: 24px;
   padding: 0 0.55rem;
-  border: 1px solid var(--line-soft);
+  border: 1px solid var(--color-night-line);
   background: transparent;
-  color: var(--fg-muted);
+  color: var(--color-night-text);
   font-family: var(--f-mono);
   font-size: 0.66rem;
   cursor: pointer;
 }
 
-.jump:hover,
+.jump:hover {
+  background: var(--color-night-raised);
+  color: var(--color-night-text);
+}
+
 .jump:focus-visible {
-  background: var(--accent-soft);
-  color: var(--fg);
-  outline: none;
+  background: var(--color-night-raised);
+  color: var(--color-night-text);
+  outline: 2px solid var(--focus-ring-dark);
+  outline-offset: 2px;
 }
 
 @media (width <= 1119px) {

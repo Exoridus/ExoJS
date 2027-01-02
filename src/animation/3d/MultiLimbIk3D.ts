@@ -8,6 +8,7 @@ import type { PoseModifier3D } from './PoseModifierStack3D';
 import { type LimbContact3D, TwoBoneIk3D } from './TwoBoneIk3D';
 import { validateIkScale } from './validateIkScale';
 
+/** Three consecutive joints and their world-space target. Adjust the weight to ease a contact in or out. */
 export interface LimbGoal3D extends Omit<LimbContact3D, 'endRotation' | 'weight'> {
   readonly root: Node3D;
   readonly middle: Node3D;
@@ -18,6 +19,7 @@ export interface LimbGoal3D extends Omit<LimbContact3D, 'endRotation' | 'weight'
   weight?: number;
 }
 
+/** Limit pelvis travel and set when the solver stops refining the shared offset for all active limbs. */
 export interface MultiLimbIkOptions3D {
   /** Maximum solver displacement in world units before stack inertia. Zero fixes the pelvis. */
   readonly maxShift: number;

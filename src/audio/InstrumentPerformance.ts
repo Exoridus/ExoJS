@@ -2,6 +2,7 @@ import type { AudioInstrument, InstrumentExpression, InstrumentPlayOptions, Inst
 import type { AudioSystem } from './AudioSystem';
 import { validateInstrumentExpression } from './instrumentExpression';
 
+/** Seeds the instrument's choices for repeatable playback across performances. */
 export interface InstrumentPerformanceOptions {
   /** Independent reproducible sample-selection seed. Defaults to the instrument seed. */
   readonly seed?: number;

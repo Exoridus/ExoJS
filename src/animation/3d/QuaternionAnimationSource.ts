@@ -12,8 +12,10 @@ const requireValue = <T>(value: T | undefined): T => {
   return value;
 };
 
+/** Pairs a sample time with the quaternion orientation to reach at that time. */
 export type QuaternionKey = readonly [time: number, value: QuaternionLike];
 
+/** Defines a rotation animation with quaternion keys, path, duration and optional loop and event settings. */
 export interface QuaternionAnimationOptions<E extends AnimationEvent = AnimationEvent> {
   readonly keys: readonly QuaternionKey[];
   readonly path?: string;

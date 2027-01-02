@@ -31,8 +31,8 @@ const TALL: readonly Shot[] = [
   { position: [S.right + 6, 2.4, 13.5], target: [S.centre + 0.4, -2.3, 0], fov: 1.05 },
 ];
 
-/** Where the figure stands at first: in front of the gap between x and o, in the light of both. */
-export const START = [x.right - 0.3, 7.2] as const;
+/** Where the figure stands at first: in front of the gap between x and o, clear of the time slider. */
+export const START = [x.right - 0.3, 4.8] as const;
 
 /** Where the figure goes while the visitor reads, one path per chapter: x and z. */
 type Path = readonly (readonly [number, number])[];
@@ -74,13 +74,17 @@ const fit = ({ position, target, fov }: Shot, aspect: number, share: number): Sh
   }
 
   const [middle, range] = [(left + right) / 2, Math.hypot(position[0], position[2])];
+  // On tablet portrait (aspect 0.6-0.9), `seen` narrows below `fov`; boost vertical lift so the
+  // 3D wordmark sits cleanly below the hero headline, lede and CTA without changing phone (9/17) or desktop.
+  const scaleY = Math.tan(seen / 2) / Math.tan(fov / 2);
+  const liftY = aspect >= 0.6 && aspect < 0.9 ? Math.max(1.92, scaleY) : scaleY;
 
   return {
     position,
     target: [
       position[0] + Math.sin(middle) * range,
       // The word stays on the same line of the screen while the lens opens.
-      position[1] + ((target[1] - position[1]) * Math.tan(seen / 2)) / Math.tan(fov / 2),
+      position[1] + (target[1] - position[1]) * liftY,
       position[2] - Math.cos(middle) * range,
     ],
     fov: seen,

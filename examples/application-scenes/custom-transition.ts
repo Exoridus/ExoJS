@@ -12,6 +12,7 @@ import {
 } from '@codexo/exojs';
 import { Keyboard } from '@codexo/exojs/input';
 import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
+import { drawLandscape } from '@examples/gallery-transitions';
 
 /** A full-width bar, drawn once at unit size and scaled into place every frame. */
 const createBar = (color: Color): Graphics => {
@@ -157,9 +158,13 @@ class WipeScene extends Scene {
     this.background.interactive = true;
     this.background.onPointerTap.add(() => this.change());
     this.inputs.onTrigger(Keyboard.Space, () => this.change());
-    this.label.text = this.menu ? 'MENU' : 'GAME';
-    this.label.setAnchor(0.5).setPosition(this.app.width / 2, this.app.height / 2);
-    this.root.addChild(this.background, this.label);
+    this.label.text = this.menu ? 'Mint Harbor' : 'Amber Observatory';
+    this.label.setAnchor(0.5).setPosition(this.app.width / 2, 70);
+    const sky = this.track(new Graphics())
+      .setPosition(this.app.width / 2, this.app.height / 2)
+      .setScale(this.app.width / 720);
+    drawLandscape(sky, !this.menu, this.menu ? new Color(123, 232, 210) : new Color(255, 195, 118));
+    this.root.addChild(this.background, sky, this.label);
   }
 
   private change(): void {

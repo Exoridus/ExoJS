@@ -3,10 +3,12 @@ import {
   Camera2D,
   Container,
   DropShadowFilter,
+  Graphics,
   type RenderingContext,
   RetainedContainer as RetainedGroup,
   Sprite,
   Spritesheet,
+  Text,
   View,
 } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
@@ -36,6 +38,9 @@ class RetainedContainerScene extends Scene {
   private mutationStep = -1;
   private retained = true;
   private elapsed = 0;
+  private readonly costs = ['Tap for plain', 'Tap for retained'];
+  private readonly backing = this.track(new Graphics());
+  private readonly comparison = this.track(new Text('', { fontSize: 43, fillColor: Color.white, align: 'center' }).setAnchor(0.5));
   // Exponential moving average of the wall-clock frame time, so the readout
   // is legible instead of flickering frame to frame.
   private smoothedFrameMs = 0;
@@ -50,6 +55,8 @@ class RetainedContainerScene extends Scene {
   }
 
   override init(): void {
+    this.backing.fillColor = new Color(12, 21, 32, 0.94);
+    this.backing.drawRectangle(0, 0, this.app.width, 90);
     this.field = this.buildField(this.retained);
     this.presentation.root = this.field;
 
@@ -64,6 +71,7 @@ class RetainedContainerScene extends Scene {
       },
       onChange: (key, value) => {
         if (key === 'retained' && value !== this.retained) {
+          this.smoothedFrameMs = 0;
           this.retained = value;
           this.field.destroy();
           this.field = this.buildField(value);
@@ -80,11 +88,18 @@ class RetainedContainerScene extends Scene {
         }
       },
     });
+    this.track(this.app.input.onPointerTap.subscribe(() => this.panel.set('retained', !this.retained)));
     this.systems.add({
       postFrame: () => {
         const stats = this.app.backend.stats;
         // CPU frame cost includes submission, not asynchronous GPU time or an isolated collection benchmark.
-        this.smoothedFrameMs += (stats.frameTimeMs - this.smoothedFrameMs) * 0.1;
+        this.smoothedFrameMs =
+          this.smoothedFrameMs === 0 ? stats.frameTimeMs : this.smoothedFrameMs + (stats.frameTimeMs - this.smoothedFrameMs) * 0.1;
+
+        if (stats.frameTimeMs > 0) {
+          this.costs[Number(this.retained)] = `${this.retained ? 'Retained' : 'Plain'} ${this.smoothedFrameMs.toFixed(2)} ms`;
+        }
+
         this.panel.status(
           `${FIELD_COUNT} sprites | ${stats.drawCalls} draws | ${(stats.bufferUploadBytes / 1024).toFixed(1)} KiB buffers | ${stats.encoderRenderPasses ?? 'n/a'} GPU encoder passes | ${this.smoothedFrameMs.toFixed(2)} ms CPU frame`,
         );
@@ -115,6 +130,11 @@ class RetainedContainerScene extends Scene {
     this.camera.setCenter(this.pan ? Math.cos(this.elapsed * 0.23) * 380 : 0, this.pan ? Math.sin(this.elapsed * 0.31) * 170 : 0);
     this.field.setPosition(this.moving ? Math.sin(this.elapsed * 0.5) * 45 : 0, this.moving ? Math.cos(this.elapsed * 0.4) * 30 : 0);
     context.renderView(this.presentation);
+    this.comparison.text = this.costs.join('     ');
+    this.comparison.setPosition(width / 2, height - 45);
+    this.backing.setPosition(0, height - 90);
+    context.render(this.backing, { view: context.screenView });
+    context.render(this.comparison, { view: context.screenView });
   }
 
   /**

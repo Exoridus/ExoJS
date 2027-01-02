@@ -1,6 +1,7 @@
 import type { AudioInstrument } from './AudioInstrument';
 import type { PlaybackPreparationOptions } from './PreparedPlayback';
 
+/** Addresses a bank entry by numeric program or by name. */
 export type InstrumentProgram = number | string;
 
 /** Registry of borrowed instruments with numeric and named program identities. */

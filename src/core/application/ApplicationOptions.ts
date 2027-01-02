@@ -28,6 +28,7 @@ import { resolveOutputTransformOptions } from '#rendering/OutputTransform';
  */
 export type CanvasAlphaMode = 'opaque' | 'premultiplied';
 
+/** Choose the render surface and logical size. Supply an element to keep ownership of the canvas after the application shuts down. */
 export interface CanvasApplicationOptions {
   /**
    * Existing surface to render into. If omitted, Application creates a canvas
@@ -94,6 +95,7 @@ export interface CanvasApplicationOptions {
   sizing?: CanvasSizing;
 }
 
+/** Control canvas compositing, output color and renderer diagnostics. Backend selection lives in ApplicationOptions.backend. */
 export interface RenderingApplicationOptions {
   /**
    * How the canvas composites against the page. Default `'opaque'`. Honoured by
@@ -153,6 +155,7 @@ export interface RenderingApplicationOptions {
   color?: OutputTransformOptions;
 }
 
+/** Configure gamepad assignment, pointer thresholds and the browser gestures allowed on the canvas. */
 export interface InputApplicationOptions {
   gamepadDefinitions?: GamepadDefinition[];
   gamepadSlotStrategy?: GamepadSlotStrategy;
@@ -178,6 +181,7 @@ export interface InputApplicationOptions {
   allowTextSelection?: boolean;
 }
 
+/** Configure an Application before it starts. Register scene constructors in scenes and choose the canvas size and mount in canvas. */
 export interface ApplicationOptions<Registry extends SceneRegistryShape<Registry> = {}> {
   /**
    * The colour every frame starts from. Applied by the engine's own per-frame
@@ -288,18 +292,22 @@ export interface ApplicationOptions<Registry extends SceneRegistryShape<Registry
   scenes?: Registry;
 }
 
+/** Set backend.type to 'webgl2' to request WebGL2 directly and skip the WebGPU attempt. */
 export interface WebGl2BackendConfig {
   type: 'webgl2';
 }
 
+/** Set backend.type to 'webgpu' to require WebGPU. Use 'auto' if the application can also run on WebGL2. */
 export interface WebGpuBackendConfig {
   type: 'webgpu';
 }
 
+/** Use WebGL2 on WebKit or when WebGPU is unavailable. Otherwise try WebGPU. Once it acquires the canvas context, the same canvas cannot fall back to WebGL2. */
 export interface AutoBackendConfig {
   type: 'auto';
 }
 
+/** Choose a renderer explicitly or omit backend for automatic selection. See {@link AutoBackendConfig} for fallback limits. */
 export type BackendConfig = AutoBackendConfig | WebGl2BackendConfig | WebGpuBackendConfig;
 
 export const defaultBackendConfig: AutoBackendConfig = { type: 'auto' };

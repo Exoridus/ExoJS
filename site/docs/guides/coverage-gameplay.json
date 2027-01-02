@@ -78,7 +78,7 @@
         "packages/exojs-pathfinding/src/navigation/NavigationAgentComponent.ts",
         "packages/exojs-pathfinding/src/navigation/NavigationMovement.ts",
         "packages/exojs-pathfinding/test/NavigationAgentComponent.test.ts",
-        "examples/guides/pathfinding/navigation-agents.ts"
+        "examples/guide-fixtures/chase.ts"
       ],
       "milestone": "gameplay"
     },
@@ -160,7 +160,7 @@
         "src/rendering/View.ts",
         "src/rendering/RenderingContext.ts",
         "test/rendering/view-follow-scenenode.test.ts",
-        "examples/guides/camera-follow-and-parallax/parallax.ts",
+        "examples/guide-fixtures/parallax-scene.ts",
         "src/rendering/camera/CameraController.ts",
         "src/rendering/camera/CameraRig.ts",
         "src/rendering/camera/CameraBehaviors.ts",
@@ -230,7 +230,7 @@
         "src/core/scene/SceneInteraction.ts",
         "src/ui/Widget.ts",
         "test/core/scene/scene-tweens.test.ts",
-        "examples/guides/pause-menu/pause-scene.ts"
+        "examples/guide-fixtures/pause-scene.ts"
       ],
       "milestone": "gameplay"
     },

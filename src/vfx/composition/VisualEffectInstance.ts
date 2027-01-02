@@ -28,6 +28,7 @@ export interface EffectAttachmentOptions {
   readonly onDestroyed?: 'drain' | 'cancel';
 }
 
+/** Sets the transform, playback rate, seed and parameter overrides for one effect instance. */
 export interface VisualEffectPlayOptions<D extends EffectParameterDeclarations = EffectParameterDeclarations> {
   readonly position?: { readonly x: number; readonly y: number };
   readonly scale?: number;

@@ -15,6 +15,8 @@ Immediate-mode rendering is the opposite. You hand a [`Geometry`](/ExoJS/api/geo
 - [`drawGeometry`](/ExoJS/api/rendering-context/) — draw **one** geometry with a raw transform. One draw call per call.
 - [`drawBatch`](/ExoJS/api/rendering-context/) — draw a [`RenderBatch`](/ExoJS/api/render-batch/) of **N** instances of one geometry as a **single** instanced draw call.
 
+<ExamplePreview chapter="geometry-graphics" slug="immediate-mode-rendering" />
+
 ## When to use it
 
 Reach for immediate mode when wrapping each item in a node would be wasteful and the data already lives in a plain array:
@@ -96,10 +98,10 @@ A `Uint32Array` is never narrowed back for you, even when its values would fit. 
   source="examples/guides/immediate-mode/draw-calls.ts"
   region="draw-geometry"
   language="ts"
-  title="examples/guides/immediate-mode/draw-calls.ts"
+  title="Draw geometry"
 />
 
-The optional third argument carries a `tint` ([`Color`](/ExoJS/api/color/)) multiplied into the vertex colors, a custom `material` (must target `'mesh'`), and a `view` override. Each `drawGeometry` is flushed immediately, so it lands in call order relative to the surrounding `render` and `drawGeometry` calls — a shape drawn later layers on top. Because it flushes per call, `drawGeometry` is best for a handful of shapes; for many like items, batch them.
+The optional third argument carries a `tint` ([`Color`](/ExoJS/api/color/)) multiplied into the vertex colors, a custom `material` (must target `'mesh'`), and a `view` override. Each `drawGeometry` is flushed immediately, so it lands in call order relative to the surrounding `render` and `drawGeometry` calls — a shape drawn later layers on top. Because it flushes per call, `drawGeometry` is best for a handful of shapes. For many like items, batch them.
 
 ## Drawing many: RenderBatch + drawBatch
 
@@ -126,10 +128,10 @@ Each frame, rebuild the instances and submit the batch. `clear` resets the insta
   source="examples/guides/immediate-mode/draw-calls.ts"
   region="draw-batch"
   language="ts"
-  title="examples/guides/immediate-mode/draw-calls.ts"
+  title="Draw batch"
 />
 
-Two things worth knowing:
+When you update a batch, check its size and how often the geometry changes.
 
 - An empty batch (`count === 0`) is a no-op.
 - Geometry of any `usage` works. `'static'` is uploaded once and cached by identity, which is what you want for a shape that never changes. `'dynamic'` or `'stream'` geometry is re-packed and re-uploaded whenever you call [`invalidate`](/ExoJS/api/geometry/) on it, so a mesh you rewrite per frame reaches the GPU without rebuilding the batch:
@@ -138,10 +140,10 @@ Two things worth knowing:
   source="examples/guides/immediate-mode/dynamic-geometry.ts"
   region="dynamic-geometry"
   language="ts"
-  title="examples/guides/immediate-mode/dynamic-geometry.ts"
+  title="Dynamic geometry"
 />
 
-Call `batch.destroy()` in `Scene.unload`/`destroy` to release the pooled storage. The geometry and any material are owned by you and are not destroyed with the batch.
+Destroy the batch to release its pooled storage. The scene above tracks both the batch and the geometry because each has its own lifetime. Track any material you create separately.
 
 ## Custom materials and per-instance data
 
@@ -153,7 +155,7 @@ Declare those values as `instanceAttributes` when constructing the batch. The en
   source="examples/guides/immediate-mode/instance-attributes.ts"
   region="instance-attributes"
   language="ts"
-  title="examples/guides/immediate-mode/instance-attributes.ts"
+  title="Instance attributes"
 />
 
 `add` takes the values as its third argument, keyed by attribute name, and **copies** them — exactly like it copies the `Matrix` and `Color`. So hoist one scratch object out of the loop rather than allocating a literal per instance, or the batch stops being allocation-free:
@@ -162,14 +164,14 @@ Declare those values as `instanceAttributes` when constructing the batch. The en
   source="examples/guides/immediate-mode/instance-attributes.ts"
   region="instance-data"
   language="ts"
-  title="examples/guides/immediate-mode/instance-attributes.ts"
+  title="Instance data"
 />
 
 ### The shader contract
 
 A batch reaches each instance's transform and tint through a buffer the engine shares across the whole frame, indexed per instance. Your shader has to read it the same way the engine does — which means knowing the buffer's exact memory layout, how the affine matrix is unpacked, and how pixel snapping is applied.
 
-You should not have to know any of that, and it is not stable: the tint has already moved into a separate row once, to keep the transform row inside two texels. A shader that had copied the old access would have broken silently, as wrong colours rather than as a compile error.
+You should not have to know any of that, and it is not stable: the tint has already moved into a separate row once, to keep the transform row inside two texels. A shader that had copied the old access would have broken silently, as wrong colors rather than as a compile error.
 
 So the engine exports the contract instead. Insert [`INSTANCE_TRANSFORM_GLSL`](/ExoJS/api/functions/) after your `#version` directive and position through `exoInstanceClipPosition` — it returns **clip space**, snapping included, because snapping is defined in device pixels and needs the projection and viewport together:
 
@@ -196,14 +198,12 @@ The payoff is visible in the per-frame counters. `context.stats.drawCalls` repor
   source="examples/guides/immediate-mode/draw-call-readout.ts"
   region="draw-call-readout"
   language="ts"
-  title="examples/guides/immediate-mode/draw-call-readout.ts"
+  title="Draw call readout"
 />
 
 ## Worked example
 
 The example draws procedural gears with one `drawGeometry` call each and a field of 2,400 sparks as a single `RenderBatch` draw. Toggle the spark field between the instanced batch and one `drawGeometry` per spark and watch the live `drawCalls` readout jump from a handful to thousands — the whole reason the batch exists.
-
-<ExamplePreview chapter="geometry-graphics" slug="immediate-mode-rendering" />
 
 ## Where to go next
 

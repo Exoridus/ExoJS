@@ -427,6 +427,22 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "source": "https://ambientcg.com/view?id=MetalPlates016A",
       "note": "Adapted from MetalPlates016A_1K-JPG. 512 px sRGB color, linear OpenGL tangent-space normal and linear occlusion (R), roughness (G), metalness (B). No scene files or displacement."
+    },
+    "kenney-tappy-plane": {
+      "title": "Kenney Tappy Plane",
+      "author": "Kenney (kenney.nl)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/tappy-plane",
+      "licenseFile": "licenses/kenney-tappy-plane.txt"
+    },
+    "kenney-jumper-pack": {
+      "title": "Kenney Jumper Pack",
+      "author": "Kenney (kenney.nl)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/jumper-pack",
+      "licenseFile": "licenses/kenney-jumper-pack.txt"
     }
   },
   "media": {
@@ -2887,6 +2903,69 @@
       "category": "effects",
       "provenance": "exojs",
       "description": "Original looping ion spray with two shared Kenney particle maps."
+    },
+    {
+      "key": "flightRange",
+      "type": "texture",
+      "path": "images/flight-range.png",
+      "category": "textures",
+      "provenance": "kenney-tappy-plane"
+    },
+    {
+      "key": "flightGround",
+      "type": "texture",
+      "path": "images/flight-ground.png",
+      "category": "textures",
+      "provenance": "kenney-tappy-plane"
+    },
+    {
+      "key": "flightBiplane",
+      "type": "texture",
+      "path": "images/flight-biplane.png",
+      "category": "textures",
+      "provenance": "kenney-tappy-plane"
+    },
+    {
+      "key": "flightCrag",
+      "type": "texture",
+      "path": "images/flight-crag.png",
+      "category": "textures",
+      "provenance": "kenney-tappy-plane"
+    },
+    {
+      "key": "jumperRabbit",
+      "type": "texture",
+      "path": "images/jumper-rabbit.png",
+      "category": "textures",
+      "provenance": "kenney-jumper-pack"
+    },
+    {
+      "key": "jumperLedge",
+      "type": "texture",
+      "path": "images/jumper-ledge.png",
+      "category": "textures",
+      "provenance": "kenney-jumper-pack"
+    },
+    {
+      "key": "spaceCharge",
+      "type": "texture",
+      "path": "images/space-charge.png",
+      "category": "textures",
+      "provenance": "kenney-space-shooter-remastered"
+    },
+    {
+      "key": "spaceHazard",
+      "type": "texture",
+      "path": "images/space-hazard.png",
+      "category": "textures",
+      "provenance": "kenney-space-shooter-remastered"
+    },
+    {
+      "key": "spaceStars",
+      "type": "texture",
+      "path": "images/space-stars.png",
+      "category": "textures",
+      "provenance": "kenney-space-shooter-remastered"
     }
   ],
   "blocked": [

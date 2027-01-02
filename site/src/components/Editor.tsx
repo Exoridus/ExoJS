@@ -60,11 +60,12 @@ export interface EditorProps {
   projectActions?: ReactNode;
 }
 
-const PreviewIcon = ({ kind }: { kind: 'play' | 'fullscreen' | 'expand' | 'more' | 'close' | 'move' | 'stow' }): JSX.Element => (
+const PreviewIcon = ({ kind }: { kind: 'stop' | 'play' | 'fullscreen' | 'expand' | 'more' | 'close' | 'move' | 'stow' }): JSX.Element => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
     <path
       d={
         {
+          stop: 'M5 5h14v14H5Z',
           play: 'm8 5 11 7-11 7V5Z',
           expand: 'M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7',
           fullscreen: 'M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5',
@@ -115,6 +116,7 @@ export const Editor = ({
   const [fullscreenError, setFullscreenError] = useState(false);
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
   const [dirty, setDirty] = useState(false);
+  const [stopped, setStopped] = useState(false);
   const [runStatus, setRunStatus] = useState<EditorRunStatus>('idle');
   const [diagnostics, setDiagnostics] = useState<ReadonlyArray<EditorDiagnostic>>([]);
   const [layout, setLayout] = useState<EditorLayout>(project?.preferences.layout ?? 'split');
@@ -139,6 +141,7 @@ export const Editor = ({
     // Monaco on every example switch, so we suppress the heuristic here instead.
     /* eslint-disable @eslint-react/set-state-in-effect, react-hooks/set-state-in-effect */
     setRendererStatus(null);
+    setStopped(false);
     setRunStatus('idle');
     setSourceCode(null);
     setOriginalSourceCode(null);
@@ -262,6 +265,7 @@ export const Editor = ({
   const onUpdateCode = (event: UpdateCodeEvent): void => {
     setRendererStatus(null);
     setRunId(id => id + 1);
+    setStopped(false);
     setSourceCode(event.code);
     setExecutionCode(event.executionCode ?? null);
     setExecutionModules(event.executionModules ?? {});
@@ -273,6 +277,7 @@ export const Editor = ({
       return;
     }
 
+    setStopped(false);
     setSourceCode(originalSourceCode);
     setExecutionCode(originalExecutionCode);
     setExecutionModules({});
@@ -348,10 +353,23 @@ export const Editor = ({
   };
 
   const { floating, expanded, frameStyle, toolsStyle } = presentation;
-  let previewMessage = runStatus === 'compiling' ? 'Preparing preview...' : 'Ready when you are';
+  const starting = !stopped && runOnMount && executionAllowed && executionCode === null && runStatus === 'idle';
+  const statusText: Record<string, string> = { compiling: 'Starting...', error: 'Check Console', loading: 'Loading...' };
+  const status = starting ? 'loading' : feedbackStatus;
+  const displayStatus = stopped && status === 'idle' ? 'stopped' : status;
+  let previewMessage = 'Preview stopped';
+  let previewHint = stopped && autoRun ? 'Choose Run to resume automatic updates.' : 'Choose Run to start the preview.';
+
+  if (starting || runStatus === 'compiling') {
+    previewMessage = starting ? 'Loading example...' : 'Starting preview...';
+    previewHint = '';
+  } else if (runStatus === 'error') {
+    previewMessage = 'Check Console';
+  }
 
   if (!executionAllowed) {
     previewMessage = 'Source preserved';
+    previewHint = 'Create a copy for this build to run this project.';
   }
 
   return (
@@ -392,10 +410,13 @@ export const Editor = ({
         >
           <div className={css(styles, 'preview-header')}>
             <span className={css(styles, 'preview-title')}>Preview</span>
-            <span className={css(styles, 'run-feedback')} role="status" data-run-status={feedbackStatus} title={runMessage}>
-              {fullscreenError
-                ? 'Fullscreen unavailable'
-                : (({ compiling: 'Compiling...', error: 'Check Console' } as Record<string, string>)[runStatus] ?? '')}
+            <span
+              className={css(styles, 'run-feedback')}
+              role="status"
+              data-run-status={displayStatus}
+              title={displayStatus === 'stopped' ? 'Preview stopped' : runMessage}
+            >
+              {fullscreenError ? 'Fullscreen unavailable' : (statusText[displayStatus] ?? '')}
             </span>
             {floating && (
               <button
@@ -436,6 +457,24 @@ export const Editor = ({
               <PreviewIcon kind="play" />
               <span className={css(styles, 'run-label')}>Run</span>
             </button>
+            {project && executionCode !== null && !floating && (
+              <button
+                type="button"
+                aria-label="Stop preview"
+                title="Stop preview"
+                disabled={runStatus === 'compiling'}
+                onClick={() => {
+                  codeEditorRef.current?.stopPreview?.();
+                  setStopped(true);
+                  setExecutionCode(null);
+                  setRendererStatus(null);
+                  setCanvasSize({ width: 0, height: 0 });
+                  setRunStatus('idle');
+                }}
+              >
+                <PreviewIcon kind="stop" />
+              </button>
+            )}
             <button
               type="button"
               aria-label={expanded ? 'Restore preview size' : 'Expand preview'}
@@ -586,7 +625,7 @@ export const Editor = ({
             {!sourceLoadError && project && executionCode === null && (
               <div className={css(styles, 'preview-empty')} data-preview-empty role="status">
                 <strong>{previewMessage}</strong>
-                <p>{!executionAllowed ? 'Create a copy for this build to run this project.' : 'Use Run above to start the preview.'}</p>
+                {previewHint && <p>{previewHint}</p>}
               </div>
             )}
             {!sourceLoadError && (!project || executionCode !== null) && (

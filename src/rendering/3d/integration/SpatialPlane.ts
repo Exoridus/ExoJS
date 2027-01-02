@@ -3,6 +3,7 @@ import { Quaternion, type QuaternionLike } from '#math/Quaternion';
 import { Vector } from '#math/Vector';
 import { Vector3, type Vector3Like } from '#math/Vector3';
 
+/** Selects the coordinate pair used to lay out a plane. For example, xz places both axes along the ground in a Y-up world. */
 export type SpatialPlaneAxes = 'xy' | 'xz' | 'yz';
 
 /** An explicit local coordinate mapping for a planar simulation, field or effect. Angles are radians. */

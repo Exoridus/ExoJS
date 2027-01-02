@@ -18,11 +18,13 @@ One scene, one UI layer. The pause overlay (a `Panel` + `Label`) lives on `scene
 Click the canvas and press Escape. The blue bar stops rotating while the world blurs and the PAUSED label stays sharp. Press Escape again: the bar continues from the angle where it stopped. The label is a child of the panel, so hiding the panel hides the entire overlay.
 
 <SourceSnippet
-  source="examples/guides/pause-menu/pause-scene.ts"
-  region="pause-scene"
+  source="examples/guide-fixtures/pause-scene.ts"
+  region="pause-scene-detail"
   language="ts"
-  title="examples/guides/pause-menu/pause-scene.ts"
+  title="Pause scene"
 />
+
+<ExamplePreview chapter="guide-fixtures" slug="pause-scene" />
 
 <Callout type="hint" title="Modal menus that must block clicks">
 This recipe's overlay is informational only — `scene.ui` widgets stay clickable regardless of pause state, which is fine here since nothing else is interactive underneath. For a menu that must swallow clicks so they never reach gameplay nodes beneath it, register it once with `this.interaction.scope(this.pausePanel, { when: SceneAvailability.Paused })`: the scope is pushed while the scene is paused and released when it resumes. An interaction scope is a real focus trap: it confines hit-testing, `Tab` traversal, and programmatic `focus(node)` calls to that subtree, blurs anything focused outside it the instant it activates, and restores that prior focus when it releases.
@@ -32,7 +34,7 @@ This recipe's overlay is informational only — `scene.ui` widgets stay clickabl
 
 `app.scenes.pause()` sets `app.scenes.paused` (and `scene.paused`) to `true` — the scene's `state` stays `Active`:
 
-- **Freezes scene simulation.** The director skips the frame and fixed updates of the scene, its behaviours, and its registered systems on subsequent steps. The current fixed step finishes if it already started.
+- **Freezes scene simulation.** The director skips the frame and fixed updates of the scene, its behaviors, and its registered systems on subsequent steps. The current fixed step finishes if it already started.
 - **Keeps drawing** — the scene still renders every frame, so the world remains visible behind the overlay.
 - **Animates the menu while paused.** The blur tween belongs to `this.tweens` and uses `SceneAvailability.Paused`. It receives time during the pause and the scene releases it on teardown. An application-owned tween would outlive the scene.
 - **Scene input bindings default to `SceneAvailability.Active` only** — pass `{ when: SceneAvailability.Paused }` for a binding that should fire only while paused (e.g. a menu confirm button), or `{ when: SceneAvailability.Always }` for one that must work in both states (the Escape toggle above).
@@ -51,16 +53,16 @@ To add buttons to the example, increase the panel height to 200 and position the
   source="examples/guides/pause-menu/menu-buttons.ts"
   region="menu-buttons"
   language="ts"
-  title="examples/guides/pause-menu/menu-buttons.ts"
+  title="Menu buttons"
 />
 
 ## Examples
 
 <a id="pause-blur"></a>
-<ExamplePreview chapter="showcase" slug="pause-blur" />
+[Open pause blur in the Playground](/ExoJS/playground/?version=current&example=showcase/pause-blur)
 
 A rotating sprite with a pause overlay — press Esc to freeze the game under a blurred background with a PAUSED label, Esc again to resume.
 
 ## Where to go next
 
-Continue with [Cinematics](/ExoJS/guide/recipes/cinematics/), which takes control away from the player for a scripted sequence and hands it back.
+For a related example, see [Cinematics](/ExoJS/guide/recipes/cinematics/), which takes control away from the player for a scripted sequence and hands it back.

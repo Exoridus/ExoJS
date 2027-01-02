@@ -1,6 +1,7 @@
 import type { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { spatialLightAssignmentCapacity } from '#lighting/3d/SpatialLightAssignment';
 
+/** Limits point lights during clustered lighting and controls whether light lists can be shared. */
 export interface ClusteredLightsOptions {
   /** Combined point and punctual light limit, from 8 to 4096. Defaults to 4096. */
   readonly maxPointLights?: number;

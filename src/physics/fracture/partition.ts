@@ -13,6 +13,7 @@ export interface FractureImpact<P> {
   readonly point: Readonly<P>;
 }
 
+/** Groups the bodies produced by a fracture so callers can work with the resulting pieces together. */
 export interface FragmentGroup<B> {
   /** Live bodies in asset order, compacted after culling. */
   readonly bodies: readonly B[];

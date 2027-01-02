@@ -53,6 +53,14 @@ class CameraRigDirectorScene extends Scene {
   private readonly player = marker(530, 495, 26, new Color(111, 231, 175));
   private readonly scout = marker(880, 540, 24, new Color(114, 196, 255));
   private readonly boss = marker(1660, 510, 74, new Color(255, 149, 106));
+  private readonly switches = this.track(new Graphics());
+  private readonly names = ['Follow', 'Group', 'Boss', 'Sequence', 'Rail'].map((name, index) =>
+    this.track(
+      new Text(name, { fontSize: 29, fillColor: Color.white, align: 'center' })
+        .setAnchor(0.5)
+        .setPosition(((index + 0.5) * width) / 5, height - 45),
+    ),
+  );
   private readonly hud = new Text('', { fillColor: Color.white, fontSize: 19 });
   private readonly move = new ActionMap({
     axis: new VectorAction([
@@ -115,22 +123,41 @@ class CameraRigDirectorScene extends Scene {
     this.systems.add(this.camera);
     this.inputs.attach(this.move);
 
-    this.inputs.onTrigger(Keyboard.One, () => this.cutToPlayer());
-    this.inputs.onTrigger(Keyboard.Two, () => {
-      this.sequence?.cancel();
-      this.status('Weighted group: player counts twice as much as scout');
-      this.camera.setRig(this.groupRig, { duration: 1.2, easing: Ease.cubicInOut });
-    });
-    this.inputs.onTrigger(Keyboard.Three, () => {
-      this.sequence?.cancel();
-      this.status('Boss cut');
-      this.camera.setRig(this.bossRig);
-    });
-    this.inputs.onTrigger(Keyboard.Four, () => {
-      this.sequence?.cancel();
-      this.sequence = this.sequencer.play(context => this.bossBeat(context));
-    });
-    this.inputs.onTrigger(Keyboard.Five, () => this.rideRail());
+    this.switches.fillColor = new Color(12, 21, 32, 0.94);
+    this.names.forEach((_, index) => this.switches.drawRectangle((index * width) / 5 + 2, height - 90, width / 5 - 4, 90));
+    const views = [
+      () => this.cutToPlayer(),
+      () => {
+        this.sequence?.cancel();
+        this.status('Weighted group: player counts twice as much as scout');
+        this.camera.setRig(this.groupRig, { duration: 1.2, easing: Ease.cubicInOut });
+      },
+      () => {
+        this.sequence?.cancel();
+        this.status('Boss cut');
+        this.camera.setRig(this.bossRig);
+      },
+      () => {
+        this.sequence?.cancel();
+        this.sequence = this.sequencer.play(context => this.bossBeat(context));
+      },
+      () => this.rideRail(),
+    ];
+
+    const select = (index: number): void => {
+      views[index]();
+    };
+
+    [Keyboard.One, Keyboard.Two, Keyboard.Three, Keyboard.Four, Keyboard.Five].forEach((key, index) =>
+      this.inputs.onTrigger(key, () => select(index)),
+    );
+    this.track(
+      this.app.input.onPointerTap.subscribe(pointer => {
+        if (pointer.y >= height - 90) {
+          select(Math.min(4, Math.max(0, Math.floor((pointer.x * 5) / width))));
+        }
+      }),
+    );
     this.cutToPlayer();
   }
 
@@ -148,6 +175,11 @@ class CameraRigDirectorScene extends Scene {
   public override draw(context: RenderingContext): void {
     context.render(this.root, { view: this.view });
     context.render(this.hud, { view: context.screenView });
+    context.render(this.switches, { view: context.screenView });
+
+    for (const name of this.names) {
+      context.render(name, { view: context.screenView });
+    }
   }
 
   private cutToPlayer(): void {
@@ -194,7 +226,8 @@ class CameraRigDirectorScene extends Scene {
 
   private status(message: string): void {
     this.hud.setPosition(20, 16);
-    this.hud.text = `WASD / arrows: move  |  1: player  2: group  3: boss cut  4: sequence  5: rail\n${message}`;
+    this.hud.style.fontSize = 26;
+    this.hud.text = message;
   }
 }
 

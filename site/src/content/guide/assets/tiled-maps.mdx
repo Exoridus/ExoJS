@@ -6,6 +6,8 @@ description: 'Load Tiled (.tmj and .tmx) tilemaps as assets through the built-in
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
 # Tiled maps
 
 [Tiled](https://www.mapeditor.org/) is a popular open-source map editor. The `@codexo/exojs/tiled` entry loads Tiled's JSON map format (`.tmj`) through the normal [`Loader`](/ExoJS/api/loader/) pipeline — fetching the map, resolving its tileset image references, and returning a `TiledMap` you can read for layer and tile data.
@@ -15,6 +17,8 @@ Core includes the JSON importer at `@codexo/exojs/tiled`, the XML importer at `@
 <Callout type="pitfall" title="TiledMap is data, not something you can draw">
 Loading a map gives you layer grids and tileset textures — it is not a `Drawable`, so adding it to the scene puts nothing on screen. Load with `{ type: TiledTileMapAssetType, source: path }` or call `toTileMap()`, then render the runtime through `TileMapNode`.
 </Callout>
+
+<ExamplePreview chapter="tilemap" slug="tiled-map-import" />
 
 ## Put a level on screen
 
@@ -56,20 +60,7 @@ Both adapters handle finite and [infinite maps](/ExoJS/guide/rendering/infinite-
 
 The handler fetches the JSON (cache-routed), validates it, then loads every tileset image it references as a `Texture` through the same loader, returning a fully-resolved `TiledMap`.
 
-## Migrating from extension registration
-
-```diff
-- import { tiledExtension } from '@codexo/exojs/tiled';
-- const app = new Application({ extensions: [tiledExtension] });
-- const map = await loader.load({ type: 'tileMap', source: 'levels/forest.tmj' });
-- const source = await loader.load({ type: 'tiledSource', source: 'levels/forest.tmj' });
-+ import { TiledMap, TiledTileMapAssetType } from '@codexo/exojs/tiled';
-+ const app = new Application();
-+ const map = await loader.load({ type: TiledTileMapAssetType, source: 'levels/forest.tmj' });
-+ const source = await loader.load({ type: TiledMap, source: 'levels/forest.tmj' });
-```
-
-Importing the Tiled entry no longer types bare `.tmj` paths at the TypeScript level; keep `tiledExtension` only when you load by bare path or by type id. A scene document containing `TileMapNode` that is read before any node was serialized needs `app.serializers.register(TileMapNode)`.
+<a id="migrating-from-extension-registration"></a>
 
 ## Reading the map
 
@@ -149,7 +140,7 @@ chest.tile.localTileId; // index within that tileset
 chest.tile.transform;   // { flipX, flipY, diagonal }
 ```
 
-Tiled does **not** store a tile object's position the way it stores every other object's. A rectangle, ellipse, point, polygon, or text object records the top-left corner of its bounding box; a tile object records its *alignment anchor* instead — by default the bottom-left corner in an orthogonal map and the bottom-centre in an isometric one. A tileset can override that with its `objectalignment` property (`topleft`, `top`, `topright`, `left`, `center`, `right`, `bottomleft`, `bottom`, `bottomright`).
+Tiled does **not** store a tile object's position the way it stores every other object's. A rectangle, ellipse, point, polygon, or text object records the top-left corner of its bounding box. A tile object records its *alignment anchor* instead — by default the bottom-left corner in an orthogonal map and the bottom-centre in an isometric one. A tileset can override that with its `objectalignment` property (`topleft`, `top`, `topright`, `left`, `center`, `right`, `bottomleft`, `bottom`, `bottomright`).
 
 `toTileMap()` resolves that alignment and converts the anchor to the top-left corner, so `x`/`y` mean the same thing on every `TileMapObject` kind:
 
@@ -239,10 +230,8 @@ import { PhysicsWorld } from '@codexo/exojs/physics/2d';
 import type { TileLayer } from '@codexo/exojs/tilemap';
 import { TileColliderStreamer } from '@codexo/exojs/tilemap/physics';
 
-declare const ground: TileLayer;
-
-export class LevelScene extends Scene {
-  public override init(): void {
+export class LevelScene extends Scene<TileLayer> {
+  public override init(ground: TileLayer): void {
     const world = new PhysicsWorld({ gravity: { x: 0, y: 1600 } });
     const colliders = new TileColliderStreamer(world, ground);
 
@@ -259,7 +248,7 @@ It owns one static body per resident chunk and keeps them in step with the layer
 
 ## Base64 and compressed tile data
 
-Tiled can write a tile layer's `data` as a plain CSV array, or as a base64 string that's optionally gzip- or zlib-compressed. `@codexo/exojs/tiled` decodes both transparently during the async load phase — by the time you read `map.layers`, every layer's data is a plain GID array regardless of which encoding the map was exported with. There's no user-facing API for this step; it just works.
+Tiled can write a tile layer's `data` as a plain CSV array, or as a base64 string that's optionally gzip- or zlib-compressed. `@codexo/exojs/tiled` decodes both transparently during the async load phase — by the time you read `map.layers`, every layer's data is a plain GID array regardless of which encoding the map was exported with. There's no user-facing API for this step.
 
 The one exception is `zstd`: Tiled's zstd tile-layer compression has no native decoder in this extension and throws `TiledFormatError`. Re-export the map with gzip, zlib, or uncompressed CSV data instead.
 
@@ -271,7 +260,7 @@ Wang sets — Tiled's terrain/auto-tile definitions — parse onto `TiledTileset
   source="examples/guides/tiled-maps/wang-sets.ts"
   region="wang-sets"
   language="ts"
-  title="examples/guides/tiled-maps/wang-sets.ts"
+  title="Wang sets"
 />
 
 `tiledWangSetToWangSet` handles Tiled's `'corner'` (blob-style, 8-neighbour) and `'edge'` (4-neighbour) wangset types; `'mixed'` wangsets interleave both semantics in a way that can't be faithfully represented by a single mask and convert to `null`. This conversion is a deliberate manual step (not run automatically by `toTileMap()`) — you decide which layers get autotiled and when.
@@ -294,9 +283,9 @@ scene.systems.add({ update: (delta) => animator.update(delta) });
 
 ## Tileset texture ownership
 
-Load a level through the scene's asset owner or a child scope. The map's dependency scope keeps tileset textures resident, and compatible requests from other owners can share them. End your scope or release your claim when leaving the level; do not manually destroy a loader-owned map or texture that another owner may still use.
+Load a level through the scene's asset owner or a child scope. The map's dependency scope keeps tileset textures resident, and compatible requests from other owners can share them. End your scope or release your claim when leaving the level. Do not manually destroy a loader-owned map or texture that another owner may still use.
 
-A `TileMapNode` owns its render nodes, not the map data or textures. A runtime map you construct yourself needs its own `destroy()` lifetime. For loaded maps, let the loader dispose their data and dependencies after the final claim. [Loading and resource lifetimes](/ExoJS/guide/assets/loading-and-resources/) explains the separation between source caching and residency.
+A `TileMapNode` owns its render nodes, not the map data or textures. Call `TileMap.destroy()` when you finish with a map you created yourself. For loaded maps, let the loader dispose their data and dependencies after the final claim. [Loading and resource lifetimes](/ExoJS/guide/assets/loading-and-resources/) explains the separation between source caching and residency.
 
 ## Supported scope
 
@@ -319,7 +308,7 @@ These raise a clear error or are intentionally absent from this release:
 - **Hexagonal tiles rotated by 60° or 120°** — the runtime turns tiles only in quarter steps, so `toTileMap()` rejects a hexagonal map that uses those rotations. Flipped hexagonal tiles are fine.
 - **Tile collision on staggered and hexagonal maps** — `buildTileCollisionGeometry`, `TileColliderStreamer`, and `TileNavigationSpace` work on rectangular logical cells and throw for these grids. Build colliders and navigation for hexagons yourself.
 - **`zstd`-compressed tile data** — no native decoder is wired up; re-export with gzip, zlib, or uncompressed CSV data instead.
-- **Text kerning** — Tiled's per-text `kerning` flag is parsed (`TiledTextData.kerning`) but dropped during `toTileMap()`; it isn't carried into `TextStyle`.
+- **Text kerning** — Tiled's per-text `kerning` flag is parsed (`TiledTextData.kerning`) but dropped during `toTileMap()`. It isn't carried into `TextStyle`.
 
 ## Where to look next
 
@@ -339,13 +328,13 @@ Object layers expose logical shapes for gameplay. Use `layer.getDisplayObject(ob
 
 `TileColliderStreamer` and `buildObjectLayerColliders` operate in logical space. Bind an actor explicitly with `TilePhysicsBinding(body, node, map.projection)` and synchronize after stepping physics. Its node parent uses map display coordinates. The binding leaves sprite rotation and scale application-owned. Do not also use a direct physics-to-node binding for that node.
 
-The WebGL2 and WebGPU renderers share projected geometry and global diagonal ordering across storage chunks. Bounds include tall artwork and tileset offsets; only consecutive equal-texture runs batch. More texture changes can therefore increase draw calls. LDtk stays natively orthogonal.
+The WebGL2 and WebGPU renderers share projected geometry and global diagonal ordering across storage chunks. Bounds include tall artwork and tileset offsets. Only consecutive equal-texture runs batch. More texture changes can therefore increase draw calls. LDtk stays natively orthogonal.
 
 ## Staggered and hexagonal maps
 
 Staggered and hexagonal maps keep Tiled's layout: `TileProjection` carries the map's `staggerAxis`, `staggerIndex`, and `hexSideLength`, `tileToPixel(tx, ty)` returns the top-left corner of a cell's bounding box, and `pixelToTile(x, y)` picks the cell the editor would pick at that point — including at cell edges and for negative cells of infinite maps. Tiled stores the objects of these maps in plain pixels, so object layers need no projection here.
 
-Cells draw row by row; when columns are staggered, each row draws its unshifted columns before its shifted ones. That order holds across storage chunks, so artwork taller than its cell overlaps the row above it as it does in Tiled. A hexagonal tile may be flipped but not turned by 60° or 120°.
+Cells draw row by row. When columns are staggered, each row draws its unshifted columns before its shifted ones. That order holds across storage chunks, so artwork taller than its cell overlaps the row above it as it does in Tiled. A hexagonal tile may be flipped but not turned by 60° or 120°.
 
 Physics and navigation stay with rectangular cells. Tile collision, `TileColliderStreamer`, and `TileNavigationSpace` reject these grids instead of treating hexagons as squares.
 
@@ -360,3 +349,5 @@ Tiles that stay inside their cells batch into one draw per texture and chunk: an
 An object placed from a template stores only its id, its position, and the fields it overrides. When the map loads, every template is fetched once through the map's dependency scope and merged into its instances: the instance keeps its own id, position, and overrides, inherits every other field, and merges properties by name. A tile template's tile is renumbered into the map's gids for the same tileset. `TiledObject.template` keeps the template path.
 
 A map built from data without the Loader keeps its templates unresolved, and `toTileMap()` rejects it rather than producing objects that lack their template's fields.
+
+Switch between the TMX and TMJ maps. Check that the tiles stay in the same cells.

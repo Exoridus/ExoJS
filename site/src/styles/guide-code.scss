@@ -1,0 +1,73 @@
+:is(.chapter-content, .api-prose) .guide-code {
+  margin: var(--s-5) 0;
+  background: var(--color-code-bg);
+  color: var(--color-night-text);
+  font: 12px/1.6 var(--f-mono);
+  border: 1px solid var(--color-night-line);
+
+  pre.astro-code {
+    margin: 0;
+    border: 0;
+    font-size: 13px;
+    tab-size: 2;
+  }
+
+  button,
+  a {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 1px solid var(--color-night-control);
+    padding: 5px 9px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--color-action);
+    outline-offset: -2px;
+  }
+
+  button:hover,
+  a:hover {
+    color: var(--color-action);
+    border-color: currentcolor;
+  }
+}
+
+.example-preview .guide-code {
+  margin: 0;
+  border: 0;
+}
+
+.code-tools,
+.code-context {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: var(--color-night-raised);
+  color: var(--color-night-muted);
+
+  span:first-child {
+    margin-right: auto;
+    overflow-wrap: break-word;
+  }
+
+  b {
+    font-size: 12px;
+    color: var(--color-night-info);
+  }
+
+  b[data-complete='true'] {
+    color: var(--color-night-success);
+  }
+}
+
+.code-context {
+  display: block;
+  overflow-wrap: break-word;
+}

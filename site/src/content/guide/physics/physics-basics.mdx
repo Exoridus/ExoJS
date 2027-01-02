@@ -20,7 +20,7 @@ npm install --save-exact @codexo/exojs
 
 This scene creates its own geometry, so no external assets are needed:
 
-<SourceSnippet source="examples/guides/physics-basics/falling-box.ts" region="falling-box" language="ts" title="A scene-owned world with a static floor and a dynamic box" />
+<ExamplePreview chapter="guide-fixtures" slug="falling-box" />
 
 `this.systems.add(world, ...)` lets the scene's system registry drive and destroy the world. `world.attach` creates a body and collider and binds the node to the simulated transform. The scene root owns the visible graphics. Those are separate ownership relationships even though one helper connects them.
 
@@ -28,21 +28,25 @@ Do not also call `world.step()` from `update` or `fixedUpdate` in this setup. A 
 
 ## A sprite with collision-aware movement
 
-This complete program awaits the demo ball texture, fits a circle to its visible 70 x 70 artwork, and moves it against a visible static circle. The scene owns the world; each PhysicsBodyComponent owns its node's body membership and destruction. All bound nodes are direct children of an untransformed scene root.
+<ExamplePreview chapter="physics" slug="sprite-follows-body" />
+
+Grab a dynamic body at the pointer with MouseJoint, drag and release to throw; world.attach keeps the sprite on its rotating, colliding body. Press C for colliders. The joint holds the original grab point, so pulling a corner also rotates the body. A line connects that point to the pointer. Its maximum force is proportional to body mass, keeping dragging subject to collisions. The final pointer target reaches a fixed step before release, preserving the body's simulated throw velocity. Collider outlines follow visible silhouettes rather than transparent atlas padding. Releasing outside the canvas, cancelling the pointer or losing window focus releases the joint. The Playground Run action restarts the scene. See [Joints and contact behavior](/ExoJS/guide/physics/joints-and-dynamics/) for constrained motion and fast-body limitations.
+
+This complete program awaits the demo ball texture, fits a circle to its visible 70 x 70 artwork, and moves it against a visible static circle. The scene owns the world. Each PhysicsBodyComponent owns its node's body membership and destruction. All bound nodes are direct children of an untransformed scene root.
 
 <SourceSnippet source="examples/guides/physics-basics/sprite-movement.ts" region="sprite-movement" language="ts" title="Ready artwork, a component-owned collider, and fixed-step movement" />
 
-Click or tab to the canvas and use WASD. The texture is loaded before reading its width. This circular artwork makes a radius from width appropriate; a padded atlas frame or an irregular sprite needs an authored inset, offset, or other shape. Visual scale does not resize collider geometry. The [animated character recipe](/ExoJS/guide/physics/character-movement/#idle-walk-and-jump-in-one-scene) shows an explicit inset capsule and offset.
+Click or tab to the canvas and use WASD. The texture is loaded before reading its width. This circular artwork makes a radius from width appropriate. A padded atlas frame or an irregular sprite needs an authored inset, offset, or other shape. Visual scale does not resize collider geometry. The [animated character recipe](/ExoJS/guide/physics/character-movement/#idle-walk-and-jump-in-one-scene) shows an explicit inset capsule and offset.
 
 ## Choose one clock
 
-Register the world with `SystemOrder.Physics`. It consumes the application's fixed step after the scene's `fixedUpdate` and behaviours. Read discrete input through an action's `tick` view to deliver each press to exactly one step.
+Register the world with `SystemOrder.Physics`. It consumes the application's fixed step after the scene's `fixedUpdate` and behaviors. Read discrete input through an action's `tick` view to deliver each press to exactly one step.
 
 An unregistered world advances exactly once per `world.step(seconds)`. For variable frames, create a `TimeStepper` from `@codexo/exojs/physics/2d` and call `world.step(clock.fixedDelta)` once per tick returned by `clock.advance(delta)`. Its `maxSubSteps` limits catch-up ticks per frame. The world's `substeps` controls solver subdivisions within each tick. Manual stepping throws while registered.
 
 A world registered in `app.systems` instead of the scene's is an advanced setup with different scheduling: it steps before any scene code in each fixed step, so a scene command reaches it one step later, and it keeps stepping while the scene is paused.
 
-A constant timestep controls integration intervals; it does not guarantee cross-machine lockstep or rollback determinism. Long stalls, catch-up limits, input timing, and floating-point behavior still matter. Test the actual simulation and record its inputs when reproducibility matters.
+A constant timestep controls integration intervals. It does not guarantee cross-machine lockstep or rollback determinism. Long stalls, catch-up limits, input timing, and floating-point behavior still matter. Test the actual simulation and record its inputs when reproducibility matters.
 
 ## Bodies, colliders, and drawing
 
@@ -54,9 +58,9 @@ A body carries simulated transform and motion. A collider supplies geometry, mat
 | Dynamic | Objects moved by forces, impulses, gravity, and contact response. |
 | Kinematic | Motion controlled by your code while still participating in collision rules. |
 
-Solid shapes such as boxes, circles, capsules, and convex polygons enclose area and contribute to the mass model. Segments and chains are boundary geometry. A dynamic body needs suitable solid geometry; a chain alone is not a solid mass. Use the polygon-conversion helper for a concave outline instead of passing arbitrary concave vertices to a convex shape.
+Solid shapes such as boxes, circles, capsules, and convex polygons enclose area and contribute to the mass model. Segments and chains are boundary geometry. A dynamic body needs suitable solid geometry. A chain alone is not a solid mass. Use the polygon-conversion helper for a concave outline instead of passing arbitrary concave vertices to a convex shape.
 
-Keep the visual node's origin aligned with the collider's intended origin. The example draws each rectangle around `(0, 0)` and lets the binding place it. Moving a bound node directly fights the physics result; change the body or the control that drives it instead.
+Keep the visual node's origin aligned with the collider's intended origin. The example draws each rectangle around `(0, 0)` and lets the binding place it. Moving a bound node directly fights the physics result. Change the body or the control that drives it instead.
 
 ## Bodies as components
 
@@ -76,8 +80,8 @@ Active component bodies support joints. Removing a body or disabling its compone
 
 | Binding choice | What it creates/owns | When the node ends |
 | --- | --- | --- |
-| `world.attach(node, definition)` | Creates a world-owned body and collider, and a body-to-node binding. | The link is removed; the body stays in the world until explicitly removed/destroyed or the world ends. |
-| `world.add(body)` then `world.bind(body, node)` | The caller constructs the body; the world owns its simulation membership and binding. | Ending the binding does not destroy the body. This is the path for jointed bodies. |
+| `world.attach(node, definition)` | Creates a world-owned body and collider, and a body-to-node binding. | The link is removed. The body stays in the world until explicitly removed/destroyed or the world ends. |
+| `world.add(body)` then `world.bind(body, node)` | The caller constructs the body. The world owns its simulation membership and binding. | Ending the binding does not destroy the body. This is the path for jointed bodies. |
 | `node.addComponent(new PhysicsBodyComponent(options))` | The component owns the body and couples membership to enable/disable. | Destroying the node/component destroys the body; disable preserves it for reactivation. |
 
 Choose one binding path per node. `world.remove(body)` removes membership without destroying a manually managed body. Component-managed membership belongs to the component, so do not separately add/remove that body.
@@ -90,17 +94,17 @@ Positions use the scene's y-down convention, but rotation interfaces differ: phy
 
 Use a component, `bind`, or `attach` to let the body drive the node's displayed position and rotation. Translated and rotated parents, including retained groups, are supported. A parent whose composed world transform contains scale, reflection or shear, or a node with shear or nonpositive scale, is rejected on bind. If an unsupported transform is introduced later, the world keeps simulating and the binding logs a diagnostic and skips pose writes until the transform is repaired. Bind a node to one body and keep physics-driven ancestors in the same world so their display poses are updated first.
 
-`Collider.boxFromBounds(node)` takes one snapshot of local bounds, local scale and origin. It produces a box centered relative to the node's pivot. The helper needs nonempty local bounds. For `Graphics`, declare the bounds with `setLocalBounds()` as shown above, or supply an explicit `BoxShape`. For a circle, specify the radius with `new CircleShape(radius)` and supply a body-local `offset` when the shape is off-center. Use explicit geometry for padded or irregular art. Several colliders can share one body; all offsets use the same body-local coordinates. Build a new collider when bounds, anchor or scale changes should affect physics.
+`Collider.boxFromBounds(node)` takes one snapshot of local bounds, local scale and origin. It produces a box centered relative to the node's pivot. The helper needs nonempty local bounds. For `Graphics`, declare the bounds with `setLocalBounds()` as shown above, or supply an explicit `BoxShape`. For a circle, specify the radius with `new CircleShape(radius)` and supply a body-local `offset` when the shape is off-center. Use explicit geometry for padded or irregular art. Several colliders can share one body. All offsets use the same body-local coordinates. Build a new collider when bounds, anchor or scale changes should affect physics.
 
 ## Smooth presentation without changing simulation
 
 With `interpolation: true`, the world presents bound nodes using the application's frame fraction. After manually scheduled steps call `world.interpolate(clock.alpha)`. When resetting the scheduler also call `world.resetInterpolation()`.
 
-Interpolation blends previous and current simulated state for display; it does not create additional collision steps. Teleports should use the body's transform API so presentation history does not drag the object through an unintended path.
+Interpolation blends previous and current simulated state for display. It does not create additional collision steps. Teleports should use the body's transform API so presentation history does not drag the object through an unintended path.
 
 ## Sensors, contacts, and queries
 
-Use sensors for regions that report overlap without physical response. Use collision events for gameplay reactions to contact boundaries, and spatial queries for explicit questions such as what lies under a cursor or along a ray. Avoid treating an event as permission to mutate an event object or retain a borrowed contact record indefinitely; the relevant API states whether it is a snapshot or callback-scoped data.
+Use sensors for regions that report overlap without physical response. Use collision events for gameplay reactions to contact boundaries, and spatial queries for explicit questions such as what lies under a cursor or along a ray. Avoid treating an event as permission to mutate an event object or retain a borrowed contact record indefinitely. The relevant API states whether it is a snapshot or callback-scoped data.
 
 A contact modifier changes contact policy, not the existence of the entire gameplay event system. For one-way platforms or conditional material behavior, see [Joints and contact behavior](/ExoJS/guide/physics/joints-and-dynamics/).
 
@@ -110,7 +114,9 @@ Give a scene node a `PhysicsBodyComponent` with `authority: 'node'` to sample it
 
 The example attaches the sensor directly to a fixed-clock rig's BoneSocket on a moving actor. The core animation pass finalizes the sockets before physics samples them. A body-driven ancestor uses its current simulation pose for sampling even when the renderer interpolates that ancestor. The sensor node keeps its independent scene presentation. Mirroring or scaling the rig can change the sensor's placement and angle. Its authored collider dimensions, offsets and handedness remain constant.
 
-<SourceSnippet source="examples/guides/physics-basics/kinematic-sensor-pose.ts" region="kinematic-sensor-pose" language="ts" title="A fixed-clock arm with a scene-owned sensor attachment" />
+<SourceSnippet source="examples/guide-fixtures/kinematic-sensor-pose.ts" region="kinematic-sensor-pose-detail" language="ts" title="A fixed-clock arm with a scene-owned sensor attachment" />
+
+[Open kinematic sensor pose in the Playground](/ExoJS/playground/?version=current&example=guide-fixtures/kinematic-sensor-pose)
 
 Click the canvas and use M to mirror, T to teleport, and P to pause. The amber outline marks the sensor. Red fill reports overlap with the blue target at a sampled physics step.
 
@@ -121,23 +127,23 @@ The node-authoritative body needs at least one collider, all sensors, and zero l
 | Field | Default | Rule |
 | --- | --- | --- |
 | `category` | `0x0001` | Bits describing this collider. |
-| `mask` | `0xffff` | Categories this collider accepts; the default covers the low 16 bits. |
+| `mask` | `0xffff` | Categories this collider accepts. The default covers the low 16 bits. |
 | `group` | `0` | Equal positive groups override the masks to permit a pair; equal negative groups reject it. Zero or unequal groups use the mask rule. |
 | `isSensor` | `false` | A sensor reports overlap without contact impulses. |
 
-With no equal nonzero group override, both `(a.mask & b.category) !== 0` and `(b.mask & a.category) !== 0` must hold. Use project constants such as `const Layer = { player: 1 << 0, enemy: 1 << 1, world: 1 << 2 } as const`; no string-layer registry is needed. See [the enemy sensor recipe](/ExoJS/guide/recipes/gameplay-collision/#enemies-and-physics-sensors) for both sides of the filter and a single collider-to-gameplay dispatcher.
+With no equal nonzero group override, both `(a.mask & b.category) !== 0` and `(b.mask & a.category) !== 0` must hold. Use project constants such as `const Layer = { player: 1 << 0, enemy: 1 << 1, world: 1 << 2 } as const`. No string-layer registry is needed. See [the enemy sensor recipe](/ExoJS/guide/recipes/gameplay-collision/#enemies-and-physics-sensors) for both sides of the filter and a single collider-to-gameplay dispatcher.
 
 Events describe collider pairs. A multi-collider player may need a per-body overlap count or another explicit deduplication rule. Removing a collider produces its exit on a subsequent step, but destroying the world is not a guaranteed final stream of exit callbacks. Remove gameplay state at its ownership boundary rather than waiting for one last exit event.
 
 ### Query contracts
 
-Omitting a query filter accepts every category. Passing a partial filter, including only `{ mask }`, fills missing fields with the collider defaults and applies the same **mutual** filter rule; it is not a one-sided layer scan. Ordinary point, AABB, ray, and overlap queries can return sensors. `castShape` excludes them by default.
+Omitting a query filter accepts every category. Passing a partial filter, including only `{ mask }`, fills missing fields with the collider defaults and applies the same **mutual** filter rule. It is not a one-sided layer scan. Ordinary point, AABB, ray, and overlap queries can return sensors. `castShape` excludes them by default.
 
 | Question | API | Results and boundaries |
 | --- | --- | --- |
 | What contains this world point? | `queryPoint(point, filter?)` | Fresh collider array. |
 | Which AABBs overlap a world region? | `queryAabb(bounds, filter?, out?)` | Reuses/clears an optional output array; candidates are not an exact shape-overlap result. |
-| Can I visit those candidates without an array? | `forEachAabbHit(bounds, filter, callback)` | Reuses scratch storage; the callback must not recursively call this method on the same world. Other query methods use separate buffers. |
+| Can I visit those candidates without an array? | `forEachAabbHit(bounds, filter, callback)` | Reuses scratch storage. The callback must not recursively call this method on the same world. Other query methods use separate buffers. |
 | What exactly overlaps this shape? | `overlapShape(shape, position, filter?, angle?)` | Fresh collider array; angle is radians. |
 | What lies along a line of sight? | `castRay` / `castRayAll` | A finite nonzero direction is normalized internally. `maxDistance` is in world units; rays ignore solid shapes containing the origin. `castRayAll` can reuse an output array and sorts by distance. |
 | What blocks a translation? | `castShape(shape, position, displacement, options?, out?)` | First hit or null; translation only, with optional output hit, self-exclusion, filter, and `includeSensors`. It is not a rotating sweep. |
@@ -149,7 +155,3 @@ Shape casts reject segment/chain inputs because those do not enclose area. They 
 `@codexo/exojs/tilemap/physics` connects authored tile geometry to static bodies and streamed chunk lifetimes. Rendering a tilemap does not automatically create collision. Keep the physics bridge synchronized before the corresponding simulation step and release streamed colliders with their level owner.
 
 When the scene ends, its system registry destroys the registered world and its scene graph destroys the visible nodes. External listeners, application-owned worlds, or raw references retained by another subsystem still need their own lifetime decision. Do not keep a scene-owned body as a valid gameplay handle after its world has ended.
-
-<ExamplePreview chapter="physics" slug="sprite-follows-body" />
-
-Grab a dynamic body at the pointer with MouseJoint, drag and release to throw; world.attach keeps the sprite on its rotating, colliding body. Press C for colliders. The joint holds the original grab point, so pulling a corner also rotates the body; a line connects that point to the pointer. Its maximum force is proportional to body mass, keeping dragging subject to collisions. The final pointer target reaches a fixed step before release, preserving the body's simulated throw velocity. Collider outlines follow visible silhouettes rather than transparent atlas padding. Releasing outside the canvas, cancelling the pointer or losing window focus releases the joint. The Playground Run action restarts the scene. Continue with [Joints and contact behavior](/ExoJS/guide/physics/joints-and-dynamics/) for constrained motion and fast-body limitations.

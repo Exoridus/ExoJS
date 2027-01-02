@@ -2,6 +2,7 @@ import { dispatchResourceSignal } from '#core/resourceSignals';
 import { Signal } from '#core/Signal';
 import { requireValue } from '#math/deformationData';
 
+/** Describes a joint hierarchy and its inverse bind matrices for transforming mesh vertices from the bind pose. */
 export interface SkeletonDefinitionOptions3D {
   /** Source node indices, in the same order as the vertex joint indices. */
   readonly joints: readonly number[];

@@ -21,7 +21,7 @@ interface Props {
   eyebrow?: string;
 }
 
-const { label, eyebrow = 'Next' } = Astro.props;
+const { label, eyebrow = 'Try this' } = Astro.props;
 // Guide sources write the link against the Stable base; see site-links.ts.
 const href = rewriteSiteHref(Astro.props.href, import.meta.env.BASE_URL);
 const hasBody = Astro.slots.has('default');
@@ -63,10 +63,7 @@ const hasBody = Astro.slots.has('default');
 
   .next-step__eyebrow {
     display: block;
-    font-family: var(--f-mono);
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 13px;
     color: var(--fg-faint);
   }
 

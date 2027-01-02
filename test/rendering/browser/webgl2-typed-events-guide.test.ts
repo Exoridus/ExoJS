@@ -28,7 +28,7 @@ test('the authored typed-event guide closes its hit window when native playback 
   });
 
   try {
-    await import('../../../examples/guides/animation/typed-events');
+    await import('../../../examples/guide-fixtures/typed-events');
     expect(applications).toHaveLength(1);
     const app = applications[0]!;
     const scene = app.scenes.currentScene!;

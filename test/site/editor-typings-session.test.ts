@@ -22,12 +22,14 @@ const load = (context: Record<string, unknown>) => {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText;
 
-  return runInNewContext(`${code}\nensureTypingsForVersion;`, { configureMonacoOnce: async () => undefined, ...context }) as (
-    version: string,
-    selected: { current: string },
-    applied: { current: string | null },
-    after: () => void,
-  ) => Promise<void>;
+  return runInNewContext(
+    `${code}\nensureTypingsForVersion;`,
+    Object.assign(context, {
+      configureMonacoOnce: async () => undefined,
+      typingsGeneration: 0,
+      setSemanticReady: context.setSemanticReady ?? vi.fn(),
+    }),
+  ) as (version: string, selected: { current: string }, applied: { current: string | null }, after: () => void) => Promise<void>;
 };
 
 it('updates materialized declaration models when switching library versions', async () => {
@@ -130,7 +132,10 @@ it('clears old global declarations before the replacement request resolves and w
   const code = ts.transpileModule(`${ts.createPrinter().printNode(ts.EmitHint.Unspecified, clear, file)}\n(${effect.getText(file)})();`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText;
+  const setSemanticReady = vi.fn();
   const retire = runInNewContext(code, {
+    typingsGeneration: 0,
+    setSemanticReady,
     selectedVersionId: '0.19.0',
     selectedVersionRef: { current: '0.19.0' },
     typingsAppliedVersionRef: { current: 'current' },
@@ -144,6 +149,7 @@ it('clears old global declarations before the replacement request resolves and w
       languages: { typescript: { javascriptDefaults: defaults, typescriptDefaults: defaults } },
     },
   }) as () => void;
+  expect(setSemanticReady).toHaveBeenCalledWith(false);
   expect(request).toHaveBeenCalledOnce();
   expect(libraries).toEqual({});
   expect(model.dispose).toHaveBeenCalledOnce();
@@ -151,4 +157,16 @@ it('clears old global declarations before the replacement request resolves and w
   retire();
   expect(libraries).toEqual({});
   expect(model.dispose).toHaveBeenCalledTimes(2);
+});
+
+it('does not re-enable semantic checks for a retired request of the same version', async () => {
+  const context = { typingsGeneration: 1, setSemanticReady: vi.fn(), getTypingsForVersion: async () => [] };
+  const after = vi.fn();
+  const ensure = load(context);
+  const selected = { current: 'current' };
+  const pending = ensure('current', selected, { current: null }, after);
+  context.typingsGeneration++;
+  await pending;
+  expect(context.setSemanticReady).not.toHaveBeenCalled();
+  expect(after).not.toHaveBeenCalled();
 });

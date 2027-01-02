@@ -196,13 +196,13 @@ const hello: Run = async (page, frame, name) => {
   await frame.waitForTimeout(60);
   assert.equal((await state(frame)).playing, true);
 
-  return ['key rotates over time; character click freezes rotation; Space resumes'];
+  return ['sprite rotates over time; clicking it freezes rotation; Space resumes'];
 };
 
 const scenes: Run = async (page, frame, name) => {
   await capture(frame, `${name}-startup`);
   await focusCanvas(frame);
-  await key(page, frame, 'Enter');
+  await key(page, frame, 'Space');
   await capture(frame, `${name}-wipe`);
   await waitScene(frame, 'GameScene');
   await frame.waitForTimeout(500);
@@ -210,26 +210,28 @@ const scenes: Run = async (page, frame, name) => {
   assert.match(game.readout!, /Menu: destroy/);
   assert.match(game.readout!, /Game: load/);
   assert.match(game.readout!, /Game: init/);
+  assert.match(game.readout!, /Game: activate/);
   assert.match(game.readout!, /Game: update/);
+  assert.match(game.readout!, /Game: draw/);
   await capture(frame, `${name}-interaction`);
-  await key(page, frame, 'Escape');
+  await key(page, frame, 'Space');
   await waitScene(frame, 'MenuScene');
   await frame.waitForTimeout(500);
-  await frame.getByRole('button', { name: 'Start', exact: true }).click();
+  await frame.locator('canvas').first().click();
   await waitScene(frame, 'GameScene');
   await frame.waitForTimeout(500);
 
   for (let cycle = 0; cycle < 4; cycle++) {
     await focusCanvas(frame);
-    await key(page, frame, 'Escape');
+    await key(page, frame, 'Space');
     await waitScene(frame, 'MenuScene');
     await frame.waitForTimeout(480);
-    await frame.getByRole('button', { name: 'Start', exact: true }).click();
+    await frame.locator('canvas').first().click();
     await waitScene(frame, 'GameScene');
     await frame.waitForTimeout(480);
   }
 
-  return ['Enter starts; lifecycle includes load/init/update/destroy; five full return/start cycles have one change each'];
+  return ['Space starts; lifecycle includes load/init/update/destroy; five full return/start cycles have one change each'];
 };
 
 const loading: Run = async (_page, frame, name) => {

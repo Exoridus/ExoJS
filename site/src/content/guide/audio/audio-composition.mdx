@@ -13,7 +13,7 @@ A sound asset describes reusable audio. A voice is one accepted playback of it. 
 | Object | Responsibility | Lifetime |
 | --- | --- | --- |
 | `Sound` | Decoded samples, clips, sprites and playback defaults | Owned by its loader or caller; many overlapping voices may borrow it |
-| `AudioEffect` used in defaults | Reusable configuration whose `snapshot()` captures current values | Owned by the caller; never destroyed by a playback |
+| `AudioEffect` used in defaults | Reusable configuration whose `snapshot()` captures current values | Owned by the caller. Never destroyed by a playback |
 | `AudioEmitterComponent` | A default source, playback defaults, node following and owned plays | Stops its own pending and active voices when disabled or detached |
 | `Voice` | One playback, its effective insert instances, transport and spatial controls | Owns inserts instantiated from defaults; borrows directly attached inserts |
 | `AudioBus` | Shared inserts, pan, gain and routing | Borrows directly attached effects; does not destroy them |
@@ -33,23 +33,9 @@ Selection happens once, when a playback request is accepted, including a request
 
 An omitted or `undefined` list inherits. `[]` selects no voice inserts. Bus inserts still apply. The layers do not concatenate automatically. Ordinary array spread is sufficient when you want to extend a reusable list explicitly:
 
-```ts
-import { type AudioSystem, LowpassFilter, type Sound } from '@codexo/exojs/audio';
-import { DelayEffect } from '@codexo/exojs/audio/dsp';
+<SourceSnippet source="examples/guides/audio-composition/recipes.ts" region="compare-inserts" title="Compare inserts" />
 
-declare const audio: AudioSystem;
-declare const sound: Sound; // Already loaded; audio is unlocked by a user gesture.
-
-const tone = new LowpassFilter({ frequency: 1800 });
-const echo = new DelayEffect({ delaySeconds: 0.15, feedback: 0.2, wet: 0.3 });
-sound.effects = [tone];
-
-const normal = audio.play(sound);
-const extended = audio.play(sound, { effects: [...sound.effects, echo] });
-const withoutInserts = audio.play(sound, { effects: [] });
-```
-
-The engine copies list order and parameter values before asynchronous setup starts. Changing `tone.frequency` or assigning another `sound.effects` list changes subsequent requests. It does not change accepted pending requests or existing voices. Clips and sprites retain the source defaults copied into their playback descriptor; each of their plays still creates independent effect state.
+The engine copies list order and parameter values before asynchronous setup starts. Changing `tone.frequency` or assigning another `sound.effects` list changes subsequent requests. It does not change accepted pending requests or existing voices. Clips and sprites retain the source defaults copied into their playback descriptor. Each of their plays still creates independent effect state.
 
 Default objects are borrowed, including their original unused nodes. Destroy those objects when the owner no longer needs them. A captured built-in definition remains usable after its original configuration object has been destroyed. Do not retain arbitrary mutable parameter objects or AudioNodes in a custom snapshot.
 
@@ -59,18 +45,7 @@ Default objects are borrowed, including their original unused nodes. Destroy tho
 
 `voice.effects` is a readonly ordered view of the effective runtime instances, including pending and failed slots. These identities differ from the objects supplied in defaults. Select a runtime with a type check and edit that one voice:
 
-```ts
-import { BiquadEffect, type Voice } from '@codexo/exojs/audio';
-
-declare const voice: Voice;
-const filter = voice.effects.find(effect => effect instanceof BiquadEffect);
-
-if (filter instanceof BiquadEffect) {
-  filter.frequency = 600;
-  // Removing a default-created runtime also destroys its private graph.
-  voice.removeEffect(filter);
-}
-```
+<SourceSnippet source="examples/guides/audio-composition/recipes.ts" region="adjust-filter" title="Adjust filter" />
 
 `removeEffect` uses instance identity. Removing the definition object does not remove its independently instantiated runtime. The list preserves configuration order even if effects finish setup in a different order. Removing a pending effect prevents its later completion from reconnecting it.
 
@@ -82,37 +57,19 @@ Voices release owned inserts on stop, natural end, failed construction and pool 
 
 An emitter accepts a default playable source and playback defaults. It never autoplays or asks for microphone permission. A source may also be supplied for an individual call.
 
-```ts
-import { AudioEmitterComponent, LowpassFilter, type Sound } from '@codexo/exojs/audio';
-import { Container } from '@codexo/exojs/rendering';
-import { type Scene } from '@codexo/exojs';
-
-declare const scene: Scene;
-declare const engine: Sound;
-declare const warning: Sound;
-
-const machine = new Container();
-scene.root.addChild(machine);
-const muffled = new LowpassFilter({ frequency: 700 });
-const emitter = machine.addComponent(new AudioEmitterComponent(engine, {
-  effects: [muffled], loop: true, volume: 0.3, refDistance: 100,
-}));
-
-const running = emitter.play();
-const alarm = emitter.play(warning, { loop: false, effects: [] });
-machine.setPosition(240, 160);
-emitter.enabled = false; // Ends both plays; enabling it again does not restart them.
-```
+<SourceSnippet source="examples/guides/audio-composition/recipes.ts" region="attach-engine" title="Attach engine" />
 
 <SourceSnippet source="examples/audio-fx/source-effects-and-emitters.ts" region="emitter-defaults" language="ts" title="Two emitters borrowing one Sound" />
 
-The component returns the native `SceneAudio` voice or pending handle. Buffered volume, routing, transport and effect changes remain on that handle; no replacement wrapper hides its capabilities. Overlapping calls are tracked independently. Multiple emitters may share one Sound while every play owns its own inserted effect state.
+The component returns the native `SceneAudio` voice or pending handle. Buffered volume, routing, transport and effect changes remain on that handle. No replacement wrapper hides its capabilities. Overlapping calls are tracked independently. Multiple emitters may share one Sound while every play owns its own inserted effect state.
 
 Source and effect configuration are fixed at acceptance. A delayed play follows the node's current world position when it actually activates, then uses the existing spatial updates, including parent transforms. `orientation` is the existing explicit world-plane facing angle; following a node updates position, not automatic rotation. Cone angles, distance model, reference and maximum distance, rolloff, elevation and bus routing use the existing spatial options.
 
-The default scene policy is `SceneAvailability.Active`. Scene pause holds pausable voices under native scene-audio rules. Disabling or removing the component, moving its node out of the scene, or destroying it immediately cancels its pending and live voices, including generator release stages. Reactivation never revives a cancelled request. `stopAll(fade)` is an explicit playback action; a later lifecycle boundary still ends a fading voice immediately. Sounds and voices started by other owners remain theirs.
+The default scene policy is `SceneAvailability.Active`. Scene pause holds pausable voices under native scene-audio rules. Disabling or removing the component, moving its node out of the scene, or destroying it immediately cancels its pending and live voices, including generator release stages. Reactivation never revives a cancelled request. `stopAll(fade)` is an explicit playback action. A later lifecycle boundary still ends a fading voice immediately. Sounds and voices started by other owners remain theirs.
 
 For an intentional sound that outlives a node, start it with `scene.audio.play(sound, { position })` under scene ownership. Choose its scene availability policy explicitly when needed.
+
+Choose **Overlap pair**. Change **Latest voice cutoff** while both sounds play. Only the latest voice changes. Then toggle **Shared room bus** to hear a change that affects both voices.
 
 <ExamplePreview chapter="audio-fx" slug="source-effects-and-emitters" />
 
@@ -120,7 +77,7 @@ In this example, **Overlap pair** plays the same loaded speech through two movin
 
 ## Immediate composition and prepared playback
 
-Constructing and adding an effect is synchronous even when its processor or impulse conversion needs time. A pending slot is bypassed at unity while the rest of the chain processes audio. Successful completion automatically installs that slot in its original position. Setup or connection failure keeps it bypassed, logs the failure, emits `onEffectError(effect, error)` and rejects `effectsReady`. The voice remains controllable. Remove the failed runtime to recover a ready chain.
+Constructing and adding an effect is synchronous even when its processor or impulse conversion needs time. A pending slot is bypassed at unity while the rest of the chain processes audio. Successful completion automatically installs that slot in its original position. Setup or connection failure keeps it bypassed, logs the failure, emits the [`onEffectError(effect, error)`](/ExoJS/api/voice/#events-oneffecterror) signal and rejects `effectsReady`. The voice remains controllable. Remove the failed runtime to recover a ready chain.
 
 Three readiness concepts are distinct:
 
@@ -130,28 +87,9 @@ Three readiness concepts are distinct:
 
 A normal play can emit bypassed samples before an asynchronous effect is ready. To process the first source sample, prepare the actual graph while its source is silent:
 
-```ts
-import { type AudioSystem, type Sound } from '@codexo/exojs/audio';
-import { BitCrusherEffect } from '@codexo/exojs/audio/dsp';
+<SourceSnippet source="examples/guides/audio-composition/recipes.ts" region="prepare-sound" title="Prepare sound" />
 
-declare const audio: AudioSystem;
-declare const sound: Sound;
-
-const crusher = new BitCrusherEffect({ bits: 5, wet: 0.6 });
-const abort = new AbortController();
-const prepared = audio.prepare(sound, { effects: [crusher], signal: abort.signal });
-
-try {
-  await prepared.ready;
-  const voice = prepared.start(); // Exactly prepared.voice, with these installed inserts.
-  voice.volume = 0.4;
-} catch (error) {
-  prepared.cancel();
-  throw error;
-}
-```
-
-`prepare` requires the source to be loaded and audio already unlocked; it does not fetch assets or bypass autoplay policy. It allocates a real voice and participates in the source pool immediately, so preparation can evict an older pooled voice. The handle exposes that same `voice` for configuration while silent. Its `ready` waits for voice inserts and the current destination bus ancestry. Changing the bus during preparation switches the wait to its new route. `start()` checks both chains again. If you edit an already prepared graph, await `effectsReady` on the voice or on the affected buses before starting.
+`prepare` requires the source to be loaded and audio already unlocked. It does not fetch assets or bypass autoplay policy. It allocates a real voice and participates in the source pool immediately, so preparation can evict an older pooled voice. The handle exposes that same `voice` for configuration while silent. Its `ready` waits for voice inserts and the current destination bus ancestry. Changing the bus during preparation switches the wait to its new route. `start()` checks both chains again. If you edit an already prepared graph, await `effectsReady` on the voice or on the affected buses before starting.
 
 A Sound's `startAt` remains an absolute audio-context deadline. If initialization misses it, `late: 'start-now'` starts at the current time without skipping samples, while `late: 'skip'` ends the prepared voice without starting it. Without a deadline, start occurs when `start()` is called. A still-active scene hold or caller pause remains in force after preparation is released.
 
@@ -210,21 +148,21 @@ The existing `Voice.output`, analyser and PcmCapture source meanings remain unch
 
 <SourceSnippet source="examples/audio-fx/record-and-replay.ts" region="raw-recording" language="ts" title="Capture the original stream" />
 
-This path preserves the original `MediaRecorder` contract. `duration` uses a wall-clock stop timer; the browser chooses the encoding unless a supported MIME preference is provided. Decode is asynchronous. Encoder delay, browser buffering and track end can change the returned Sound's actual duration. It is not a sample-exact PCM window and cannot report encoder-internal lost frames. A browser-initiated stop can return a shorter decoded clip. Stopping the InputVoice does not cancel this raw operation; use its abort signal.
+This path preserves the original `MediaRecorder` contract. `duration` uses a wall-clock stop timer. The browser chooses the encoding unless a supported MIME preference is provided. Decode is asynchronous. Encoder delay, browser buffering and track end can change the returned Sound's actual duration. It is not a sample-exact PCM window and cannot report encoder-internal lost frames. A browser-initiated stop can return a shorter decoded clip. Stopping the InputVoice does not cancel this raw operation. Use its abort signal.
 
-`maxBytes` bounds retained encoded chunks and defaults to 32 MiB. The browser emits chunks at a requested 250 ms timeslice, which is not an exact delivery schedule. Encoder, delivered-blob and decoder working memory are additional. Exceeding the bound rejects and stops the recorder; it does not stop borrowed tracks. Zero duration retains the existing immediate-stop behavior. Track disposal, codec support and decode errors remain observable through rejection or the actual decoded duration.
+`maxBytes` bounds retained encoded chunks and defaults to 32 MiB. The browser emits chunks at a requested 250 ms timeslice, which is not an exact delivery schedule. Encoder, delivered-blob and decoder working memory are additional. Exceeding the bound rejects and stops the recorder. It does not stop borrowed tracks. Zero duration retains the existing immediate-stop behavior. Track disposal, codec support and decode errors remain observable through rejection or the actual decoded duration.
 
 ### Processed contiguous PCM recording
 
 <SourceSnippet source="examples/audio-fx/record-and-replay.ts" region="processed-recording" language="ts" title="Capture the installed processed graph" />
 
-`AudioRecording` uses the independent `PcmCapture` worklet. It waits for the selected owner's installed inserts and the capture graph, requires a running context, then queues capture. `ready` means capture was queued; the first audio-thread block establishes onset. This is not a sample-scheduled recording start. No microphone is acquired and no source is started by the recorder.
+`AudioRecording` uses the independent `PcmCapture` worklet. It waits for the selected owner's installed inserts and the capture graph, requires a running context, then queues capture. `ready` means capture was queued. The first audio-thread block establishes onset. This is not a sample-scheduled recording start. No microphone is acquired and no source is started by the recorder.
 
 `duration` must be positive. The result contains exactly `ceil(duration * sampleRate)` frames from one contiguous window. `channels` selects one or two discrete planes, defaulting to mono; missing channels contain zero, so request stereo for stereo material. The retained Float32 PCM budget defaults to 32 MiB, plus a fixed capture pool of at most 64 KiB. Oversized requests fail before allocation. The default wall-clock timeout includes initialization and is `duration + 5` seconds, capped by the browser timer range.
 
 Source end, input-track loss or replacement, bus destruction, context interruption, dropped frames, sequence gaps, capture overflow and timeout reject instead of returning a partial Sound. `AudioRecordingError` identifies the failure and reports captured and dropped frames where available. `cancel()` and `destroy()` reject pending work exactly once; repeated calls are inert. They never stop the borrowed voice, bus or tracks. A successful result remains owned by the caller even after the recorder is destroyed.
 
-The window cuts at its requested duration. It includes effect tails already within that window and adds no automatic drain. Keep the recorded graph alive throughout it; record a longer-lived bus if a source should end while its reverb tail continues. A live stream may need to establish continuous blocks after device startup; the example explicitly prepares its generated stream and reports recording errors instead of hiding missing data.
+The window cuts at its requested duration. It includes effect tails already within that window and adds no automatic drain. Keep the recorded graph alive throughout it; record a longer-lived bus if a source should end while its reverb tail continues. A live stream may need to establish continuous blocks after device startup. The example explicitly prepares its generated stream and reports recording errors instead of hiding missing data.
 
 ### Reuse the returned Sound
 
@@ -232,11 +170,11 @@ Both recording paths return a normal `Sound`. Add new playback defaults without 
 
 <SourceSnippet source="examples/audio-fx/record-and-replay.ts" region="recording-replay" language="ts" title="Replay the same recording directly or spatially" />
 
-Destroy that Sound when its owner is finished. Track ownership remains separate: `AudioInput.open()` owns the granted stream; a wrapper created with `new AudioInput(stream)` does not stop borrowed tracks unless `{ ownsTracks: true }` explicitly transfers them. A component activation never acquires input or enables monitoring.
+Destroy that Sound when its owner is finished. Track ownership remains separate: `AudioInput.open()` owns the granted stream. A wrapper created with `new AudioInput(stream)` does not stop borrowed tracks unless `{ ownsTracks: true }` explicitly transfers them. A component activation never acquires input or enables monitoring.
 
 <ExamplePreview chapter="audio-fx" slug="record-and-replay" />
 
-The example defaults to generated tones. Compare **Raw stream** with **Processed PCM** at a low cutoff, then replay each directly and through **Moving emitter**. **Microphone** requests permission only after **Record**. Its graph is released after recording; the Sound remains reusable. These controls demonstrate routing, not microphone calibration or acoustic quality.
+The example defaults to generated tones. Compare **Raw stream** with **Processed PCM** at a low cutoff, then replay each directly and through **Moving emitter**. **Microphone** requests permission only after **Record**. Its graph is released after recording. The Sound remains reusable. These controls demonstrate routing, not microphone calibration or acoustic quality.
 
 ## Implement a reusable custom effect
 
@@ -244,11 +182,10 @@ A custom `AudioEffect` may always be borrowed through `addEffect`. To use it in 
 
 Use `_deferSetup` for node creation and return its complete asynchronous setup promise. If the effect is destroyed while resources load, dispose late results instead of reconnecting them. `destroy()` must call `_teardown()` and release only owned nodes/resources. Constructors must clean up any resources they allocate before throwing. There is no generic copy of arbitrary JavaScript objects or AudioNodes. The base `snapshot()` rejects unsupported reuse immediately; custom subclasses of built-ins must also supply an explicit snapshot rather than silently becoming their base class.
 
-## Migration notes
+<a id="migration-notes"></a>
 
-- Existing source plays, raw `InputVoice.record` calls and direct manually owned inserts remain available. New source/emitter/per-play `effects` are additive configuration surfaces.
-- Sharing one runtime between simultaneous voices or buses now throws. Move a borrowed runtime after removal, use source defaults for independent instances, or use one bus for intentional shared processing.
-- Pending `addEffect` calls are accepted synchronously. Use `effectsReady` to observe installation and `AudioSystem.prepare` when early bypass is unacceptable.
-- Custom structural `Voice` implementations must provide `effects`, `effectsReady`, `onEffectError` and `processedOutput`; the latter must represent their actual post-insert signal. Custom Playable implementations must honor accepted effect snapshots when constructing their voices.
-- Source-created runtime removal destroys that runtime; direct borrowed runtime removal does not. Do not destroy shared configuration objects when one voice ends.
-- The new protected `Component.onSceneChange(previousScene)` hook observes scene membership immediately, including dormant components. It is separate from the existing scheduled enable/disable lifecycle.
+## Check effect ownership
+
+Give simultaneous voices separate effect instances. Share a bus when the sounds should pass through the same processor. Removing a borrowed insert leaves its lifetime with the caller. Removing an insert created from a source definition destroys that instance.
+
+Installation can finish after `addEffect` returns. Await `effectsReady` to check the outcome or use `AudioSystem.prepare` before playback when the first samples must already pass through the effect.

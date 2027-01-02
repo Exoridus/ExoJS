@@ -25,8 +25,11 @@ export interface ColorEffectParameter {
   readonly default: string;
 }
 
+/** Declares a number, boolean or color parameter that a caller can override when playing an effect. */
 export type EffectParameterDefinition = NumberEffectParameter | BooleanEffectParameter | ColorEffectParameter;
+/** Maps the public names of effect parameters to their declared types and defaults. */
 export type EffectParameterDeclarations = Readonly<Record<string, EffectParameterDefinition>>;
+/** A single effect override. Match the value to the number, toggle or color declared by the effect. */
 export type EffectParameterValue = number | boolean | Color;
 type ParameterValue<D extends EffectParameterDefinition> = D extends NumberEffectParameter
   ? number
@@ -34,6 +37,7 @@ type ParameterValue<D extends EffectParameterDefinition> = D extends NumberEffec
     ? boolean
     : Color;
 
+/** Derives the writable set of playback values from the effect's named parameter declarations. */
 export type EffectParameterValues<D extends EffectParameterDeclarations> = {
   -readonly [K in keyof D]: ParameterValue<D[K]>;
 };
@@ -44,6 +48,7 @@ export interface EffectCurveKey {
   readonly v: number;
 }
 
+/** Identifies the layer property a parameter controls, such as emission rate, opacity or radius. */
 export type EffectProperty = 'rate' | 'size' | 'speed' | 'opacity' | 'radius' | 'strength' | 'thickness' | 'tint' | 'enabled';
 
 /** Numeric bindings evaluate value * scale + offset; other types copy by value. */
@@ -60,6 +65,7 @@ export interface EffectTrack {
   readonly keys: readonly EffectCurveKey[];
 }
 
+/** Describes an update operation within a particle effect, such as a force acting on each particle. */
 export type ParticleEffectModule =
   | { readonly type: 'force'; readonly x: number; readonly y: number }
   | { readonly type: 'drag'; readonly value: number }
@@ -147,6 +153,7 @@ export interface GpuParticleEffectFieldOutput {
   readonly stage?: number;
 }
 
+/** Routes the output of a GPU particle effect to a render layer or a field. */
 export type GpuParticleEffectOutput = GpuParticleEffectRenderOutput | GpuParticleEffectFieldOutput;
 
 /**
@@ -223,6 +230,7 @@ export interface LightEffectLayer {
   readonly coneSoftness?: number;
 }
 
+/** Selects the kind of layer to play in a visual effect and the settings specific to that layer. */
 export type EffectLayerDefinition =
   | ParticleEffectLayer
   | RingEffectLayer
@@ -246,6 +254,7 @@ export interface ExternalEffectResource {
   readonly type: 'external';
 }
 
+/** Describes a texture or an externally supplied dependency that a layer needs during playback. */
 export type EffectResource = TextureEffectResource | ExternalEffectResource;
 
 /** The one canonical record for a layer's timing, painter order, dependencies and bindings. */

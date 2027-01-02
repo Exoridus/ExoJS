@@ -1,3 +1,4 @@
+/** Message levels in increasing order. In production, the logger forwards only errors to its sinks. */
 export enum LogSeverity {
   Debug = 0,
   Info = 1,

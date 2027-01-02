@@ -1,13 +1,20 @@
 ---
+import '../../styles/guide-code.scss';
+
 import type { CollectionEntry } from 'astro:content';
 import { getCollection, render } from 'astro:content';
 
 import DocsLayout from '../../layouts/DocsLayout.astro';
 import { toApiHref } from '../../lib/api-reference';
-import { getAdjacentChapters, GUIDE_CHAPTER_BY_PATH, GUIDE_MOVED_SECTIONS, GUIDE_PARTS } from '../../lib/guide-structure';
-import DocsSidebar from '../DocsSidebar.astro';
+import { chapterSources } from '../../lib/guide-sources';
+import { getAdjacentChapters, GUIDE_CHAPTER_BY_PATH, GUIDE_MOVED_SECTIONS, GUIDE_TERMS } from '../../lib/guide-structure';
+import GuideCodeTools from '../GuideCodeTools.astro';
+import GuideConnections from '../GuideConnections.astro';
 import GuideMeta from '../GuideMeta.astro';
 import GuidePager from '../GuidePager.astro';
+import GuideSidebar from '../GuideSidebar.astro';
+import GuideTocTracker from '../GuideTocTracker.astro';
+import InlineCode from '../InlineCode.astro';
 
 interface Props {
   partSlug: string;
@@ -58,6 +65,9 @@ interface TocHeading {
   text: string;
 }
 const { Content, headings } = await render(entry);
+// The MDX title supplies the historical fragment. The layout renders it above the metadata.
+const titleId = (headings as TocHeading[]).find(heading => heading.depth === 1)?.slug;
+const omitTitle = () => null;
 const tocItems = (headings as TocHeading[]).filter((heading: TocHeading) => heading.depth >= 2 && heading.depth <= 3);
 const primaryExample = chapterMeta.examples[0] ?? null;
 const partTitle = chapterMeta.partTitle;
@@ -86,32 +96,12 @@ const relatedApi = chapterMeta.apiLinks.map(slug => {
 
   return { label: apiEntry.data.symbol || apiEntry.data.title, href: toApiHref(import.meta.env.BASE_URL, slug) };
 });
-
-const getFirstChapterHref = (part: (typeof GUIDE_PARTS)[number]) => {
-  const firstChapter = part.chapters[0];
-
-  return firstChapter ? `${import.meta.env.BASE_URL}guide/${firstChapter.path}/` : `${import.meta.env.BASE_URL}guide/${part.slug}/`;
-};
-
-const sidebarParts = GUIDE_PARTS.map(part => ({
-  slug: part.slug,
-  // "01 Getting Started" — DocsSidebar's parseIndexedLabel splits the leading
-  // number into the .num chip, matching the guide index's part headings.
-  title: `${String(part.part).padStart(2, '0')} ${part.title}`,
-  href: getFirstChapterHref(part),
-  baseHref: `${import.meta.env.BASE_URL}guide/${part.slug}/`,
-  chapters: part.chapters.map(chapter => ({
-    slug: chapter.slug,
-    title: titleByPath(chapter.path),
-    href: `${import.meta.env.BASE_URL}guide/${chapter.path}/`,
-  })),
-}));
 ---
 
 <DocsLayout title={`${chapterTitle} | ExoJS Guide`} description={entry.data.description} variant="guide">
-  <DocsSidebar slot="sidebar" parts={sidebarParts} />
+  <GuideSidebar slot="sidebar" titleOf={titleByPath} />
   <aside slot="rail" class="toc" aria-label="On this page">
-    <h6>On this page</h6>
+    <h2>On this page</h2>
     {tocItems.length > 0 && (
       <ul data-guide-toc>
         {tocItems.map((item: TocHeading) => (
@@ -124,15 +114,15 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
       </ul>
     )}
     <div class="toc__resources">
-      <h6>Open in</h6>
+      <h2>Open in</h2>
       <ul>
         {primaryExample && (
           <li>
-            <a href={`${import.meta.env.BASE_URL}playground/?version=current&example=${primaryExample}`}>↗ Playground</a>
+            <a href={`${import.meta.env.BASE_URL}playground/?version=current&example=${primaryExample}`}>Playground</a>
           </li>
         )}
         <li>
-          <a href={`${import.meta.env.BASE_URL}api/`}>↗ API reference</a>
+          <a href={`${import.meta.env.BASE_URL}api/`}>API reference</a>
         </li>
       </ul>
     </div>
@@ -141,20 +131,20 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
   {/* Only the en tree feeds the Pagefind index — de routes render the same
         English content behind a fallback notice and would only duplicate it. */}
   <article class="prose chapter-prose" data-pagefind-body>
-    <div class="crumbs">
-      <a href={`${import.meta.env.BASE_URL}guide/`}>Guide</a>
-      <span class="sep" aria-hidden="true">
-        /
-      </span>
-      <a href={`${import.meta.env.BASE_URL}guide/${chapterMeta.partSlug}/`}>{partTitle}</a>
-      <span class="sep" aria-hidden="true">
-        /
-      </span>
-      <span>{chapterTitle}</span>
-    </div>
-    <h1>{chapterTitle}</h1>
+    <nav class="docs-crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li>
+          <a href={`${import.meta.env.BASE_URL}guide/`}>Guide</a>
+        </li>
+        <li>
+          <a href={`${import.meta.env.BASE_URL}guide/#part-${chapterMeta.partSlug}`}>{partTitle}</a>
+        </li>
+      </ol>
+    </nav>
+    <h1 id={titleId}>{chapterTitle}</h1>
     <p class="lead">{entry.data.description}</p>
 
+    <GuideConnections chapter={chapterPath} titleOf={titleByPath} />
     <GuideMeta
       level={chapterMeta.level}
       kind={chapterMeta.kind}
@@ -164,7 +154,15 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
     />
 
     <div class="chapter-content">
-      <Content />
+      <Content components={{ h1: omitTitle, code: InlineCode }} />
+      {chapterSources(entry.body ?? '').length > 0 && (
+        <p data-pagefind-ignore>
+          <a href={`${guideHref(chapterPath)}sources.zip`} download={`${chapterSlug}-sources.zip`}>
+            Download chapter sources
+          </a>{' '}
+          to read the excerpts in their original files. The ZIP contains source files only.
+        </p>
+      )}
     </div>
 
     {relatedApi.length > 0 && (
@@ -182,6 +180,7 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
       </nav>
     )}
 
+    {GUIDE_TERMS[chapterPath] && <p class="terms">Related terms · {GUIDE_TERMS[chapterPath]}</p>}
     <GuidePager previous={previousLink} next={nextLink} />
   </article>
 </DocsLayout>
@@ -199,193 +198,108 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
   window.addEventListener('hashchange', forward);
 </script>}
 
-<script is:inline>
-  (() => {
-    const toc = document.querySelector('[data-guide-toc]');
-    if (!(toc instanceof HTMLElement)) {
-      return;
-    }
-    const links = Array.from(toc.querySelectorAll('[data-guide-toc-link]'));
-    if (links.length === 0) {
-      return;
-    }
-
-    const map = new Map();
-    for (const link of links) {
-      if (!(link instanceof HTMLAnchorElement)) {
-        continue;
-      }
-      const id = link.getAttribute('href')?.replace(/^#/, '');
-      if (!id) {
-        continue;
-      }
-      const target = document.getElementById(id);
-      if (target) {
-        map.set(target, link);
-      }
-    }
-    if (map.size === 0) {
-      return;
-    }
-
-    const headings = [...map.keys()];
-    if (headings.length === 0) {
-      return;
-    }
-
-    const setActive = link => {
-      links.forEach(node => node.setAttribute('data-active', String(node === link)));
-    };
-
-    // Active = the last heading whose top has crossed a line ~28% down the
-    // viewport. A rootMargin "band" can't do this: headings near the page
-    // bottom never scroll high enough to enter the band, so the final
-    // section(s) would never activate. At the very bottom we force the last
-    // heading, since it can sit below the line with nothing left to scroll.
-    const LINE = 0.28;
-    const update = () => {
-      const line = window.innerHeight * LINE;
-      let active = headings[0];
-      for (const heading of headings) {
-        if (heading.getBoundingClientRect().top <= line) {
-          active = heading;
-        } else {
-          break;
-        }
-      }
-      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-      if (atBottom) {
-        active = headings[headings.length - 1];
-      }
-      setActive(map.get(active));
-    };
-
-    let ticking = false;
-    const onScroll = () => {
-      if (ticking) {
-        return;
-      }
-      ticking = true;
-      requestAnimationFrame(() => {
-        ticking = false;
-        update();
-      });
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-
-    // Clicking a link jumps to its heading. Activate it immediately so the
-    // rail reflects the click right away — independent of where the scroll
-    // settles (a jumped-to heading lands at the very top, which the scroll
-    // heuristic alone may attribute to the next section).
-    for (const [target, link] of map) {
-      link.addEventListener('click', () => setActive(link));
-      void target;
-    }
-
-    update();
-  })();
-</script>
+<GuideTocTracker />
 
 <style>
+  .terms {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
   .chapter-prose {
-    max-width: 720px;
-    overflow-wrap: anywhere;
+    max-width: 920px;
+    overflow-wrap: break-word;
   }
 
-  /* The header stays pinned from 761px up. Without this offset a deep link hides its own heading. */
-  @media (width >= 761px) {
-    .chapter-content :global([id]) {
-      scroll-margin-top: var(--header-height);
+  .chapter-prose .lead,
+  .chapter-content > :global(p, ul, ol, h2, h3, .callout) {
+    max-width: 68ch;
+  }
+
+  .chapter-content :global([id]) {
+    scroll-margin-top: calc(var(--header-offset) + var(--s-3));
+
+    @media (width <= 760px) {
+      scroll-margin-top: 56px;
     }
   }
 
-  .chapter-content :global(:not(pre) > code) {
-    overflow-wrap: anywhere;
-    white-space: normal;
+  .chapter-content :global(p > a > img) {
+    display: block;
+    max-width: 100%;
+    height: auto;
   }
 
-  /* Leave the destination visible below the sticky desktop header. */
-  @media (width > 760px) {
-    .chapter-content :global([id]) {
-      scroll-margin-top: calc(var(--header-height) + var(--s-3));
-    }
+  .chapter-content :global(.table-wrap) {
+    overflow-x: auto;
+    margin: var(--s-4) 0;
   }
 
   .chapter-content :global(table) {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
+    margin: 0;
+    font-size: 14px;
   }
 
-  .chapter-prose .crumbs {
-    display: flex;
-    align-items: center;
-    gap: var(--s-2);
-    margin-bottom: var(--s-4);
-    font-size: 12.5px;
-    color: var(--fg-faint);
-    font-family: var(--f-mono);
-    flex-wrap: wrap;
+  .chapter-content :global(td code, th code) {
+    white-space: nowrap;
+    overflow-wrap: normal;
   }
 
-  .chapter-prose .crumbs .sep {
-    opacity: 0.5;
+  .chapter-content :global(td) {
+    min-width: 9ch;
   }
 
-  .chapter-prose .crumbs a:hover {
-    color: var(--fg);
+  .chapter-content :global(code[data-api-kind]) {
+    color: var(--api-class);
+  }
+
+  .chapter-content :global(code:is([data-api-kind='interface'], [data-api-kind='type'])) {
+    color: var(--api-type);
+  }
+
+  .chapter-content :global(code[data-api-kind='member']) {
+    color: var(--api-member);
+  }
+
+  .chapter-content :global(code[data-api-kind='enum']) {
+    color: var(--api-enum);
+  }
+
+  .chapter-content :global(code[data-api-kind='function']) {
+    color: var(--api-function);
+  }
+
+  .chapter-content :global(.api-link) {
+    text-underline-offset: 0.2em;
+    text-decoration: underline;
   }
 
   .chapter-prose h1 {
-    margin: 0 0 var(--s-4);
-    font-size: 36px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
+    margin: 0 0 var(--s-3);
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+    line-height: 1.15;
   }
 
   .chapter-prose .lead {
-    margin: 0 0 var(--s-6);
+    margin: 0 0 var(--s-5);
     font-size: 17px;
     color: var(--fg-muted);
     line-height: 1.55;
     text-wrap: pretty;
   }
 
-  /* The MDX body repeats the title as a leading H1; the layout already renders
-     the title above, so hide the in-content one. */
-  .chapter-prose :global(.chapter-content > h1:first-child) {
-    display: none;
-  }
-
   /* Typographic rules are scoped to .chapter-content (the rendered MDX body),
      not .chapter-prose (the whole article). The article also wraps layout
      chrome — GuideMeta, Related API, the pager — which carry their own styles;
-     scoping to the body keeps the prose h2 (#-prefix, 56px lead), list, and
+     scoping to the body keeps the prose h2 (56px lead), list, and
      link styles from bleeding into those boxes. */
   .chapter-content :global(h2) {
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-size: 1.5rem;
     margin: var(--s-9) 0 var(--s-3);
-    padding-top: var(--s-3);
-    border: 0;
-    position: relative;
-  }
-
-  .chapter-content :global(h2)::before {
-    content: '#';
-    font-family: var(--f-mono);
-    color: var(--fg-faint);
-    font-weight: 400;
-    font-size: 14px;
-    margin-right: 8px;
   }
 
   .chapter-content :global(h3) {
-    font-size: 16px;
-    font-weight: 600;
+    font-size: 1.125rem;
     margin: var(--s-7) 0 var(--s-3);
   }
 
@@ -440,8 +354,6 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
 
   .toc a.lvl-3 {
     padding-left: var(--s-5);
-    font-size: 12.5px;
-    color: var(--fg-faint);
   }
 
   /* Spine-curated apiLinks, surfaced as a compact chip row below the chapter
@@ -457,12 +369,8 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
     margin: 0 0 var(--s-3);
     padding: 0;
     border: 0;
-    font-family: var(--f-mono);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--fg-faint);
+    color: var(--fg);
+    font-weight: 650;
   }
 
   .related-api .related-api__list {
@@ -494,19 +402,9 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
       border-color 0.15s ease;
   }
 
-  .related-api .related-api__list a::before {
-    content: '↗';
-    color: var(--fg-faint);
-    font-size: 11px;
-  }
-
   .related-api .related-api__list a:hover {
     color: var(--accent);
     border-color: var(--accent-line);
-  }
-
-  .related-api .related-api__list a:hover::before {
-    color: var(--accent);
   }
 
   .related-api .related-api__list a:focus-visible {
@@ -523,3 +421,5 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
     color: inherit;
   }
 </style>
+
+<GuideCodeTools />

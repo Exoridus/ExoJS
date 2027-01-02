@@ -1,0 +1,32 @@
+---
+import { GUIDE_PROJECTS, projectPath } from '../lib/guide-projects';
+import { GUIDE_PARTS } from '../lib/guide-structure';
+import DocsSidebar from './DocsSidebar.astro';
+
+interface Props {
+  titleOf: (path: string) => string;
+}
+const { titleOf } = Astro.props;
+const base = `${import.meta.env.BASE_URL}guide/`;
+const parts = GUIDE_PARTS.map(part => ({
+  slug: part.slug,
+  title: `${String(part.part).padStart(2, '0')} ${part.title}`,
+  href: `${base}#part-${part.slug}`,
+  chapters: [
+    ...part.chapters.map(chapter => ({
+      slug: chapter.slug,
+      title: titleOf(chapter.path),
+      href: `${base}${chapter.path}/`,
+    })),
+    ...(part.slug === 'getting-started'
+      ? GUIDE_PROJECTS.map(project => ({
+          slug: project.id,
+          title: project.title,
+          href: `${base}${projectPath(project)}/`,
+        }))
+      : []),
+  ],
+}));
+---
+
+<DocsSidebar parts={parts} />

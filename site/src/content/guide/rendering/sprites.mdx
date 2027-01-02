@@ -13,16 +13,21 @@ A [`Sprite`](/ExoJS/api/sprite/) is the primary drawable for textured quads — 
 
 ## From texture to screen
 
+<a id="sprite-basics"></a>
+<ExamplePreview chapter="sprites-textures" slug="sprite-basics" />
+
+Tap to switch the anchor from the center to the top-left corner. The same figure-eight path now carries the corner while the ship swings around it. Tap again to center the anchor.
+
 A sprite needs a texture. The shortest path from file to visible quad:
 
 <SourceSnippet
   source="examples/guides/sprites/hero-scene.ts"
   region="hero-scene"
   language="ts"
-  title="examples/guides/sprites/hero-scene.ts"
+  title="Hero scene"
 />
 
-With no explicit size the sprite starts at the texture's dimensions. This example loads the demo ship before sizing it to 64 by 64; the scene owns the texture claim, and its root owns the sprite. For art that can appear as soon as it loads, a sprite also accepts a source path directly. The sprite draws a quad from `(0, 0)` to `(texture.width, texture.height)` in local space.
+With no explicit size the sprite starts at the texture's dimensions. This example loads the demo ship before sizing it to 64 by 64. The scene owns the texture claim, and its root owns the sprite. For art that can appear as soon as it loads, a sprite also accepts a source path directly. The sprite draws a quad from `(0, 0)` to `(texture.width, texture.height)` in local space.
 
 ## Positioning and anchor
 
@@ -34,7 +39,7 @@ A sprite's position places its anchor point in the parent's coordinate space. By
   source="examples/guides/sprites/hero-scene.ts"
   region="anchor-center"
   language="ts"
-  title="examples/guides/sprites/hero-scene.ts"
+  title="Anchor center"
 />
 
 `setAnchor(x, y)` accepts two arguments for separate horizontal and vertical anchors. A value of 0 is left/top, 0.5 is center, 1 is right/bottom.
@@ -47,7 +52,7 @@ A sprite's position places its anchor point in the parent's coordinate space. By
   source="examples/guides/sprites/hero-scene.ts"
   region="size-from-scale"
   language="ts"
-  title="examples/guides/sprites/hero-scene.ts"
+  title="Size from scale"
 />
 
 `setScale(x, y)` sets raw scale factors. A scale of `(2, 2)` doubles the sprite's visual size; `(-1, 1)` mirrors it horizontally.
@@ -56,42 +61,19 @@ A sprite's position places its anchor point in the parent's coordinate space. By
 
 `sprite.tint` is a `Color` that multiplies the sprite's pixel colors at draw time. White tint (`Color.white`) leaves the texture unchanged. A red tint mutes green and blue channels. Tinting does not allocate or create new textures:
 
-```ts
-import { Color } from '@codexo/exojs';
-import { Sprite } from '@codexo/exojs/rendering';
+<SourceSnippet source="examples/guides/sprites/recipes.ts" region="tint-hero" title="Tint hero" />
 
-declare const hero: Sprite;
-
-hero.tint = new Color(255, 128, 128, 1); // reddish tint
-hero.tint = new Color(128, 128, 255, 0.8); // blue tint, 80% opacity
-```
-
-A tint is an authored sRGB `Color` like any other: it is converted to linear light once and multiplied with the texture sample there, and its alpha scales coverage. The [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/) chapter covers the full colour contract.
+A tint is an authored sRGB `Color` like any other: it is converted to linear light once and multiplied with the texture sample there, and its alpha scales coverage. The [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/) chapter covers the full color contract.
 
 ## Texture frames
 
 A sprite can display a sub-region of its texture through `textureFrame`. This is the mechanism behind spritesheet frame selection:
 
-```ts
-import { Rectangle } from '@codexo/exojs/math';
-import { Sprite } from '@codexo/exojs/rendering';
-
-declare const sprite: Sprite;
-
-// Show only the top-left 32x32 pixels of a 128x128 texture
-sprite.setTextureFrame(new Rectangle(0, 0, 32, 32));
-```
+<SourceSnippet source="examples/guides/sprites/recipes.ts" region="crop-frame" title="Crop frame" />
 
 By default `setTextureFrame` resets the sprite's width and height to the frame's dimensions. Pass `false` as the second argument to keep the current display size — useful for animation where frame dimensions vary but the on-screen size should stay constant:
 
-```ts
-import { Rectangle } from '@codexo/exojs/math';
-import { Sprite } from '@codexo/exojs/rendering';
-
-declare const sprite: Sprite;
-
-sprite.setTextureFrame(new Rectangle(32, 0, 32, 32), false);
-```
+<SourceSnippet source="examples/guides/sprites/recipes.ts" region="replace-frame" title="Replace frame" />
 
 Call `resetTextureFrame()` to restore the full texture.
 
@@ -99,17 +81,11 @@ Call `resetTextureFrame()` to restore the full texture.
 
 `sprite.blendMode` controls how the sprite composites with pixels already in the framebuffer. The default is `BlendModes.Normal` (standard alpha blending):
 
-```ts
-import { BlendModes, Sprite } from '@codexo/exojs/rendering';
-
-declare const glow: Sprite;
-
-glow.blendMode = BlendModes.Additive;
-```
+<SourceSnippet source="examples/guides/sprites/recipes.ts" region="add-glow" title="Add glow" />
 
 Blend modes are per-sprite. Combined with tinting they cover common glow, shadow, and knock-out compositing without needing custom shaders.
 
-`BlendModes` implements the full W3C compositing/blending set, evaluated in linear light on premultiplied colour, so a blend reads the way light adds rather than the way encoded numbers add. `Normal`, `Additive`, `Subtract`, and `Screen` are fixed-function GPU blends with no extra draw cost, and so is `Multiply` over an opaque backdrop; `Multiply` over a partly transparent backdrop takes the backdrop-aware path. The remaining "advanced" modes go through a backdrop-aware compositor that copies the current render target before drawing each sprite, so they carry a small per-draw backdrop-copy cost — reach for them deliberately in draw-call-heavy scenes. `isAdvancedBlendMode(mode)` reports which category a given mode falls into.
+`BlendModes` implements the full W3C compositing/blending set, evaluated in linear light on premultiplied color, so a blend reads the way light adds rather than the way encoded numbers add. `Normal`, `Additive`, `Subtract`, and `Screen` are fixed-function GPU blends with no extra draw cost, and so is `Multiply` over an opaque backdrop; `Multiply` over a partly transparent backdrop takes the backdrop-aware path. The remaining "advanced" modes go through a backdrop-aware compositor that copies the current render target before drawing each sprite, so they carry a small per-draw backdrop-copy cost — reach for them deliberately in draw-call-heavy scenes. `isAdvancedBlendMode(mode)` reports which category a given mode falls into.
 
 | Mode | Visual effect |
 | --- | --- |
@@ -140,30 +116,7 @@ The artistic modes apply their named function to clamped straight RGB, so they d
 
 A [`Spritesheet`](/ExoJS/api/spritesheet/) slices a single texture atlas into named frames and optional animation sequences. It accepts a JSON descriptor in the Aseprite / TexturePacker format:
 
-```ts
-import { Container, Spritesheet, Texture } from '@codexo/exojs/rendering';
-
-declare const atlasTexture: Texture;
-declare const sceneRoot: Container;
-
-const sheet = new Spritesheet(atlasTexture, {
-    frames: {
-        'walk_01': { frame: { x: 0, y: 0, w: 32, h: 32 } },
-        'walk_02': { frame: { x: 32, y: 0, w: 32, h: 32 } },
-        'walk_03': { frame: { x: 64, y: 0, w: 32, h: 32 } },
-    },
-    animations: {
-        walk: ['walk_01', 'walk_02', 'walk_03'],
-    },
-});
-
-// Pre-built Sprite for a single frame
-const sprite = sheet.sprites.get('walk_01');
-if (sprite) sceneRoot.addChild(sprite);
-
-// Rectangle for a single frame (useful for textureFrame)
-const frame = sheet.frames.get('walk_01');
-```
+<SourceSnippet source="examples/guides/sprites/recipes.ts" region="create-atlas" title="Create atlas" />
 
 The `animations` map feeds into `AnimatedSprite.fromSpritesheet()`, covered in the [Animation](/ExoJS/guide/rendering/animation/) chapter.
 
@@ -171,23 +124,11 @@ The `animations` map feeds into `AnimatedSprite.fromSpritesheet()`, covered in t
 
 `Sprite` accepts any `Texture` or `RenderTexture`. This means sprites can display video frames, SVG rasterizations, off-screen renders, or `DataTexture` pixel buffers — any source the engine can wrap as a `Texture`:
 
-```ts
-// Video as a sprite texture
-import { RenderTexture, Sprite, Video } from '@codexo/exojs/rendering';
-
-declare const video: Video;
-const { texture: videoTexture } = video;
-const sprite = new Sprite(videoTexture);
-
-// A RenderTexture (offscreen render) as a sprite texture
-const rt = new RenderTexture(256, 256);
-// ... render something into rt ...
-const offscreenSprite = new Sprite(rt);
-```
+<SourceSnippet source="examples/guides/sprites/recipes.ts" region="show-video" title="Show video" />
 
 ## Dynamic textures: video and canvas
 
-A `FrameTexture` follows a `FrameSource`, an image that changes over time, and works wherever a texture is accepted: a `Sprite`, a `Mesh`, a custom material or a render pass input. It keeps one GPU texture for its whole life. A new frame is uploaded once, the next time a renderer binds the texture, however many consumers draw it; an unchanged frame uploads nothing, and a size change reallocates the GPU texture.
+A `FrameTexture` follows a `FrameSource`, an image that changes over time, and works wherever a texture is accepted: a `Sprite`, a `Mesh`, a custom material or a render pass input. It keeps one GPU texture for its whole life. A new frame is uploaded once, the next time a renderer binds the texture, however many consumers draw it. An unchanged frame uploads nothing, and a size change reallocates the GPU texture.
 
 `VideoTexture` is the ready-made one for an `HTMLVideoElement`. Where the browser supports `requestVideoFrameCallback`, each presented frame is uploaded once and a paused video uploads nothing; elsewhere the texture follows the playback position. The `Video` scene node draws its own `VideoTexture` and adds playback controls and audio, so its `texture` can feed other consumers while the video lives:
 
@@ -233,9 +174,9 @@ export const redrawMinimap = (draw: (context: CanvasRenderingContext2D) => void)
 export { minimap };
 ```
 
-A texture owns its source only when created with `ownsSource: true` (`VideoTexture` always owns its `VideoFrameSource`, never the element). Destroying the texture frees its GPU memory and stops further uploads. Animated GIF, APNG and animated WebP are not decoded into frame sources yet; a custom `FrameSource` can feed any frames you decode yourself.
+A texture owns its source only when created with `ownsSource: true` (`VideoTexture` always owns its `VideoFrameSource`, never the element). Destroying the texture frees its GPU memory and stops further uploads. Animated GIF, APNG and animated WebP are not decoded into frame sources yet. A custom `FrameSource` can feed any frames you decode yourself.
 
-The source decides how the samples are read. Image, canvas, SVG and video sources are sRGB colour: a video frame is SDR content, and the engine has no HDR video path. A `DataTexture` is numeric and is never colour-converted, so a lookup table, mask or normal map belongs there or in a `Texture` declared `colorSpace: 'none'`. A `RenderTexture` is colour or data according to its `format`; see [Render targets](/ExoJS/guide/rendering/render-targets/).
+The source decides how the samples are read. Image, canvas, SVG and video sources are sRGB color: a video frame is SDR content, and the engine has no HDR video path. A `DataTexture` is numeric and is never color-converted, so a lookup table, mask or normal map belongs there or in a `Texture` declared `colorSpace: 'none'`. A `RenderTexture` is color or data according to its `format`. See [Render targets](/ExoJS/guide/rendering/render-targets/).
 
 ## Sprite transforms in the graph
 
@@ -245,13 +186,8 @@ Collision helpers — `sprite.contains(x, y)` for point tests and `sprite.getBou
 
 ## Examples
 
-<a id="sprite-basics"></a>
-<ExamplePreview chapter="sprites-textures" slug="sprite-basics" />
-
-Watch a rotation around the centred anchor. In the scene above, change the anchor to (0, 0) and rotate the sprite: the top-left corner now stays at the same parent-local position while the opposite corner swings around it.
-
 <a id="spritesheet-frames"></a>
-<ExamplePreview chapter="tweens-animation" slug="frame-animation" />
+[Open frame animation in the Playground](/ExoJS/playground/?version=current&example=tweens-animation/frame-animation)
 
 Playing named spritesheet clips with `AnimatedSprite`.
 

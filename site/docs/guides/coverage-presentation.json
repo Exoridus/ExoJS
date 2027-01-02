@@ -124,7 +124,7 @@
         "packages/exojs-lighting/src/sceneLighting.ts",
         "packages/exojs-lighting/src/occluders/OccluderComponent.ts",
         "test/lighting/scene-membership.test.ts",
-        "examples/guides/lighting/basic-lightmap.ts",
+        "examples/guide-fixtures/basic-lightmap.ts",
         "packages/exojs-lighting/test/occluders.test.ts",
         "packages/exojs-lighting/test/frameLighting.test.ts",
         "examples/lighting/shadow-casters.ts",

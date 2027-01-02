@@ -116,3 +116,7 @@ Check the deployed Content Security Policy if a Blob-backed script works in prev
 ## What the query does and does not change
 
 The import query selects the transform. Import `./dsp` and `./shared` normally in tests to exercise their pure logic. The build emits the transformed entries as strings inside the host bundle, with no separate `.worker.js` or `.worklet.js` file to deploy. Check execution separately in the browser by observing a worker reply and confirming that the audio node processes a known input.
+
+Move beyond the starting tiles. Open the project to see which work runs in the terrain worker and which stays on the main thread.
+
+[Open worker streamed terrain in the Playground](/ExoJS/playground/?version=current&example=tilemap/worker-streamed-terrain)

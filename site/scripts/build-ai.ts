@@ -90,10 +90,16 @@ export const buildAiResources = (dist: string, identity: SiteBuildIdentity): Map
   };
 
   const apiRoutes = new Map<string, string>();
+  const noPublicConstructor = new Set<string>();
   const pages = decodeApiSnapshot(readFileSync(join(dist, API_SNAPSHOT)), identity) as Record<string, ApiSymbolData>;
 
   for (const [slug, metadata] of Object.entries(pages)) {
     const url = page(`api/${slug}/`);
+
+    if (metadata.kind === 'class' && metadata.counts.constructors === 0) {
+      noPublicConstructor.add(`${metadata.importPath}#${metadata.symbol}`);
+    }
+
     const exported = metadata.sections.some(section => section.id === 'import' && section.importLine);
     const names = exported
       ? [metadata.symbol]
@@ -103,6 +109,17 @@ export const buildAiResources = (dist: string, identity: SiteBuildIdentity): Map
 
     for (const name of names) {
       apiRoutes.set(`${metadata.importPath}#${name}`, url);
+    }
+  }
+
+  // Both compiler entry points re-export these authoring declarations.
+  for (const runtime of ['jsx-runtime', 'jsx-dev-runtime']) {
+    for (const name of ['Fragment', 'JSX']) {
+      const canonical = apiRoutes.get(`@codexo/exojs/jsx#${name}`);
+
+      if (canonical) {
+        apiRoutes.set(`@codexo/exojs/${runtime}#${name}`, canonical);
+      }
     }
   }
 
@@ -129,7 +146,17 @@ export const buildAiResources = (dist: string, identity: SiteBuildIdentity): Map
         const id = `${entry.importPath}#${symbol.name}`;
         const reference = apiRoutes.get(id);
 
-        return { id, ...symbol, ...(reference ? { reference } : {}) };
+        if (!reference && (pkg.name === '@codexo/exojs' || pkg.name === '@codexo/exojs-react')) {
+          throw new Error(`Missing reference page for ${id}`);
+        }
+
+        apiRoutes.delete(id);
+
+        // Removing an @internal constructor from a declaration can cause
+        // TypeScript to infer a zero-argument constructor that does not exist.
+        const contract = noPublicConstructor.has(id) && 'signatures' in symbol ? { ...symbol, signatures: [] } : symbol;
+
+        return { id, ...contract, ...(reference ? { reference } : {}) };
       });
       add(detail, json({ schemaVersion: 1, snapshot, package: pkg.name, packageVersion: pkg.version, ...entry, symbols }));
 
@@ -143,6 +170,11 @@ export const buildAiResources = (dist: string, identity: SiteBuildIdentity): Map
       };
     }),
   );
+
+  if (apiRoutes.size) {
+    throw new Error(`Reference imports absent from declarations: ${[...apiRoutes.keys()].join(', ')}`);
+  }
+
   add('ai/api.json', json({ schemaVersion: 1, snapshot, entryPoints }));
 
   const routeLink = (url: string): string => {

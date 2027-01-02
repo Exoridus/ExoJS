@@ -74,6 +74,7 @@ export interface EditorPreviewProps {
   onAssets?(sources: readonly string[] | null): void;
   onInteraction?(): void;
   onEscape?(): void;
+  guideMode?: 'passive' | 'interactive';
 }
 
 export const EditorPreview = ({
@@ -86,6 +87,7 @@ export const EditorPreview = ({
   onAssets,
   onInteraction,
   onEscape,
+  guideMode,
   output,
   ref,
   runId = 0,
@@ -489,6 +491,7 @@ export const EditorPreview = ({
 
         if (
           event.key === 'Escape' &&
+          (!guideMode || !isPreviewEditingTarget(target)) &&
           !loadedDocument.fullscreenElement &&
           escapeRef.current &&
           !event.defaultPrevented &&
@@ -526,7 +529,30 @@ export const EditorPreview = ({
         }
       }, 500);
 
+      // A native input or EditContext belongs to the running scene even while
+      // the keyboard scrolls its containing page.
+      const exposeControl = (event: FocusEvent): void => {
+        const field = event.target as HTMLElement | null;
+
+        if (field && field.hasAttribute('aria-hidden') && isPreviewEditingTarget(field)) {
+          field.removeAttribute('aria-hidden');
+
+          if ('editContext' in field && field.editContext) {
+            field.setAttribute('role', 'textbox');
+          }
+
+          if (!field.hasAttribute('aria-label')) {
+            field.setAttribute('aria-label', field.getAttribute('placeholder') ?? `${exampleMeta?.title ?? 'Scene'} text input`);
+          }
+        }
+      };
+
+      if (guideMode === 'interactive') {
+        loadedDocument.addEventListener('focusin', exposeControl);
+      }
+
       rendererCleanupRef.current = () => {
+        loadedDocument.removeEventListener('focusin', exposeControl);
         window.clearInterval(assetTimer);
         backingSize.disconnect();
         loadedDocument.removeEventListener('fullscreenchange', fullscreenChanged);
@@ -542,6 +568,7 @@ export const EditorPreview = ({
       // top-level log is already captured.
       const generation = sink?.attach(iframeWindow as ConsoleWindow) ?? 0;
 
+      iframeBody.toggleAttribute('data-guide', !!guideMode);
       iframeWindow.__EXAMPLE_META__ = exampleRef.current;
       installPreviewErrorHandlers(iframeWindow, iframeBody, error => {
         if (loadedId === String(requestRef.current.id)) {
@@ -575,13 +602,19 @@ export const EditorPreview = ({
       executionStatusRef.current?.('error');
     };
 
+    if (guideMode) {
+      const touch = loadedDocument.createElement('style');
+      touch.textContent = 'canvas { touch-action: pinch-zoom !important; }';
+      loadedDocument.head.append(touch);
+    }
+
     iframeBody.tabIndex = -1;
     void executePreviewSource(iframeBody, source, exampleRef.current, reportExecutionFailure).catch(error => {
       reportExecutionFailure(createPreviewErrorEntry(error));
     });
     watchForCanvas(iframeBody);
 
-    if (document.activeElement === document.body || document.activeElement === iframe) {
+    if (!guideMode && (document.activeElement === document.body || document.activeElement === iframe)) {
       focusPreviewSurface(iframe);
     }
   };
@@ -623,8 +656,9 @@ export const EditorPreview = ({
             focusPreviewSurface(iframeRef.current);
           }
         }}
-        allow="autoplay; fullscreen"
-        tabIndex={0}
+        allow={guideMode ? 'fullscreen' : 'autoplay; fullscreen'}
+        inert={guideMode === 'passive'}
+        tabIndex={guideMode === 'passive' ? -1 : 0}
         src={buildPreviewUrl(
           { noCache: previewRequest.id, modulesKey: previewRequest.modulesKey, projectKey: previewRequest.projectKey },
           selectedVersionId,
@@ -857,8 +891,8 @@ const blankPreviewSurface = (iframeBody: HTMLBodyElement): void => {
   iframeBody.replaceChildren();
   Object.assign(iframeBody.style, {
     display: 'block',
-    background: '#0b0d12',
-    color: '#f4f6fb',
+    background: 'var(--color-stage)',
+    color: 'var(--color-night-text)',
     fontFamily: '"Segoe UI", sans-serif',
   });
 };
@@ -867,8 +901,8 @@ const renderExecutionError = (iframeBody: HTMLBodyElement): void => {
   iframeBody.replaceChildren();
   Object.assign(iframeBody.style, {
     display: 'block',
-    background: '#0b0d12',
-    color: '#f4f6fb',
+    background: 'var(--color-stage)',
+    color: 'var(--color-night-text)',
     fontFamily: '"Segoe UI", sans-serif',
   });
 };
@@ -956,8 +990,8 @@ const renderCapabilityOverlay = (
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: '100vh',
-    background: '#0b0d12',
-    color: '#f4f6fb',
+    background: 'var(--color-stage)',
+    color: 'var(--color-night-text)',
     fontFamily: '"Segoe UI", sans-serif',
     padding: '2rem',
     boxSizing: 'border-box',
@@ -982,13 +1016,13 @@ const renderCapabilityOverlay = (
     marginBottom: '0.75rem',
     fontSize: '1.05rem',
     fontWeight: '600',
-    color: '#fca5a5',
+    color: 'var(--color-night-error)',
   });
   heading.textContent = 'Missing browser capabilities';
   overlay.appendChild(heading);
 
   const intro = doc.createElement('p');
-  Object.assign(intro.style, { margin: '0 0 0.9rem', fontSize: '0.92rem', lineHeight: '1.5', color: '#cbd5e1' });
+  Object.assign(intro.style, { margin: '0 0 0.9rem', fontSize: '0.92rem', lineHeight: '1.5', color: 'var(--color-night-muted)' });
   intro.textContent = 'This example needs browser features that are not available in the current environment. Required capabilities:';
   overlay.appendChild(intro);
 
@@ -1006,7 +1040,7 @@ const renderCapabilityOverlay = (
       padding: '0.4rem 0.6rem',
       borderRadius: '6px',
       background: isMissing ? 'rgba(248, 113, 113, 0.15)' : 'rgba(34, 197, 94, 0.12)',
-      color: isMissing ? '#fecaca' : '#bbf7d0',
+      color: isMissing ? 'var(--color-night-error)' : 'var(--color-night-success)',
       fontSize: '0.88rem',
       fontFamily: '"Martian Mono", ui-monospace, monospace',
     });

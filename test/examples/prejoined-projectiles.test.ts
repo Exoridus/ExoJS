@@ -3,8 +3,15 @@ import { Container, Sprite, Texture } from '@codexo/exojs/rendering';
 
 import { SceneScope } from '#core/scene/SceneScope';
 
-import { PooledProjectileScene } from '../../examples/guides/components/pooled-projectiles';
-import { Projectile, ProjectilePool, type ProjectileSpawn } from '../../examples/guides/components/projectile-pool';
+import { PooledProjectileScene, Projectile, ProjectilePool, type ProjectileSpawn } from '../../examples/guide-fixtures/pooled-projectiles';
+
+// The browser entry starts a renderer. These tests drive the real scene through SceneScope.
+vi.mock(import('@codexo/exojs'), async original => ({
+  ...(await original()),
+  Application: class {
+    public async start(): Promise<void> {}
+  } as unknown as typeof Application,
+}));
 
 const step = Time.seconds(1 / 120);
 const spawn: ProjectileSpawn = { x: 10, y: 20, velocityX: 120, velocityY: -60, lifetime: 2 };
@@ -394,6 +401,8 @@ describe('native prejoined projectile recipe', () => {
   });
 
   it('runs the complete scene with freshly enabled projectiles in the current fixed pass', async () => {
+    const centerX = 800 / 2;
+    const centerY = 450 / 2;
     const scene = new PooledProjectileScene();
     const scope = await activate(scene);
     expect(scene.projectiles.reserved).toBe(256);
@@ -407,10 +416,10 @@ describe('native prejoined projectile recipe', () => {
         .enabled()
         .forEach((node, item) => {
           expect(item.age).toBe(step);
-          expect(item.previousX).toBe(400);
-          expect(item.previousY).toBe(300);
-          expect(node.x).toBeCloseTo(400 + item.velocityX * step, 10);
-          expect(node.y).toBeCloseTo(300 + item.velocityY * step, 10);
+          expect(item.previousX).toBe(centerX);
+          expect(item.previousY).toBe(centerY);
+          expect(node.x).toBeCloseTo(centerX + item.velocityX * step, 10);
+          expect(node.y).toBeCloseTo(centerY + item.velocityY * step, 10);
         });
       expect(scene.query(Projectile).active().size).toBe(0);
       scope.fixedUpdate(step);

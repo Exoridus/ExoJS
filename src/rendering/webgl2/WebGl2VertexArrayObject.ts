@@ -27,6 +27,7 @@ interface VaoAttribute {
   readonly divisor: number;
 }
 
+/** Supplies the WebGL2 operations used to bind and release a vertex array object during rendering. */
 export interface WebGl2VertexArrayObjectRuntime {
   bind(vao: WebGl2VertexArrayObject): void;
   unbind(vao: WebGl2VertexArrayObject): void;

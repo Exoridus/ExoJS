@@ -22,6 +22,7 @@ export type { BmFontChar, BmFontData } from './BmFont';
 // `fontSize` is omitted: a BitmapText draws from a pre-baked atlas at whatever
 // size it was generated at, so the option would type-check and silently do
 // nothing - `scale` is the control that actually resizes the glyphs.
+/** Controls bitmap glyph scale and text layout, including distance-field rendering for MSDF fonts. */
 export interface BitmapTextOptions extends Omit<TextStyleOptions, 'fontSize'> {
   /** Scale applied uniformly to all glyph metrics. Defaults to 1. */
   scale?: number;

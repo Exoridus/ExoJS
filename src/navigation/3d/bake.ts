@@ -12,6 +12,7 @@ export interface NavigationProfile3D {
   readonly stepHeight: number;
 }
 
+/** Defines a walkable polygon by its vertices and available clearance. */
 export interface NavigationSurface3D {
   /** Convex, planar world-space boundary in either winding. */
   readonly vertices: readonly Vector3Like[];

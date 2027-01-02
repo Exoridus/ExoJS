@@ -1,22 +1,23 @@
-import { Scene } from '@codexo/exojs';
+import { Application, Color, Scene } from '@codexo/exojs';
 import { Keyboard } from '@codexo/exojs/input';
-
-// The scene's own player and pause handling: the guide's subject is which
-// binding fires, not what it does.
-declare const player: { jump: () => void };
-declare const togglePause: () => void;
+import { Graphics } from '@codexo/exojs/rendering';
 
 class GameScene extends Scene {
+  private player = new Graphics().setPosition(100, 200);
+
   // #region guide:trigger-threshold
   override init(): void {
+    this.player.fillColor = new Color(120, 214, 248);
+    this.player.drawCircle(0, 0, 14);
+    this.addChild(this.player);
     this.inputs.onTrigger(Keyboard.Space, () => {
-      player.jump();
+      this.player.y = Math.max(14, this.player.y - 32);
     });
 
     this.inputs.onTrigger(
       Keyboard.Escape,
       () => {
-        togglePause();
+        this.player.setPosition(100, 200);
       },
       { threshold: 200 },
     );
@@ -24,4 +25,5 @@ class GameScene extends Scene {
   // #endregion guide:trigger-threshold
 }
 
-export { GameScene };
+const app = new Application({ scenes: { GameScene }, canvas: { mount: document.body, width: 640, height: 360, tabIndex: 0 } });
+await app.start(GameScene);

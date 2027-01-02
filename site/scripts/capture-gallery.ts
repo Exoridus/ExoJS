@@ -348,6 +348,10 @@ const performStep = async (page: Page, canvas: Locator, step: GalleryCaptureStep
   if (step.hold) {
     await page.keyboard.down(step.hold);
   }
+
+  if (step.keyUp) {
+    await page.keyboard.up(step.keyUp);
+  }
 };
 
 const checkImage = async (page: Page, bytes: Buffer): Promise<void> => {
@@ -669,8 +673,13 @@ try {
 
       try {
         let dragging = drag !== undefined;
+        const actions = durationMs > 0 ? [...(recipe.during ?? [])] : [];
 
         for (let index = 0; index < frames; index++) {
+          while (actions[0] && actions[0].ms <= index * frameMs) {
+            await performStep(page, canvas, actions.shift()!);
+          }
+
           if (drag && dragging) {
             const amount = Math.min(1, (index * frameMs) / drag.durationMs);
             const { x, y } = point({
@@ -698,6 +707,10 @@ try {
 
         if (errors.length > 0) {
           throw new Error(`The page raised an uncaught error: ${errors.join('; ')}`);
+        }
+
+        if (actions.length > 0) {
+          throw new Error('Every recorded input must happen within the captured frames.');
         }
 
         const poster = Math.min(frames - 1, Math.round((recipe.posterMs ?? 0) / frameMs));

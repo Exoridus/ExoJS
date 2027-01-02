@@ -1,159 +1,91 @@
 ---
-/**
- * Callout — a labelled aside for the eight Guide Companion states.
- *
- * The painterly companion sprite sits on the leading (left) edge as the anchor
- * — it faces right into the text and carries the state through its face glyph +
- * state-coloured screen glow. A state-coloured border + title reinforce it; the
- * title and body text carry the meaning for colour-blind / high-contrast modes,
- * so the callout never relies on colour alone.
- *
- * Usage in MDX:
- *   import Callout from '../../../components/Callout.astro';
- *
- *   <Callout type="hint">
- *   Pulling in several assets? `loadMany()` batches the requests for you.
- *   </Callout>
- *
- *   <Callout type="pitfall" title="A sprite that won't center">
- *   A sprite's default anchor is the top-left corner, not its center.
- *   </Callout>
- *
- * Colour exclusivity: amber=warning, mint=success, gray=invalid, red=broken;
- * info/hint/pitfall/debug share the companion cyan and are told apart by the
- * companion's face glyph.
- */
-
 type CalloutType = 'info' | 'hint' | 'warning' | 'pitfall' | 'success' | 'debug' | 'invalid' | 'broken';
 
 interface Props {
   type?: CalloutType;
   /** Optional heading. Falls back to the state's default label. */
   title?: string;
-  /** Which edge the companion sits on. Alternate down a page to keep it lively. */
-  side?: 'left' | 'right';
+  companion?: boolean;
 }
-
-const LABELS: Record<CalloutType, string> = {
-  info: 'Good to know',
+const { type = 'info', title, companion = ['pitfall', 'warning', 'broken', 'success'].includes(type) } = Astro.props;
+const labels = {
+  info: 'Note',
   hint: 'Tip',
-  warning: 'Heads up',
-  pitfall: 'Common pitfall',
-  success: "You're set",
-  debug: 'Debug tip',
-  invalid: 'Not supported',
-  broken: 'Runtime error',
+  pitfall: 'Pitfall',
+  warning: 'Warning',
+  success: 'Success',
+  debug: 'Debug',
+  invalid: 'Limit',
+  broken: 'Error',
 };
-
-const { type = 'info', title, side = 'left' } = Astro.props;
-const heading = title ?? LABELS[type];
-const base = import.meta.env.BASE_URL;
-// On the right, the companion is flipped to face left. Pitfall's `?` speech
-// bubble mustn't mirror, so it swaps to a pre-flipped sprite instead of a CSS flip.
-const spriteFile = side === 'right' && type === 'pitfall' ? 'pitfall-flipped' : type;
 ---
 
-<aside class="callout" data-callout={type} data-side={side} role="note">
-  <img
-    class="callout__companion"
-    src={`${base}brand/companion/${spriteFile}.webp`}
-    alt=""
-    aria-hidden="true"
-    width="138"
-    loading="lazy"
-    decoding="async"
-  />
-  <div class="callout__main">
-    <p class="callout__label">{heading}</p>
-    <div class="callout__body">
-      <slot />
-    </div>
+<aside class:list={['callout', { 'with-companion': companion }]} data-callout={type} role="note">
+  <div class="rail">
+    {companion && (
+      <img src={`${import.meta.env.BASE_URL}brand/companion/${type}.webp`} alt="" aria-hidden="true" loading="lazy" width="54" />
+    )}
+    <span>{labels[type]}</span>
+    {title && <strong>{title}</strong>}
+  </div>
+  <div class="body">
+    <slot />
   </div>
 </aside>
-
 <style>
   .callout {
-    /* State colour (fixed hues — not the user-selectable --accent — so they
-         stay stable across accent themes and keep carrying meaning). */
     --ca: var(--cyan);
 
-    display: flex;
-    align-items: stretch;
-    gap: var(--s-4);
-    min-height: 118px;
     margin: var(--s-5) 0;
-    padding: 17px 22px;
-    border: 1.5px solid color-mix(in oklab, var(--ca), transparent 46%);
-    background: color-mix(in oklab, var(--ca), var(--bg-elevated) 91%);
-
-    /* companion sits on the bottom edge and rises past the top; overflow
-         visible keeps its head + props (bulb, sparks) uncropped. */
-    overflow: visible;
   }
 
-  /* Companion is the leading anchor: left, native orientation (faces right,
-     into the text), cropped at the belly so the head + props read large. */
-  .callout__companion {
-    flex: 0 0 auto;
-    align-self: flex-end;
-    width: 138px;
-    height: auto;
-    margin: 0 0 -18px;
-    object-fit: contain;
-    object-position: bottom;
-    filter: drop-shadow(0 5px 15px color-mix(in oklab, var(--ca), transparent 52%));
-    -webkit-user-select: none;
-    user-select: none;
-    pointer-events: none;
+  .callout:not(.with-companion),
+  .with-companion .body {
+    background: color-mix(in oklab, var(--ca), var(--bg-elevated) 92%);
+    padding: 12px 16px;
+    border: 1px solid var(--line-soft);
+    border-left: 3px solid var(--ca);
   }
 
-  /* side="right": companion moves to the trailing edge and flips to face left
-     into the text. Pitfall keeps its transform none — it uses a pre-flipped
-     sprite (its `?` bubble must not mirror). */
-  .callout[data-side='right'] .callout__companion {
-    order: 1;
-    transform: scaleX(-1);
+  .with-companion .body {
+    border: 1px solid var(--line-soft);
+    border-top: 2px solid var(--ca);
   }
 
-  .callout[data-side='right'][data-callout='pitfall'] .callout__companion {
-    transform: none;
-  }
-
-  /* Broken uses the full seated (powered-off) sprite instead of a belly crop,
-     so its posture reads; it keeps the same width + seating as the others. */
-
-  .callout__main {
-    flex: 1 1 auto;
-    min-width: 0;
+  .rail {
     display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    padding-top: 3px;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    margin-bottom: 6px;
   }
 
-  .callout__label {
-    margin: 0 0 8px;
-    font-size: 18.5px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+  .rail span {
     color: var(--ca);
+    font-size: 13px;
+    font-weight: 600;
   }
 
-  .callout__body {
-    color: var(--fg-muted);
-    font-size: 14.5px;
-    line-height: 1.6;
+  .with-companion .rail {
+    margin: 0 6px;
   }
 
-  .callout__body :global(p) {
-    margin: var(--s-2) 0;
+  .rail img {
+    align-self: flex-end;
+    margin-bottom: -2px;
+    height: auto;
+    width: 54px;
   }
 
-  .callout__body :global(p:first-child) {
+  .body {
+    font-size: 14px;
+  }
+
+  .body :global(p:first-child) {
     margin-top: 0;
   }
 
-  .callout__body :global(p:last-child) {
+  .body :global(p:last-child) {
     margin-bottom: 0;
   }
 
@@ -172,16 +104,5 @@ const spriteFile = side === 'right' && type === 'pitfall' ? 'pitfall-flipped' : 
 
   .callout[data-callout='broken'] {
     --ca: var(--rose);
-  }
-
-  @media (width <= 560px) {
-    .callout {
-      gap: var(--s-3);
-      padding: 14px 16px 14px 10px;
-    }
-
-    .callout__companion {
-      width: 104px;
-    }
   }
 </style>

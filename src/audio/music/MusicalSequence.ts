@@ -44,6 +44,7 @@ export interface MusicalControlChange extends MusicalControlValues {
   readonly transition?: number;
 }
 
+/** Groups notes, sustain changes, triggers and controls under a track identity. */
 export interface MusicalSequenceTrack {
   /** Stable authoring identity used to retain sounding tracks during future edits. */
   readonly id?: string;
@@ -55,6 +56,7 @@ export interface MusicalSequenceTrack {
   readonly controls?: readonly MusicalControlChange[];
 }
 
+/** Describes an authored score with its tracks, tempo, time signatures and length. */
 export interface MusicalSequenceOptions {
   readonly tempo: TempoMap;
   /** Score length in quarter-note beats, including any trailing rest. */

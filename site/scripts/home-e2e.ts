@@ -667,6 +667,14 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
         return page.evaluate(() => [...(window as unknown as { __painted: Set<string> }).__painted]);
       };
 
+      // This suite serves just the Next build. Supply the one Stable HEAD
+      // response the version switch needs. The composed site suite serves both.
+      if (new URL(baseUrl).pathname === '/ExoJS/next/') {
+        await page.route(new URL('/ExoJS/api/sprite/', baseUrl).href, route =>
+          route.request().method() === 'HEAD' ? route.fulfill({ status: 200 }) : route.continue(),
+        );
+      }
+
       for (const path of ['', 'guide/', 'api/sprite/', 'playground/', 'tools/music-studio/', '404.html']) {
         // Reloading in the middle of a request would be reported as an error of the page.
         await page.goto(baseUrl + path, { waitUntil: 'networkidle' });

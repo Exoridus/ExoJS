@@ -11,6 +11,7 @@ import { musicalArray, musicalDocument, musicalKeys, musicalPath, musicalRecord,
 import { MusicalAssetError } from './MusicalAssetError';
 import { sfzType } from './SfzAssetType';
 
+/** Stores the programs of a versioned instrument bank. Select a program to address an instrument in the bank. */
 export interface AudioInstrumentBankData {
   readonly format: 'exojs.instrument-bank';
   readonly version: 1;

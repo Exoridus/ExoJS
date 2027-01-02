@@ -17,6 +17,8 @@ interface Props {
   /** The page begins with a scene behind the header, and places the version status itself. */
   scenic?: boolean;
   editorial?: boolean;
+  /** An entry page, whose head continues the sky of the home scene. */
+  sky?: boolean;
   cover?: string;
 }
 
@@ -28,6 +30,7 @@ const {
   compact = false,
   scenic = false,
   editorial = false,
+  sky = false,
   cover,
 } = Astro.props;
 const currentPath = Astro.url.pathname;
@@ -50,6 +53,9 @@ const currentPath = Astro.url.pathname;
         <meta property="og:image" content={`${STABLE_SITE}blog/${cover}`} />
         <meta name="twitter:card" content="summary_large_image" />
       </>
+    )}
+    {!editorial && !noindex && ['/ExoJS/', '/ExoJS/next/'].includes(siteBuild.basePath) && (
+      <link rel="canonical" href={new URL(currentPath, STABLE_SITE).href} />
     )}
     {editorial && ['/ExoJS/', '/ExoJS/next/'].includes(siteBuild.basePath) && (
       <link rel="canonical" href={STABLE_SITE + currentPath.slice(siteBuild.basePath.length)} />
@@ -110,11 +116,19 @@ const currentPath = Astro.url.pathname;
     <a class="skip-link" href="#main-content">
       Skip to main content
     </a>
-    <div class:list={['app-shell', { 'app-shell--viewport': fillViewport }]}>
+    <div class:list={['app-shell', { 'app-shell--viewport': fillViewport, 'app-shell--sky': sky }]}>
       {!compact && (
-        <ExoHeader client:load baseUrl={import.meta.env.BASE_URL} currentPath={currentPath} versionLabel={channelVersionLabel(siteBuild)} />
+        <ExoHeader
+          client:load
+          baseUrl={import.meta.env.BASE_URL}
+          currentPath={currentPath === `${siteBuild.basePath}404/` ? siteBuild.basePath : currentPath}
+          versionLabel={channelVersionLabel(siteBuild)}
+        />
       )}
-      {!compact && !scenic && (!editorial || previewNumber(siteBuild.basePath)) && <VersionStatus />}
+      {!compact &&
+        !scenic &&
+        ((!editorial && !fillViewport && !currentPath.startsWith(`${siteBuild.basePath}playground/`)) ||
+          previewNumber(siteBuild.basePath)) && <VersionStatus />}
       <main id="main-content" tabindex="-1" class="app-shell__main">
         <slot />
       </main>

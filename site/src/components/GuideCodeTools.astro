@@ -1,0 +1,47 @@
+<script>
+  for (const pre of document.querySelectorAll<HTMLElement>('.chapter-content pre.astro-code, .api-prose pre.astro-code')) {
+    if (pre.closest('.guide-code, .example-preview')) {
+      continue;
+    }
+    const box = document.createElement('div');
+    box.className = 'guide-code';
+    const header = document.createElement('div');
+    header.className = 'code-tools';
+    const title = document.createElement('span');
+    title.textContent = pre.dataset.language ?? 'Code';
+    const badge = document.createElement('b');
+    badge.textContent = 'Pattern';
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.dataset.copy = '';
+    copy.textContent = 'Copy';
+    if (pre.closest('.api-prose')) {
+      title.textContent = 'TypeScript';
+      header.append(title, copy);
+    } else {
+      header.append(title, badge, copy);
+    }
+    pre.before(box);
+    box.append(header, pre);
+  }
+  document.addEventListener('click', async event => {
+    if (!(event.target instanceof Element)) {
+      return;
+    }
+    const button = event.target.closest('button[data-copy]');
+    const code = button?.closest('.guide-code')?.querySelector('pre code');
+    if (!button || !code) {
+      return;
+    }
+    const label = 'Copy';
+    try {
+      await navigator.clipboard.writeText(code.textContent ?? '');
+      button.textContent = 'Copied';
+    } catch {
+      button.textContent = 'Select and copy manually';
+    }
+    setTimeout(() => {
+      button.textContent = label;
+    }, 2000);
+  });
+</script>

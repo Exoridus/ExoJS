@@ -28,11 +28,10 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
   // Stable 0.22 uses localized routes. Later builds redirect these bookmarks.
   const navigationBase = useClientValue(() => (location.pathname.startsWith('/ExoJS/blog/') ? '/ExoJS/' : baseUrl), baseUrl);
   const homeHref = navigationBase;
-  const docsBase = navigationBase === '/ExoJS/' && currentPath.startsWith(`${baseUrl}blog/`) ? '/ExoJS/en/' : navigationBase;
-  const guideHref = `${docsBase}guide/`;
-  const playgroundHref = `${docsBase}playground/`;
-  const apiHref = `${docsBase}api/`;
-  const benchmarksHref = `${docsBase}benchmarks/`;
+  const guideHref = `${navigationBase}guide/`;
+  const playgroundHref = `${navigationBase}playground/`;
+  const apiHref = `${navigationBase}api/`;
+  const benchmarksHref = `${navigationBase}benchmarks/`;
   const blogHref = useClientValue(() => publicationHref(baseUrl, location.pathname, `${baseUrl}blog/`), `${baseUrl}blog/`);
   const npmUrl = appInfo.packageName ? `https://www.npmjs.com/package/${appInfo.packageName}` : '';
 
@@ -140,31 +139,31 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
       <BottomSheet open={menuOpen} title="Menu" opener={sheetOpener} onOpenChange={setMenuOpen}>
         <div id="global-menu-sheet" className={css(styles, 'sheet-grid')}>
           <section className={css(styles, 'sheet-block')}>
-            <h3>NAVIGATE</h3>
+            <h3>Site</h3>
             <VersionPicker baseUrl={baseUrl} currentPath={currentPath} label={versionLabel} />
             <div className={css(styles, 'sheet-links')}>
-              <a href={homeHref} onClick={dismissSheets}>
+              <a href={homeHref} aria-current={currentPath === homeHref ? 'page' : undefined} onClick={dismissSheets}>
                 Home
               </a>
-              <a href={guideHref} onClick={dismissSheets}>
-                Guide
-              </a>
-              <a href={apiHref} onClick={dismissSheets}>
-                API reference
-              </a>
-              <a href={playgroundHref} onClick={dismissSheets}>
+              <a href={playgroundHref} aria-current={currentPath.startsWith(playgroundHref) ? 'page' : undefined} onClick={dismissSheets}>
                 Playground
               </a>
-              <a href={benchmarksHref} onClick={dismissSheets}>
+              <a href={guideHref} aria-current={currentPath.startsWith(guideHref) ? 'page' : undefined} onClick={dismissSheets}>
+                Guide
+              </a>
+              <a href={apiHref} aria-current={currentPath.startsWith(apiHref) ? 'page' : undefined} onClick={dismissSheets}>
+                API
+              </a>
+              <a href={benchmarksHref} aria-current={currentPath.startsWith(benchmarksHref) ? 'page' : undefined} onClick={dismissSheets}>
                 Benchmarks
               </a>
-              <a href={blogHref} onClick={dismissSheets}>
+              <a href={blogHref} aria-current={currentPath.startsWith(`${baseUrl}blog/`) ? 'page' : undefined} onClick={dismissSheets}>
                 Blog
               </a>
             </div>
           </section>
           <section className={css(styles, 'sheet-block')}>
-            <h3>TOOLS</h3>
+            <h3>Tools</h3>
             <div className={css(styles, 'sheet-links')}>
               {siteTools(navigationBase).map(({ href, title }) => (
                 <a key={href} href={href} onClick={dismissSheets}>
@@ -174,11 +173,11 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
             </div>
           </section>
           <section className={css(styles, 'sheet-block')}>
-            <h3>THEME</h3>
+            <h3>Theme</h3>
             <ThemeToggle />
           </section>
           <section className={css(styles, 'sheet-block')}>
-            <h3>PROJECT</h3>
+            <h3>Project</h3>
             <div className={css(styles, 'sheet-links')}>
               {appInfo.repositoryUrl && (
                 <a href={appInfo.repositoryUrl} rel="noopener noreferrer" target="_blank">
@@ -193,7 +192,7 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
             </div>
           </section>
           <section className={css(styles, 'sheet-block')}>
-            <h3>VERSION</h3>
+            <h3>Package</h3>
             <p className={css(styles, 'sheet-note')}>v{appInfo.version}</p>
           </section>
         </div>

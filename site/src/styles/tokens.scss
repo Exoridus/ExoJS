@@ -8,9 +8,6 @@
   --text-sm: 0.875rem;
   --text-md: 1rem;
   --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
-  --text-3xl: 2.25rem;
   --leading-tight: 1.2;
   --leading-normal: 1.6;
   --leading-relaxed: 1.7;
@@ -26,92 +23,128 @@
   --s-9: 56px;
   --s-10: 72px;
   --s-11: 96px;
-  --s-12: 128px;
 
-  // Bar and hairline of the sticky header on wide screens.
-  --header-height: 69px;
+  // Shared outer horizontal gutter across header, homepage, gallery and docs shells.
+  --page-gutter: clamp(20px, 4vw, 64px);
+
+  // Bar and hairline of the header. The offset is the part that stays pinned while the page scrolls.
+  --header-height: 61px;
+  --header-offset: var(--header-height);
 
   --shadow-sm: 0 1px 0 rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.06);
   --shadow-md: 0 12px 40px -12px rgb(0 0 0 / 0.6), 0 2px 8px -2px rgb(0 0 0 / 0.3);
-  --shadow-card: var(--shadow-md);
+  --shadow-action: 4px 4px 0 color-mix(in srgb, var(--color-text) 24%, transparent);
+  --shadow-selected: 3px 3px 0 color-mix(in srgb, var(--color-here) 28%, transparent);
 
-  // The brand on its own, the same in both themes. Amber marks the one main action
-  // of a view and carries ink; `--color-night` is the ground of code and of anything
-  // that lies on a picture.
   --color-sun: #ffc21c;
   --color-ink: #241a3d;
-  --color-night: #161026;
-  --color-night-raised: #281e41;
-  --color-night-line: #564878;
-  --color-night-text: #f1ecf8;
-  --color-night-muted: #b3a8ca;
+
+  // Always dark, in both themes: code, scene frames, anything on a picture.
+  --color-night: #1b1329;
+  --color-night-raised: #2d2141;
+  --color-night-line: #5d4d78;
+  --color-night-control: #8d7eac;
+  --color-night-text: #f6f1fb;
+  --color-night-muted: #b9adca;
+  --color-night-info: #75cad9;
+  --color-night-success: #80e2ae;
+  --color-night-warning: #ec9e50;
+  --color-night-error: #ec6c73;
+  --color-stage: #0b0a12; // letterbox around a running scene
+
   --color-action: var(--color-sun);
   --color-action-contrast: var(--color-ink);
 
+  // Editor overrides can use the light palette while the surrounding site is dark.
+  --editor-light-background: #fafaff;
+  --editor-light-text: var(--color-ink);
+  --editor-light-comment: #5b566b;
+  --editor-light-keyword: #4e3a96;
+  --editor-light-type: #245b95;
+  --editor-light-string: #00533a;
+  --editor-light-line: #eceefb;
+  --editor-light-selection: #cdd2ef;
+  --code-text: #f6f1fb;
+  --code-comment: #b9adca;
+  --code-keyword: #ff9aa0;
+  --code-function: #e29fe5;
+  --code-constant: #89c0f5;
+  --code-string: #75cad9;
+  --code-parameter: #ec9e50;
   --focus-ring: var(--color-accent);
-  --focus-ring-shadow: color-mix(in oklab, var(--color-accent-border), transparent 35%);
+
+  // Focus indicator for deliberately dark code/preview/diagnostics surfaces in both themes.
+  --focus-ring-dark: var(--color-sun);
 
   --accent: var(--color-accent);
   --accent-fg: var(--color-accent-contrast);
   --accent-soft: var(--color-accent-soft);
   --accent-line: var(--color-accent-border);
-  --shadow-1: var(--shadow-sm);
   --shadow-2: var(--shadow-md);
   --transition-fast: 160ms cubic-bezier(0.2, 0.6, 0.2, 1);
+
+  // The header leaves with the page on phones and on short touch screens.
+  @media (width <= 840px), (pointer: coarse) and (height <= 500px) {
+    --header-height: 53px;
+    --header-offset: 0px;
+  }
+
+  @media (width <= 600px) {
+    --page-gutter: 12px;
+  }
 }
 
-html[data-theme='dark'] {
-  --color-bg: #161026;
-  --color-surface: #1e1632;
-  --color-surface-2: #281e41;
+html[data-theme='light'] {
+  --color-sky: #d8ddf8; // the day of the home scene, behind the head of an entry page
+  --color-bg: #fafaff;
+  --color-surface: #eef0fc;
+  --color-surface-2: #e1e4f7;
   --color-panel: var(--color-surface-2);
-  --color-input: #120c20;
   --color-card: var(--color-surface);
-  --color-code-bg: #0f0a1c;
-  --color-inline-code-bg: #281e41;
+  --color-input: #fff;
+  --color-code-bg: #150f22;
+  --color-inline-code-bg: #e4e7f9;
 
-  --color-border: #564878;
-  --color-border-soft: #372c54;
+  --color-border-soft: #d2d6ee; // dividers, decoration only
+  --color-border: #aab0d3; // panels, decoration only
+  --color-control: #6f7299; // inputs, outlined buttons, toggles; 3:1 on every ground
 
-  --color-text: #f1ecf8;
-  --color-text-muted: #d8cfe6;
-  --color-text-faint: #b3a8ca;
+  --color-text: #241a3d;
+  --color-text-muted: #3f3a5c;
+  --color-text-faint: #585678;
 
-  --color-accent: #ffc21c;
-  --color-accent-contrast: #241a3d;
-  --color-accent-soft: rgb(255 194 28 / 0.13);
-  --color-accent-border: rgb(255 194 28 / 0.55);
+  --color-accent: #4735b3; // links and range inputs, never the main action
+  --color-accent-contrast: #fff;
+  --color-accent-soft: rgb(71 53 179 / 0.1);
+  --color-accent-border: rgb(71 53 179 / 0.5);
 
-  // The current place: a light at night, a shadow by day.
-  --color-here: #ffc21c;
+  --color-here: #241a3d; // marker of the current place, 3:1
+  --color-here-wash: rgb(36 26 61 / 0.09); // ground of the current place
+  --color-action-edge: var(--color-ink); // 1px edge of a sun fill
 
-  // Something runs, or it worked. Nothing else is green.
-  --color-running: #62d29a;
+  --color-running: #00533a;
+  --cyan: #006270; // info
+  --mint: #00533a; // success
+  --amber: #955108; // warning
+  --rose: #900e07; // error
+  --sky: #245b95; // property kind
+  --violet: #852e8b; // method kind
 
-  // Semantic colours carry meaning (callout states, API kinds), so they are not
-  // the accent. Each theme has its own set, dark enough by day to be read as text.
-  --cyan: #6fc8d4; // info, hint, pitfall, debug
-  --mint: #62d29a; // success
-  --amber: #ffb45c; // warning
-  --rose: #ff9d8a; // error, broken, enum kind
-  --sky: #8cc4f5; // property kind
-  --violet: #c9a6ff; // method kind
+  --api-class: #4735b3;
+  --api-type: #245b95;
+  --api-member: #852e8b;
+  --api-enum: #900e07;
+  --api-function: #006270;
 
-  --grid-dot: rgb(86 72 120 / 0.5);
-  --grid-line: rgb(86 72 120 / 0.35);
+  --bench-reference: var(--color-here); // the ExoJS bar
+  --bench-lead: #086d5f;
+  --bench-loss: #7b3b9d;
+  --bench-mark: #955108;
 
-  // Benchmark comparison hues. They carry the same meaning as the semantic
-  // colours above but have to hold their own against the page background at
-  // small sizes - an 8px dot and 0.66rem mono - so their lightness is tuned per
-  // theme instead of being shared. The two sides are equally saturated and
-  // equally dark on purpose: a loss must never read as quieter than a win.
-  // `--bench-mark` is a measurement warning and nothing else: a time past the
-  // frame budget, or runs that moved too far to trust. A comparison without a
-  // verdict is drawn in neutral grey, so amber keeps meaning something.
-  --bench-lead: #6fc8d4;
-  --bench-loss: #bd98f5;
-  --bench-mark: #ffc21c;
+  --grid-dot: rgb(170 176 211 / 0.55);
+  --grid-line: rgb(170 176 211 / 0.35);
 
+  --surface-border: color-mix(in oklab, var(--color-border-soft), transparent 45%);
   --bg-canvas: var(--color-bg);
   --bg-elevated: var(--color-surface);
   --bg-panel: var(--color-panel);
@@ -126,45 +159,57 @@ html[data-theme='dark'] {
   --fg-faint: var(--color-text-faint);
 }
 
-html[data-theme='light'] {
-  --color-bg: #f8f6fa;
-  --color-surface: #ede9f1;
-  --color-surface-2: #e4dfe9;
+html[data-theme='dark'] {
+  --color-sky: #43224f; // the dusk of the home scene
+  --color-bg: #1a1227;
+  --color-surface: #241a35;
+  --color-surface-2: #312447;
   --color-panel: var(--color-surface-2);
-  --color-input: #fff;
   --color-card: var(--color-surface);
-  --color-code-bg: #161026;
-  --color-inline-code-bg: #e4dfe9;
+  --color-input: #130d1e;
+  --color-code-bg: #150f22;
+  --color-inline-code-bg: #312447;
 
-  --color-border: #a99dbd;
-  --color-border-soft: #cbc2d6;
+  --color-border-soft: #43345c; // dividers, decoration only
+  --color-border: #61507d; // panels, decoration only
+  --color-control: #8d7eac; // inputs, outlined buttons, toggles; 3:1 on every ground
 
-  --color-text: #241a3d;
-  --color-text-muted: #3b3057;
-  --color-text-faint: #544a6e;
+  --color-text: #f6f1fb;
+  --color-text-muted: #d9d0e5;
+  --color-text-faint: #b9adca;
 
-  --color-accent: #4e3a96;
-  --color-accent-contrast: #fff;
-  --color-accent-soft: rgb(78 58 150 / 0.1);
-  --color-accent-border: rgb(78 58 150 / 0.55);
+  --color-accent: #cbb5ff; // links and range inputs, never the main action
+  --color-accent-contrast: #241a3d;
+  --color-accent-soft: rgb(203 181 255 / 0.14);
+  --color-accent-border: rgb(203 181 255 / 0.5);
 
-  --color-here: #241a3d;
-  --color-running: #177f4d;
+  --color-here: #ffc21c; // marker of the current place, 3:1
+  --color-here-wash: rgb(246 241 251 / 0.1); // ground of the current place
+  --color-action-edge: transparent; // 1px edge of a sun fill
 
-  --cyan: #1d6f7d;
-  --mint: #177f4d;
-  --amber: #8a5200;
-  --rose: #a83224;
-  --sky: #1f5f9e;
-  --violet: #6a3bb0;
+  --color-running: #80e2ae;
+  --cyan: #75cad9; // info
+  --mint: #80e2ae; // success
+  --amber: #ec9e50; // warning
+  --rose: #f07a80; // error
+  --sky: #89c0f5; // property kind
+  --violet: #e29fe5; // method kind
 
-  --grid-dot: rgb(169 157 189 / 0.6);
-  --grid-line: rgb(169 157 189 / 0.4);
+  --api-class: #cbb5ff;
+  --api-type: #89c0f5;
+  --api-member: #e29fe5;
+  --api-enum: #ff9aa0;
+  --api-function: #75cad9;
 
-  --bench-lead: #1d6f7d;
-  --bench-loss: #6a3bb0;
-  --bench-mark: #8a5200;
+  --bench-reference: var(--color-here); // the ExoJS bar
+  --bench-lead: #44b4a1;
+  --bench-loss: #c07de7;
+  --bench-mark: #ec9e50;
 
+  --grid-dot: rgb(97 80 125 / 0.55);
+  --grid-line: rgb(97 80 125 / 0.35);
+
+  --surface-border: var(--color-border-soft);
   --bg-canvas: var(--color-bg);
   --bg-elevated: var(--color-surface);
   --bg-panel: var(--color-panel);

@@ -26,6 +26,8 @@ Everything below lives in `@codexo/exojs/tilemap` and is format-neutral. The bui
 
 ## Switch rooms without leaking an atlas
 
+Choose **Go to other room**. Each count shows how many claims the loader holds for that map or atlas. When the old room leaves, its map can be released while the next room keeps the same atlas. Choose **Unload room** and check which claims remain.
+
 <ExamplePreview chapter="tilemap" slug="level-loading-and-ownership" />
 
 Choose **Go to other room**, then **Cancel pending** during the transition. The previous room should still draw. Let the next switch finish, then choose **Unload room**. Compare the live room count with claims on the shared atlas. One level disappearing does not imply a shared texture can be evicted. Check the last owner before diagnosing a leak.
@@ -113,7 +115,7 @@ scene.loader          given to the runtime — never destroyed by it
 | Eager | Why |
 | --- | --- |
 | The `.ldtk` document | It *is* the world layout your game navigates by |
-| Every tileset atlas | Shared between levels; a level load that waited on an image fetch would stutter at exactly the wrong moment |
+| Every tileset atlas | Shared between levels. A level load that waited on an image fetch would stutter at exactly the wrong moment |
 
 | Lazy | Why |
 | --- | --- |
@@ -133,7 +135,7 @@ This is your game's policy, and it is ordinary code:
   source="examples/guides/worlds-and-spawning/streaming.ts"
   region="level-streaming"
   language="ts"
-  title="examples/guides/worlds-and-spawning/streaming.ts"
+  title="Level streaming"
 />
 
 Neighbour-based streaming is the same shape with `world.getNeighbours(currentLevelId)` instead of a bounds query. Add hysteresis, a preload margin or a fade transition where your game wants them — ExoJS deliberately has no opinion.
@@ -146,7 +148,7 @@ A load that spawns nothing can still be cancelled — pass the signal on its own
   source="examples/guides/worlds-and-spawning/streaming.ts"
   region="cancellable-load"
   language="ts"
-  title="examples/guides/worlds-and-spawning/streaming.ts"
+  title="Cancellable load"
 />
 
 Cancelling a load through `unloadLevel` leaves the level immediately loadable again: a `loadLevel` issued in the same turn starts a fresh load rather than joining the one on its way out.
@@ -159,7 +161,7 @@ Level editors place objects; games need entities. A [`MapObjectSpawner`](/ExoJS/
   source="examples/guides/worlds-and-spawning/spawner.ts"
   region="object-spawner"
   language="ts"
-  title="examples/guides/worlds-and-spawning/spawner.ts"
+  title="Object spawner"
 />
 
 Because the dispatch table belongs to the instance, several games, tests, editor previews and mods can run in one process without seeing each other's factories, and there is nothing to reset between tests.
@@ -219,7 +221,7 @@ By default the factory key is `object.kind`. Override `identify` when your proje
   source="examples/guides/worlds-and-spawning/spawner-identify.ts"
   region="custom-identify"
   language="ts"
-  title="examples/guides/worlds-and-spawning/spawner-identify.ts"
+  title="Custom identify"
 />
 
 Return `null` from `identify` to treat an object as unknown, and `null` from a factory to deliberately create nothing for it.
@@ -232,7 +234,7 @@ Maps legitimately carry editor markers, decoration and metadata objects that no 
   source="examples/guides/worlds-and-spawning/spawner-strict.ts"
   region="unknown-error"
   language="ts"
-  title="examples/guides/worlds-and-spawning/spawner-strict.ts"
+  title="Unknown error"
 />
 
 ### Order, atomicity and cancellation
@@ -249,7 +251,7 @@ The session is keyed by the same stable ids the editor assigned, which makes res
   source="examples/guides/worlds-and-spawning/spawn-session.ts"
   region="spawn-session"
   language="ts"
-  title="examples/guides/worlds-and-spawning/spawn-session.ts"
+  title="Spawn session"
 />
 
 ## Tiled
@@ -260,7 +262,7 @@ Tiled has no world file concept in ExoJS, and this slice does not invent one. Ev
   source="examples/guides/worlds-and-spawning/tiled-spawn.ts"
   region="tiled-spawn"
   language="ts"
-  title="examples/guides/worlds-and-spawning/tiled-spawn.ts"
+  title="Tiled spawn"
 />
 
 To stream several Tiled maps as a world, describe their layout with a `MapWorld` you build yourself and give the runtime a loader for them:
@@ -269,7 +271,7 @@ To stream several Tiled maps as a world, describe their layout with a `MapWorld`
   source="examples/guides/worlds-and-spawning/tiled-world.ts"
   region="tiled-world"
   language="ts"
-  title="examples/guides/worlds-and-spawning/tiled-world.ts"
+  title="Tiled world"
 />
 
 <Callout type="pitfall" title="A level runtime owns the map its loader returned">

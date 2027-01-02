@@ -3,9 +3,11 @@ import type { CollectionEntry } from 'astro:content';
 import { getCollection } from 'astro:content';
 
 import DocsLayout from '../../layouts/DocsLayout.astro';
+import { GUIDE_PROJECTS, projectPath } from '../../lib/guide-projects';
 import { GUIDE_KIND_LABEL, GUIDE_LEARNING_PATHS, GUIDE_PARTS, GUIDE_TOPICS } from '../../lib/guide-structure';
-import DocsSidebar from '../DocsSidebar.astro';
+import GuideSidebar from '../GuideSidebar.astro';
 import OrbitLesson from '../OrbitLesson.astro';
+import StartScene from '../StartScene.astro';
 
 const base = import.meta.env.BASE_URL;
 const guideHref = (path: string): string => `${base}guide/${path}/`;
@@ -21,32 +23,12 @@ const descriptionOf = (path: string): string => dataByPath.get(path)?.descriptio
 const chapterCount = GUIDE_PARTS.reduce((sum, part) => sum + part.chapters.length, 0);
 
 const topics = GUIDE_TOPICS;
-
-const getFirstChapterHref = (part: (typeof GUIDE_PARTS)[number]) => {
-  const firstChapter = part.chapters[0];
-
-  return firstChapter ? guideHref(firstChapter.path) : `${base}guide/${part.slug}/`;
-};
-
-const sidebarParts = GUIDE_PARTS.map(part => ({
-  slug: part.slug,
-  // "01 Getting Started" — DocsSidebar's parseIndexedLabel splits the leading
-  // number into the .num chip, matching the guide index's part headings.
-  title: `${String(part.part).padStart(2, '0')} ${part.title}`,
-  href: getFirstChapterHref(part),
-  baseHref: `${base}guide/${part.slug}/`,
-  chapters: part.chapters.map(chapter => ({
-    slug: chapter.slug,
-    title: titleOf(chapter.path),
-    href: guideHref(chapter.path),
-  })),
-}));
 ---
 
-<DocsLayout title="ExoJS Guide" description="Learn ExoJS from your first project to a complete, deployable game." variant="guide">
-  <DocsSidebar slot="sidebar" parts={sidebarParts} />
+<DocsLayout title="ExoJS Guide" description="Learn ExoJS from your first project to a complete, deployable game." variant="guide" sky>
+  <GuideSidebar slot="sidebar" titleOf={titleOf} />
   <aside slot="rail" class="toc" aria-label="Guide index shortcuts">
-    <h6>On this page</h6>
+    <h2>On this page</h2>
     <ul>
       <li>
         <a href="#start" data-active="true">
@@ -54,17 +36,20 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
         </a>
       </li>
       <li>
-        <a href="#path">Learning paths</a>
+        <a href="#path">Reading lists</a>
       </li>
       <li>
         <a href="#topics">Browse by topic</a>
+      </li>
+      <li>
+        <a href="#recipes">Recipes</a>
       </li>
       <li>
         <a href="#all">All chapters</a>
       </li>
     </ul>
     <div class="toc__resources">
-      <h6>Resources</h6>
+      <h2>Resources</h2>
       <ul>
         <li>
           <a href={`${base}api/`}>API reference</a>
@@ -78,11 +63,30 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
 
   <div class="prose guide-index-prose" data-pagefind-body>
     <section class="guide-hero" id="start">
-      <h1>Put a satellite in orbit</h1>
+      <h1>Guide</h1>
+      <nav class="jump" aria-label="Guide starting points">
+        {GUIDE_PROJECTS.map((project, index) => (
+          <a href={guideHref(projectPath(project))}>
+            <StartScene project={project.id} />
+            <strong>{project.title}</strong>
+            <span>
+              {
+                ['Run a scene and change its motion.', 'Catch moving orbs and survive a round.', 'Carry a parcel across a moving ferry.'][
+                  index
+                ]
+              }
+            </span>
+            <small>
+              {index === 0 ? 'Basic TypeScript' : 'After Foundations'}, {project.tasks.length} tasks
+            </small>
+          </a>
+        ))}
+      </nav>
       <p>
-        Run the scene. Watch the satellite for one turn, then choose Spin in place. Does the turn take less time when the satellite stays
-        over the planet?
+        <a href="#topics">Browse by topic</a> or <a href="#path">choose a reading list</a>.
       </p>
+      <h2>Put a satellite in orbit</h2>
+      <p>Choose Spin in place to move the satellite to the centre. Does a shorter path mean a faster turn?</p>
       <OrbitLesson />
       <div class="guide-hero__actions">
         <a class="act act--primary" href={guideHref('getting-started/setup')}>
@@ -99,16 +103,18 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
 
     <section class="guide-section" id="path" aria-labelledby="path-title">
       <h2 class="guide-section__title" id="path-title">
-        Choose a learning path
+        Reading lists
       </h2>
-      <p class="guide-section__lead">Start with basic TypeScript. Pick the outcome you want, then open a step or its running example.</p>
+      <p class="guide-section__lead">
+        Choose a goal. In each chapter, open the matching reading list to continue. The chapter links at the bottom follow topic order.
+      </p>
       {GUIDE_LEARNING_PATHS.map(path => (
         <details class="learning-path" id={`path-${path.id}`}>
           <summary>{path.title}</summary>
           <p class="learning-path__intro">{path.description}</p>
           <ol class="path">
             {path.steps.map((step, index) => (
-              <li class="path__step">
+              <li class="path__step" id={`read-${path.id}-${step.path.replace('/', '-')}`}>
                 <span class="path__num" aria-hidden="true">
                   {index + 1}
                 </span>
@@ -119,7 +125,7 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
                   <p class="path__goal">{step.goal}</p>
                   {step.example && (
                     <a class="path__example" href={playgroundHref(step.example)}>
-                      Open example ↗
+                      Open example
                     </a>
                   )}
                 </div>
@@ -141,6 +147,9 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
       <h2 class="guide-section__title" id="topics-title">
         Browse by topic
       </h2>
+      <p class="guide-section__lead">
+        <a href="#all">All topics and chapters</a> · <a href="#recipes">Recipes by topic</a>
+      </p>
       <div class="topic-grid">
         {topics.map(topic => (
           <a class="topic-card" href={guideHref(topic.path)}>
@@ -151,6 +160,22 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
       </div>
     </section>
 
+    <section class="guide-section" id="recipes">
+      <h2 id="part-recipes" class="guide-section__title">
+        Recipes by topic
+      </h2>
+      <ul>
+        {GUIDE_PARTS.flatMap(part =>
+          part.chapters
+            .filter(chapter => chapter.kind === 'recipe')
+            .map(chapter => (
+              <li>
+                {part.title} · <a href={guideHref(chapter.path)}>{titleOf(chapter.path)}</a>
+              </li>
+            )),
+        )}
+      </ul>
+    </section>
     <section class="guide-section" id="all" aria-labelledby="all-title">
       <h2 class="guide-section__title" id="all-title">
         All chapters
@@ -159,11 +184,11 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
         {chapterCount} chapters across {GUIDE_PARTS.length} parts.
       </p>
       {GUIDE_PARTS.map(part => (
-        <section class="part-block" id={`part-${part.slug}`}>
-          <h3 class="part-block__title">
+        <details class="part-block" id={`part-${part.slug}`}>
+          <summary class="part-block__title">
             <span>{String(part.part).padStart(2, '0')}</span>
             <span>{part.title}</span>
-          </h3>
+          </summary>
           <div class="chapter-grid">
             {part.chapters.map(chapter => (
               <a class="chapter-card" href={guideHref(chapter.path)}>
@@ -173,13 +198,149 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
               </a>
             ))}
           </div>
-        </section>
+        </details>
       ))}
     </section>
   </div>
 </DocsLayout>
 
 <style>
+  .guide-index-prose [id] {
+    scroll-margin-top: calc(var(--header-offset) + var(--s-3));
+
+    @media (width <= 760px) {
+      scroll-margin-top: 56px;
+    }
+  }
+
+  .jump {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: var(--s-3);
+    margin-block: var(--s-5);
+  }
+
+  .jump a {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border-soft);
+    padding: 0 var(--s-4) var(--s-4);
+    text-decoration: none;
+    color: var(--color-text-muted);
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .jump small {
+    font-size: 13px;
+    color: var(--fg-muted);
+  }
+
+  .jump strong {
+    color: var(--color-text);
+    font-size: 19px;
+  }
+
+  .jump :global(.start-scene) {
+    width: auto;
+    margin: 0 calc(-1 * var(--s-4)) var(--s-3);
+  }
+
+  .jump small {
+    margin-top: var(--s-1);
+  }
+
+  .jump a:hover {
+    border-color: var(--color-control);
+    box-shadow: var(--shadow-selected);
+  }
+
+  .jump a:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .part-block {
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .part-block:last-child {
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .part-block summary {
+    cursor: pointer;
+  }
+
+  .part-block summary:hover {
+    background: var(--color-here-wash);
+  }
+
+  .part-block summary:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+
+  .part-block summary::after {
+    content: '+';
+    margin-left: auto;
+    color: var(--fg-muted);
+  }
+
+  .part-block[open] summary::after {
+    content: '−';
+  }
+
+  @media (width <= 600px) {
+    .jump {
+      grid-template-columns: 1fr;
+    }
+
+    .jump a {
+      grid-template-columns: 116px minmax(0, 1fr);
+      gap: 2px var(--s-3);
+      padding: 0 var(--s-3) 0 0;
+    }
+
+    .jump a > * {
+      grid-column: 2;
+    }
+
+    .jump strong {
+      margin-top: var(--s-3);
+    }
+
+    .jump small {
+      margin-bottom: var(--s-3);
+    }
+
+    .jump :global(.start-scene) {
+      grid-row: 1 / 4;
+      grid-column: 1;
+      align-self: stretch;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      aspect-ratio: auto;
+    }
+
+    .guide-index-prose .topic-grid {
+      display: block;
+    }
+
+    .guide-index-prose .topic-card {
+      display: block;
+      padding: var(--s-3);
+      min-height: 44px;
+    }
+
+    .topic-card p {
+      display: none;
+    }
+  }
+
   .guide-index-prose {
     max-width: none;
   }
@@ -215,10 +376,8 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
   }
 
   .chapter-card__kind {
-    font-family: var(--f-mono);
-    font-size: 11px;
+    font-size: 13px;
     color: var(--fg-faint);
-    text-transform: uppercase;
   }
 
   .guide-hero {
@@ -227,9 +386,8 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
 
   .guide-hero h1 {
     margin: 0;
-    font-size: 36px;
-    line-height: 1.1;
-    letter-spacing: -0.02em;
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+    line-height: 1.15;
   }
 
   .guide-hero p {
@@ -283,11 +441,7 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
     align-items: baseline;
     gap: 0.6rem;
     margin: 0 0 var(--s-2);
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    border: 0;
-    padding: 0;
+    font-size: 1.5rem;
   }
 
   .guide-section__lead {
@@ -319,10 +473,8 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
     place-items: center;
     width: 28px;
     height: 28px;
-    border: 1px solid var(--accent-line);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-family: var(--f-mono);
+    background: var(--color-here-wash);
+    color: var(--fg);
     font-size: 13px;
     font-weight: 600;
   }
@@ -353,10 +505,8 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
   .path__example {
     display: inline-block;
     margin-top: var(--s-2);
-    font-family: var(--f-mono);
-    font-size: 12px;
-    color: var(--fg-faint);
-    text-decoration: none;
+    font-size: var(--text-sm);
+    color: var(--accent);
   }
 
   .path__example:hover {
@@ -405,33 +555,30 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
     max-width: none;
   }
 
-  .part-block + .part-block {
-    margin-top: var(--s-6);
+  .part-block__title {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    min-height: 44px;
+    padding-inline: var(--s-2);
+    font-size: var(--text-md);
+    font-weight: 600;
+    list-style: none;
   }
 
-  .part-block__title {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.6rem;
-    margin: 0 0 var(--s-3);
-    font-family: var(--f-mono);
-    font-size: 14px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    border: 0;
-    padding: 0;
+  .part-block__title::-webkit-details-marker {
+    display: none;
   }
 
   .part-block__title span:first-child {
-    color: var(--accent);
-  }
-
-  .part-block__title span:last-child {
     color: var(--fg-muted);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
   }
 
   .chapter-grid {
     display: grid;
+    padding-block: var(--s-2) var(--s-4);
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s-3);
   }

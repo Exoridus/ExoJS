@@ -11,69 +11,37 @@ import Callout from '../../../components/Callout.astro';
 
 Sources, voices and buses can carry ordered effects. Use `sound.effects` for reusable playback defaults, `play(sound, { effects })` for one playback, and `voice.effects` for the effective runtime instances. Each playback gets independent effect state. The [Audio composition and recording](/ExoJS/guide/audio/audio-composition/) guide explains selection, emitters, prepared playback and ownership.
 
-Every bus in ExoJS carries a filter chain — an ordered list of [`AudioEffect`](/ExoJS/api/audio-effect/) instances that process audio in series. Filters are applied at the bus level, which means adding a filter to `app.audio.music` affects every voice routing through the music bus. You can also create custom buses for isolated effect chains.
+Effects on `app.audio.music` affect every voice routed to that bus. Create a separate bus to process only some voices.
 
 ## The filter chain
 
-A bus's filter chain is `inputNode → [filter₁ → filter₂ → ...] → panNode → outputNode`. Adding a filter appends it to the end of the chain. Order matters — a compressor before reverb sounds different from a compressor after reverb.
+<a id="reverb-and-delay"></a>
+<ExamplePreview chapter="audio-fx" slug="reverb-and-delay" />
 
-```ts
-import type { Application } from '@codexo/exojs';
-import { CompressorEffect, DelayEffect, ReverbEffect } from '@codexo/exojs/audio/dsp';
+One short sound through room, hall and echo presets on a bus, with a bypass toggle that keeps the source level unchanged for a dry/wet comparison.
 
-declare const application: Application;
+A bus processes each [`AudioEffect`](/ExoJS/api/audio-effect/) in the order you add it, before panning and output. A compressor before a reverb reduces the peaks that enter the reverb. Put it last to compress the reverb tail too.
 
-const compressor = new CompressorEffect({ threshold: -20, ratio: 8 });
-const reverb = new ReverbEffect({ wet: 0.3 });
-const delay = new DelayEffect({ delaySeconds: 0.25, wet: 0.2, feedback: 0.4 });
+<SourceSnippet source="examples/guides/audio-effects/recipes.ts" region="connect-effects" title="Compress the master mix and delay sound effects" />
 
-application.audio.master.addEffect(compressor);
-application.audio.master.addEffect(reverb);
-application.audio.sound.addEffect(delay);
-```
+<Callout type="warning" title="Detach an effect before you reuse it">
+A bus or voice borrows an effect you attach with `addEffect`. Call `application.audio.master.removeEffect(reverb)` before you attach that reverb to a different bus. Destroy it when you finish using it.
 
-Remove a filter to take it out of the chain without destroying it:
-
-```ts
-import type { Application } from '@codexo/exojs';
-import { ReverbEffect } from '@codexo/exojs/audio/dsp';
-
-declare const application: Application;
-declare const reverb: ReverbEffect;
-
-application.audio.master.removeEffect(reverb);
-```
-
-Filters are reusable — move one from bus to bus by removing it from the old bus and adding it to the new one. Destroy a filter with `filter.destroy()` when it's no longer needed anywhere.
-
-<Callout type="warning" title="You own every effect you create">
-Direct `voice.addEffect(effect)` and `bus.addEffect(effect)` borrow a runtime exclusively: remove it before moving it to another chain, then destroy it yourself when finished. A runtime cannot be attached to two chains simultaneously. Source, emitter and per-play lists instead snapshot definitions and create voice-owned instances. Removing one of those effective instances, ending its voice or evicting it from a sound pool destroys that instance; your reusable definition remains yours.
-</Callout>
-
-<Callout type="info" title="Effect order is the order you add them">
-`addEffect` always appends to the end of the chain, so the sequence you add effects in is the sequence audio flows through — a compressor added before a reverb sounds different from one added after. To slot an effect in earlier, `removeEffect` the later ones and add them back in the order you want.
+Source, emitter and per-play lists copy effect definitions. Each voice owns the instances it creates and destroys them when you remove them or the voice ends.
 </Callout>
 
 ## CompressorEffect
 
-A dynamics compressor that clamps the dynamic range of audio passing through it. Useful for evening out volume, adding punch to SFX, and preventing clipping when many sounds play simultaneously:
+<a id="compressor"></a>
+Choose **Loud** and watch the gain reduction on peaks. Compare it with **Bypass** at a comfortable listening level. The meter reports how much the compressor turns the signal down, not the output volume.
 
-```ts
-import type { Application } from '@codexo/exojs';
-import { CompressorEffect } from '@codexo/exojs/audio/dsp';
+<ExamplePreview chapter="audio-fx" slug="compressor" />
 
-declare const application: Application;
+Interactive compressor with live gain-reduction meter — drag sliders to adjust threshold, ratio, attack, and release.
 
-const compressor = new CompressorEffect({
-    threshold: -24,   // dBFS — signals above this get compressed
-    ratio: 12,        // 1:1 = no compression, 20:1 = near-limiting
-    attack: 0.003,    // seconds — how fast compression kicks in
-    release: 0.25,    // seconds — how fast it lets go
-    knee: 30,         // dB — softens the threshold transition
-});
+Reduce peaks above the threshold to keep loud effects closer to the rest of the mix.
 
-application.audio.master.addEffect(compressor);
-```
+<SourceSnippet source="examples/guides/audio-effects/recipes.ts" region="compress-mix" title="Compress mix" />
 
 With a track playing on the music bus, this meter grows while the compressor attenuates peaks. Its `reduction` is a non-positive decibel value, so a silent or uncompressed signal gives a zero-height bar. The scene installs its effect while active and detaches it before the tracked effect is destroyed:
 
@@ -81,7 +49,7 @@ With a track playing on the music bus, this meter grows while the compressor att
   source="examples/guides/audio-effects/compressor-meter.ts"
   region="compressor-meter"
   language="ts"
-  title="examples/guides/audio-effects/compressor-meter.ts"
+  title="Compressor meter"
 />
 
 ## ReverbEffect and DelayEffect
@@ -120,26 +88,7 @@ Both effects expose a live `wet` mix. Adjust `delaySeconds` and `feedback` on th
 
 A sidechain compressor — when the sidechain bus exceeds a threshold, the main signal is attenuated. Common use case: automatically lower music volume when voice-over plays:
 
-```ts
-import { type Application } from '@codexo/exojs';
-import { AudioBus } from '@codexo/exojs/audio';
-import { DuckingEffect } from '@codexo/exojs/audio/dsp';
-
-declare const application: Application;
-
-const voiceBus = new AudioBus('voice-over', { parent: application.audio.master });
-application.audio.registerBus(voiceBus);
-
-const ducker = new DuckingEffect({
-    sidechain: voiceBus,
-    threshold: -30,   // dBFS — sidechain level that triggers ducking
-    ratio: 6,         // gain reduction ratio
-    attackMs: 25,     // how fast ducking engages
-    releaseMs: 260,   // how fast audio recovers after sidechain drops
-});
-
-application.audio.music.addEffect(ducker);
-```
+<SourceSnippet source="examples/guides/audio-effects/recipes.ts" region="duck-music" title="Duck music" />
 
 `threshold`, `ratio`, `attackMs`, and `releaseMs` are live get/set. The `filter.ready` promise resolves when the processor and its internal graph are ready. `bus.effectsReady` additionally confirms installation in that bus's chain.
 
@@ -162,95 +111,47 @@ const hp = new HighpassFilter({ frequency: 200, resonance: 1 });
 const chorus = new ChorusEffect({ rateHz: 1.5, depthMs: 5, wet: 0.5 });
 ```
 
-All parameters on these effects are live get/set. The [`EqualizerEffect` API reference](/ExoJS/api/equalizer-effect/) documents individual band frequencies; the [`ChorusEffect`](/ExoJS/api/chorus-effect/) and [`LowpassFilter`](/ExoJS/api/lowpass-filter/) references cover constructor options in detail.
+All parameters on these effects are live get/set. The [`EqualizerEffect` API reference](/ExoJS/api/equalizer-effect/) documents individual band frequencies. The [`ChorusEffect`](/ExoJS/api/chorus-effect/) and [`LowpassFilter`](/ExoJS/api/lowpass-filter/) references cover constructor options in detail.
 
 ## Distortion and modulation effects
 
-Like `ChorusEffect`, the six filters below are built from native Web Audio nodes — they set up when the audio context becomes available. Each inherits `AudioEffect.ready`, with no additional worklet download. All expose a live `wet` dry/wet mix; see each API reference for the full option list.
+Like `ChorusEffect`, the six filters below are built from native Web Audio nodes — they set up when the audio context becomes available. Each inherits `AudioEffect.ready`, with no additional worklet download. All expose a live `wet` dry/wet mix. See each API reference for the full option list.
 
 ### DistortionEffect
 
 Soft-clip saturation through a tanh-based `WaveShaperNode` curve, followed by a tone-control lowpass on the wet path. `drive` (0..1) controls clip intensity, from fully transparent at `0` to a near hard clip at `1`, and `tone` (0..1) sweeps the wet-path cutoff logarithmically from 100 Hz to 20 kHz:
 
-```ts
-import type { Application } from '@codexo/exojs';
-import { DistortionEffect } from '@codexo/exojs/audio/dsp';
-
-declare const application: Application;
-
-const dist = new DistortionEffect({ drive: 0.6, tone: 0.7, wet: 0.8 });
-application.audio.sound.addEffect(dist);
-```
+<SourceSnippet source="examples/guides/audio-effects/recipes.ts" region="distort-sound" title="Distort sound" />
 
 ### PhaserEffect
 
 Sweeps a cascade of allpass filters with a sine LFO, producing moving notches in the spectrum. `stages` (an even number, 2..12) sets the notch count and `feedback` (0..0.9) sharpens the resonance:
 
-```ts
-import type { Application } from '@codexo/exojs';
-import { PhaserEffect } from '@codexo/exojs/audio/dsp';
-
-declare const application: Application;
-
-const phaser = new PhaserEffect({ stages: 6, rateHz: 0.3, depth: 0.8, feedback: 0.4, wet: 0.6 });
-application.audio.music.addEffect(phaser);
-```
+<SourceSnippet source="examples/guides/audio-effects/recipes.ts" region="phase-music" title="Phase music" />
 
 ### FlangerEffect
 
 A short (0.5–20 ms) LFO-modulated delay with a feedback loop, producing the classic sweeping "jet-plane" comb-filter sound. Unlike `ChorusEffect` — a longer, feedback-free delay used for thickening — the feedback here reinforces phase cancellation:
 
-```ts
-import type { Application } from '@codexo/exojs';
-import { FlangerEffect } from '@codexo/exojs/audio/dsp';
-
-declare const application: Application;
-
-const flanger = new FlangerEffect({ delayMs: 3, depthMs: 2, rateHz: 0.25, feedback: 0.5, wet: 0.5 });
-application.audio.sound.addEffect(flanger);
-```
+<SourceSnippet source="examples/guides/audio-effects/recipes.ts" region="flange-sound" title="Flange sound" />
 
 ### TremoloEffect
 
 Amplitude-modulates the signal with a sine LFO for classic volume pulsing: the gain swings between `1 - depth` and `1`, so `depth: 1` dips all the way to silence. Set `autoPan: true` to have the same LFO drive stereo panning in sync with the pulse:
 
-```ts
-import type { Application } from '@codexo/exojs';
-import { TremoloEffect } from '@codexo/exojs/audio/dsp';
-
-declare const application: Application;
-
-const tremolo = new TremoloEffect({ rateHz: 5, depth: 0.7, autoPan: true });
-application.audio.music.addEffect(tremolo);
-```
+<SourceSnippet source="examples/guides/audio-effects/recipes.ts" region="pulse-volume" title="Pulse volume" />
 
 ### RingModulatorEffect
 
 Multiplies the input by a carrier oscillator, producing sum/difference sidebands while suppressing the fundamental. Mid-range carrier frequencies (100–1000 Hz) give the classic robotic ring-mod timbre; sub-audio rates (< 20 Hz) sound like tremolo:
 
-```ts
-import type { Application } from '@codexo/exojs';
-import { RingModulatorEffect } from '@codexo/exojs/audio/dsp';
-
-declare const application: Application;
-
-const ringMod = new RingModulatorEffect({ frequency: 220, waveform: 'sine', wet: 0.8 });
-application.audio.sound.addEffect(ringMod);
-```
+<SourceSnippet source="examples/guides/audio-effects/recipes.ts" region="modulate-sound" title="Modulate sound" />
 
 ### AutoWahEffect
 
 An envelope-driven wah: a rectifier and smoothing filter track input loudness and sweep a resonant bandpass filter upward from `baseFrequency`. `sensitivity` sets the maximum sweep in Hz and `responseMs` controls how snappy or legato the response feels:
 
-```ts
-import type { Application } from '@codexo/exojs';
-import { AutoWahEffect } from '@codexo/exojs/audio/dsp';
-
-declare const application: Application;
-
-const wah = new AutoWahEffect({ baseFrequency: 300, sensitivity: 2500, q: 5, wet: 0.8 });
-application.audio.sound.addEffect(wah);
-```
+<SourceSnippet source="examples/guides/audio-effects/recipes.ts" region="apply-wah" title="Apply wah" />
 
 ## Ping-pong delay, limiting, and convolution
 
@@ -258,47 +159,21 @@ application.audio.sound.addEffect(wah);
 
 A stereo delay whose taps cross-feed between channels, bouncing echoes hard-left/hard-right. `delayTime` sets the per-tap interval in seconds and `feedback` (0..0.9) controls how long the bounce sustains:
 
-```ts
-import type { Application } from '@codexo/exojs';
-import { PingPongDelayEffect } from '@codexo/exojs/audio/dsp';
-
-declare const application: Application;
-
-const pingPong = new PingPongDelayEffect({ delayTime: 0.3, feedback: 0.5, wet: 0.5 });
-application.audio.music.addEffect(pingPong);
-```
+<SourceSnippet source="examples/guides/audio-effects/recipes.ts" region="bounce-delay" title="Bounce delay" />
 
 ### LimiterEffect
 
 A limiter-style compressor — a `DynamicsCompressorNode` at its highest ratio with a hard knee — meant for the end of a chain to tame peaks. It is not a brick-wall limiter: without lookahead, transients faster than `attack` slip through before gain reduction engages, so keep some headroom below 0 dBFS:
 
-```ts
-import type { Application } from '@codexo/exojs';
-import { LimiterEffect } from '@codexo/exojs/audio/dsp';
-
-declare const application: Application;
-
-const limiter = new LimiterEffect({ threshold: -3, release: 0.1 });
-application.audio.master.addEffect(limiter);
-```
+<SourceSnippet source="examples/guides/audio-effects/recipes.ts" region="limit-mix" title="Limit mix" />
 
 ### ConvolutionEffect
 
-Convolves the signal with a real impulse response instead of `ReverbEffect`'s procedurally generated one — useful for captured spaces, cabinet/speaker simulation, or telephone-style filtering. Pass a decoded `AudioBuffer` or a loaded `Sound`; call `setImpulse()` to swap the IR later.
+Convolves the signal with a real impulse response instead of `ReverbEffect`'s procedurally generated one — useful for captured spaces, cabinet/speaker simulation, or telephone-style filtering. Pass a decoded `AudioBuffer` or a loaded `Sound`. Call `setImpulse()` to swap the IR later.
 
 An impulse response is just an audio file, so it loads like any other sound — there is no separate asset type for it. Load it with `{ type: 'sound', source: 'ir/concert-hall.wav' }` (or as a catalog leaf) and hand the result straight to the effect:
 
-```ts
-import { type Application } from '@codexo/exojs';
-import { Sound } from '@codexo/exojs/audio';
-import { ConvolutionEffect } from '@codexo/exojs/audio/dsp';
-
-declare const application: Application;
-declare const hall: Sound;
-
-const convReverb = new ConvolutionEffect({ impulse: hall, wet: 0.6 });
-application.audio.master.addEffect(convReverb);
-```
+<SourceSnippet source="examples/guides/audio-effects/recipes.ts" region="convolve-mix" title="Convolve mix" />
 
 <Callout type="hint" title="Keep impulse responses short">
 Convolution cost scales with IR length. A two-second hall is already expensive on a busy bus; trim captures to the tail you actually need, and prefer one shared `ConvolutionEffect` on a bus over per-voice instances.
@@ -312,24 +187,7 @@ The following four effects use `AudioWorkletProcessor` and load asynchronously. 
 A `WorkletEffect` loads its processor asynchronously — the bus rewires itself once it's ready, but until then the effect passes audio through untouched. `await bus.effectsReady` confirms installation on a bus; `await voice.effectsReady` does so for a voice. For fully processed audio from the first source sample, use `AudioSystem.prepare`, await the returned handle and then start it. Waiting on a definition alone does not prepare a future playback. Every effect's `ready` also waits for the audio context to unlock, so before the first user gesture it stays pending rather than resolving early. It rejects if a worklet fails to load (the effect then keeps passing audio through dry) or if the effect is destroyed before it became ready.
 </Callout>
 
-```ts
-import type { AudioBus } from '@codexo/exojs/audio';
-import { BitCrusherEffect, GranularEffect, PitchShiftEffect, VocoderEffect } from '@codexo/exojs/audio/dsp';
-
-declare const modulatorBus: AudioBus;
-
-// Granular pitch shifting (0.25x to 4x)
-const shifter = new PitchShiftEffect({ pitch: 1.2, wet: 1.0 });
-
-// Cross-synthesis between a carrier signal and a modulator bus
-const vocoder = new VocoderEffect({ modulator: modulatorBus, numBands: 14 });
-
-// Slices input into short grains with random pitch and time offset
-const granular = new GranularEffect({ grainSize: 0.05, density: 50, wet: 1.0 });
-
-// Lo-fi bit-depth and sample-rate reduction
-const crusher = new BitCrusherEffect({ bits: 4, frequencyReduction: 0.3, wet: 0.8 });
-```
+<SourceSnippet source="examples/guides/audio-effects/recipes.ts" region="create-worklets" title="Create worklets" />
 
 All four have live `wet` controls. `PitchShiftEffect` exposes `pitch`; `GranularEffect` exposes `grainSize`, `density`, `spread`, `pitchMin`, and `pitchMax` for real-time grain cloud manipulation; `BitCrusherEffect` exposes `bits` (1..16, quantization depth) and `frequencyReduction` (0..1, sample-and-hold rate). The API reference documents the full constructor options for each.
 
@@ -337,40 +195,14 @@ All four have live `wet` controls. `PitchShiftEffect` exposes `pitch`; `Granular
 
 Bus-level filters affect everything on that bus. Create isolated chains for specific sound categories:
 
-```ts
-import { type Application } from '@codexo/exojs';
-import { AudioBus, LowpassFilter, Sound } from '@codexo/exojs/audio';
-import { ReverbEffect } from '@codexo/exojs/audio/dsp';
+<SourceSnippet source="examples/guides/audio-effects/recipes.ts" region="play-wind" title="Play wind" />
 
-declare const application: Application;
-declare const wind: Sound;
-
-const ambientBus = new AudioBus('ambient', { parent: application.audio.master });
-application.audio.registerBus(ambientBus);
-
-ambientBus.addEffect(new ReverbEffect({ wet: 0.6, durationSeconds: 3 }));
-ambientBus.addEffect(new LowpassFilter({ frequency: 800 }));
-
-// Route this play onto the ambient bus — reverb + lowpass applied.
-application.audio.play(wind, { bus: ambientBus, loop: true });
-```
-
-`registerBus` stores the bus by name, retrievable later via `app.audio.getBus('ambient')`. `unregisterBus` removes and destroys a custom bus. The three built-in buses (`master`, `music`, `sound`) cannot be unregistered.
+Call `playWind` once and keep its cleanup function. Calling that function stops the loop, unregisters the bus and releases both effects. While the bus is registered, use `app.audio.getBus('ambient')` to find it by name. `unregisterBus` removes and destroys a custom bus. The three built-in buses (`master`, `music`, `sound`) cannot be unregistered.
 
 ## Examples
 
-<a id="compressor"></a>
-<ExamplePreview chapter="audio-fx" slug="compressor" />
-
-Interactive compressor with live gain-reduction meter — drag sliders to adjust threshold, ratio, attack, and release.
-
-<a id="reverb-and-delay"></a>
-<ExamplePreview chapter="audio-fx" slug="reverb-and-delay" />
-
-One short sound through room, hall and echo presets on a bus, with a bypass toggle that keeps the source level unchanged for a dry/wet comparison.
-
 <a id="signal-graph"></a>
-<ExamplePreview chapter="audio-fx" slug="signal-graph" />
+[Open signal graph in the Playground](/ExoJS/playground/?version=current&example=audio-fx/signal-graph)
 
 The whole routing as a graph: a music and an effects lane, each with its own bus effects, both feeding a master bus with a limiter. Select a node to change its parameters or bypass it, and read each bus output on its meter.
 

@@ -7,11 +7,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { SceneNode } from '#core/SceneNode';
 
-const guide = readFileSync('site/src/content/guide/input/mouse-and-pointer.mdx', 'utf8');
+import { Color, Graphics, Text } from '../support/example-runtime';
+
+const gestures = readFileSync('examples/guides/mouse-and-pointer/recipes.ts', 'utf8');
 
 describe('executable teaching contracts', () => {
   it.each([Math.PI / 2, -Math.PI / 2])('follows a screen-space gesture of %s radians in the same direction', angleDelta => {
-    const callback = /application\.input\.onRotate\.add\(angleDelta => \{([\s\S]*?)\n\}\);/.exec(guide)?.[1];
+    const callback = /application\.input\.onRotate\.add\(angleDelta => \{([\s\S]*?)\n\s*\}\);/.exec(gestures)?.[1];
     expect(callback).toBeDefined();
     const map = new SceneNode();
     runInNewContext(callback!, { angleDelta, map });
@@ -31,7 +33,7 @@ describe('executable teaching contracts', () => {
     const status = vi.fn();
     const panel = { status, dispose: vi.fn() };
     class Scene {
-      app = { width: 1280, height: 720, backend: { stats } };
+      app = { width: 1280, height: 720, input: { onPointerTap: { subscribe: vi.fn() } }, backend: { stats } };
       systems = { add: (system: { postFrame(): void }) => phases.push(system) };
 
       track<T>(resource: T): T {
@@ -39,12 +41,16 @@ describe('executable teaching contracts', () => {
       }
     }
     interface Probe {
+      comparison: { text: string };
       init(): void;
-      draw(context: { stats: typeof stats; renderView(): void }): void;
+      draw(context: { stats: typeof stats; renderView(): void; render(): void }): void;
       buildField(): { setPosition(): void };
     }
     const Target = runInNewContext(`(${sceneSource})`, {
       Scene,
+      Graphics,
+      Color,
+      Text,
       Camera2D: class {
         resize() {}
 
@@ -60,14 +66,17 @@ describe('executable teaching contracts', () => {
     const scene = new Target();
     scene.buildField = () => ({ setPosition() {} });
     scene.init();
-    scene.draw({ stats, renderView() {} });
+    const context = { stats, renderView() {}, render() {} };
+    scene.draw(context);
     expect(status).not.toHaveBeenCalled();
     expect(phases).toHaveLength(1);
     stats.frameTimeMs = 20;
     phases[0]!.postFrame();
-    expect(status).toHaveBeenLastCalledWith(expect.stringContaining('2.00 ms CPU frame'));
+    expect(status).toHaveBeenLastCalledWith(expect.stringContaining('20.00 ms CPU frame'));
     stats.frameTimeMs = 80;
     phases[0]!.postFrame();
-    expect(status).toHaveBeenLastCalledWith(expect.stringContaining('9.80 ms CPU frame'));
+    expect(status).toHaveBeenLastCalledWith(expect.stringContaining('26.00 ms CPU frame'));
+    scene.draw(context);
+    expect(scene.comparison.text).toContain('Retained 26.00 ms');
   });
 });

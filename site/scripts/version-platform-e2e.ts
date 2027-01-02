@@ -184,8 +184,13 @@ try {
     await page.goto(`${origin}/ExoJS/next/`);
     const notice = page.locator('.version-notice[data-tone="development"]');
     await notice.waitFor();
-    assert.equal(await notice.getByRole('link', { name: 'Open stable' }).getAttribute('href'), '/ExoJS/');
-    assert((await notice.textContent())?.includes('Development preview'));
+    assert.equal(await notice.getByRole('link', { name: 'Switch to stable' }).getAttribute('href'), '/ExoJS/');
+    assert((await notice.textContent())?.includes('unreleased documentation'));
+    await notice.getByRole('button', { name: 'Dismiss version notice' }).click();
+    await page.reload();
+    await notice.waitFor({ state: 'hidden' });
+    await page.goto(`${origin}/ExoJS/next/playground/`);
+    assert.equal(await page.locator('.version-notice[data-next]').count(), 0);
   });
   await scenario('historic-version-notice', async page => {
     await page.goto(`${origin}/ExoJS/${archive}/`);
@@ -201,6 +206,49 @@ try {
     assert(await page.locator('#methods').isVisible());
     assert((await page.locator('[data-api-navigation-list] a[aria-current="page"]').count()) === 1);
     assert(page.url().endsWith('#methods'));
+
+    for (const width of [1024, 900, 768, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const sidebar = page.locator('[data-docs-sidebar]');
+
+      if (width > 760) {
+        assert(await sidebar.isVisible(), 'The API sidebar must occupy its column on tablets.');
+        assert.notEqual(await sidebar.getAttribute('aria-hidden'), 'true');
+      }
+
+      const link = page.locator('.api-sig .tok-link:has(.tok-preview)').first();
+      await page.keyboard.press('Tab');
+      await link.focus();
+      const hint = link.locator('.tok-preview');
+      await hint.waitFor({ state: 'visible' });
+      assert(
+        await hint.evaluate(el => {
+          const rect = el.getBoundingClientRect();
+          const row = el.closest('.name')?.getBoundingClientRect();
+
+          return (
+            rect.left >= 0 &&
+            rect.right <= innerWidth &&
+            (!row || getComputedStyle(el.closest('.name')!).overflowY === 'visible' || row.bottom >= rect.bottom)
+          );
+        }),
+        'The focused type hint must fit outside the signature without clipping.',
+      );
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, 'A type hint widens the document.');
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const toggle = page.locator('[data-docs-toggle]');
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    const drawer = page.locator('[data-docs-sidebar]');
+    assert(await drawer.evaluate(panel => panel.clientHeight <= innerHeight && panel.scrollHeight > panel.clientHeight));
+    await drawer.evaluate(panel => {
+      panel.scrollTop = panel.scrollHeight;
+    });
+    assert(await drawer.locator('[data-docs-close]').evaluate(button => button.getBoundingClientRect().top >= 0));
+    await page.keyboard.press('Escape');
+    assert(await toggle.evaluate(node => node === document.activeElement));
   });
   await scenario('next-api-mobile', async page => {
     await page.setViewportSize({ width: 390, height: 844 });

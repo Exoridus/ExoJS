@@ -1,8 +1,9 @@
 ---
 import GuidePartRedirect from '../../../components/pages/GuidePartRedirect.astro';
-import { GUIDE_PARTS } from '../../../lib/guide-structure';
+import { GUIDE_PART_DESTINATIONS, GUIDE_PARTS } from '../../../lib/guide-structure';
 
-export const getStaticPaths = () => GUIDE_PARTS.map(part => ({ params: { part: part.slug } }));
+export const getStaticPaths = () =>
+  [...new Set([...GUIDE_PARTS.map(part => part.slug), ...Object.keys(GUIDE_PART_DESTINATIONS)])].map(part => ({ params: { part } }));
 
 const partSlug = (Astro.params as Record<string, string | undefined>).part ?? '';
 ---

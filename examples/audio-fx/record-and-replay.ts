@@ -251,11 +251,12 @@ class RecordAndReplayScene extends Scene {
   }
 
   override draw(context: RenderingContext): void {
-    const { scale, width, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
-    const short = contentHeight < 280;
+    const { scale, width, topWidth, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const short = contentHeight < 310;
+    const tiny = contentHeight < 160;
     const margin = 20;
     const center = width / 2;
-    const orbitY = contentHeight * (short ? 0.65 : 0.7);
+    const orbitY = short ? contentHeight - 50 : contentHeight * 0.72;
     const orbitWidth = Math.max(30, Math.min(280, width * 0.34));
     const emitterX = center + Math.sin(this.phase) * orbitWidth;
     const emitterY = orbitY - 25 + Math.cos(this.phase) * 22;
@@ -264,20 +265,21 @@ class RecordAndReplayScene extends Scene {
     this.heading.style.fontSize = short ? 19 : 28;
     this.heading.setScale(scale).setPosition(margin * scale, 12 * scale);
     this.explanation.text = short
-      ? 'Raw stream or filtered PCM. Input monitoring stays off.'
+      ? 'Raw or filtered. Monitoring off.'
       : 'Raw captures the stream. Processed captures the lowpass-filtered voice.\nBoth return a Sound. The input closes when recording finishes.';
     this.explanation.style.fontSize = short ? 11 : 15;
-    this.explanation.setScale(scale).setPosition(margin * scale, (short ? 40 : 52) * scale);
+    this.explanation.setScale(scale).setPosition(margin * scale, (short ? 35 : 52) * scale);
     this.clipDetails.style.fontSize = short ? 12 : 17;
-    this.clipDetails.setScale(scale).setPosition(margin * scale, (short ? 59 : 103) * scale);
-    const plotY = short ? 95 : 175;
-    const plotHeight = short ? 13 : 42;
+    this.clipDetails.setScale(scale).setPosition(margin * scale, (tiny ? 9 : short ? 53 : 103) * scale);
+    this.clipDetails.layout = { maxWidth: (tiny ? topWidth : width) - 2 * margin, maxHeight: 24, overflow: 'ellipsis' };
+    const plotY = tiny ? contentHeight * 0.65 : short ? 87 : 175;
+    const plotHeight = short ? 6 : 22;
     const graphics = this.graphics.clear();
     graphics.setScale(scale);
     graphics.lineWidth = 1;
     graphics.lineColor = grid;
     graphics.drawLine(margin, plotY, width - margin, plotY);
-    graphics.drawLine(center - orbitWidth, orbitY - 25, center + orbitWidth, orbitY - 25);
+
     graphics.lineColor = accent;
     graphics.lineWidth = 1.5;
 
@@ -288,12 +290,22 @@ class RecordAndReplayScene extends Scene {
 
     graphics.drawPath(this.path);
     graphics.lineWidth = 0;
+
+    if (tiny) {
+      context.render(graphics);
+      context.render(this.clipDetails);
+
+      return;
+    }
+
     graphics.fillColor = accent;
     graphics.drawCircle(emitterX, emitterY, this.playing ? 12 : 8);
     graphics.fillColor = ink;
     graphics.drawCircle(center, orbitY + 35, 7);
     this.listenerLabel.setScale(scale).setPosition((center + 13) * scale, (orbitY + 28) * scale);
-    this.emitterLabel.setScale(scale).setPosition((emitterX + 16) * scale, (emitterY - 6) * scale);
+    this.emitterLabel
+      .setScale(scale)
+      .setPosition((emitterX > width - 122 ? emitterX - 115 : emitterX + 16) * scale, (emitterY - 6) * scale);
     context.render(graphics);
     context.render(this.heading);
     context.render(this.explanation);

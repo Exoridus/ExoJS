@@ -7,6 +7,7 @@ import { Widget } from './Widget';
 /** Where a {@link DockContainer} places a child. */
 export type DockRegion = 'top' | 'right' | 'bottom' | 'left' | 'center';
 
+/** Sets the area available for docking children along the container edges. */
 export interface DockContainerOptions {
   width?: number;
   height?: number;

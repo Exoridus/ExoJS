@@ -122,6 +122,17 @@ describe('project asset assistance', () => {
 });
 
 describe('portable example resources', () => {
+  it('ships both textures loaded by URL in the standalone sensor lesson', () => {
+    const path = 'guide-fixtures/enemy-sensors.ts';
+    const source = readFileSync(`examples/${path}`, 'utf8');
+    const prepared = prepareExampleAssets(path, source);
+    expect(prepared.assets).toEqual([
+      'vendor/exojs-assets/media/images/physics-wood-ball.png',
+      'vendor/exojs-assets/media/images/physics-metal-ball.png',
+    ]);
+    expect(prepareExampleAssets('src/custom.ts', source).assets).toEqual([]);
+  });
+
   it('resolves the Asset Browser manifest without the site import map in an exported project', () => {
     const path = 'debug-layer/asset-browser.ts';
     const source = readFileSync(`examples/${path}`, 'utf8');

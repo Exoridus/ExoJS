@@ -373,7 +373,7 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
     assert.equal(await sourceText(page), '  ', 'New models must insert two spaces on Tab.');
     const typing = performance.now();
     await typeSource(page, moduleSource);
-    await page.locator('[data-project-id] > header [data-status="saved"]').waitFor();
+    await page.locator('[data-example-header] [data-status="saved"]').waitFor();
     report.metrics.editAndSaveMs = performance.now() - typing;
     await explorer.getByTitle('src/widgets/Counter.tsx', { exact: true }).click();
     const counter = await sourceText(page);
@@ -511,7 +511,7 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
     page.once('dialog', dialog => void dialog.accept('Workspace regression project'));
     await editorAction(page, 'Rename project...');
     await page.getByRole('heading', { name: 'Workspace regression project', exact: true }).waitFor();
-    await page.locator('[data-project-id] > header [data-status="saved"]').waitFor();
+    await page.locator('[data-example-header] [data-status="saved"]').waitFor();
     const downloaded = page.waitForEvent('download');
     await editorAction(page, 'Export project');
     const archivePath = await (await downloaded).path();
@@ -542,8 +542,10 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
       editor.setPosition({ lineNumber: 7, column: 3 });
       editor.revealLineInCenter(7);
     });
-    await page.locator('[data-project-id] > header [data-status="saved"]').waitFor();
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.locator('[data-example-header] [data-status="saved"]').waitFor();
+    // Language workers can keep fetching declarations after the document is ready.
+    // Wait for the restored editor model and typings below.
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await waitForEditor(page);
     await page.getByRole('heading', { name: 'Workspace regression project', exact: true }).waitFor();
     assert((await activePath(page)).endsWith('/src/widgets/Counter.tsx'));

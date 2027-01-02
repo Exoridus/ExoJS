@@ -168,4 +168,5 @@ export class ClipAttachment {
   }
 }
 
+/** Drawing or clipping data held by a skeleton slot. Check the attachment kind before reading mesh vertices or region data. */
 export type Attachment = RegionAttachment | MeshAttachment | BoxAttachment | ClipAttachment;

@@ -32,6 +32,7 @@ export const isGltfArrayBuffer = (value: unknown): value is ArrayBuffer => {
   }
 };
 
+/** Identifies a glTF issue by code and document path so an author can locate the offending field. */
 export interface GltfDiagnostic {
   readonly code:
     | 'optional-extension'

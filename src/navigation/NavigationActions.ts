@@ -4,6 +4,7 @@ export interface NavigationExecution {
   cancel(): void;
 }
 
+/** Reports a failed traversal. Distinguish an incorrect exit from a timeout or stalled motion when planning a retry. */
 export type NavigationFailure = 'failed' | 'timeout' | 'wrong-exit' | 'stalled';
 
 /** Immutable handler set. Factories run only at entry and must return independent operations. */

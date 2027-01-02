@@ -26,6 +26,7 @@ export interface MusicalTrackBinding {
   readonly solo?: boolean;
 }
 
+/** Marks the start and end of the passage to repeat during sequence playback. */
 export interface MusicalSequenceLoop {
   readonly start: number;
   readonly end: number;

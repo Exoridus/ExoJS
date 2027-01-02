@@ -1,6 +1,7 @@
 import type { EnvelopeOptions } from './Envelope';
 import type { Sound } from './Sound';
 
+/** Maps a sample to a range of keys and velocities. Use rootNote for the original pitch or fixedPitch to play the same pitch across keys. */
 export interface AudioRegionOptions {
   /** Borrowed decoded sample or Sound clip. */
   readonly sound: Sound;

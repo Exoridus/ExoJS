@@ -76,7 +76,7 @@ class MultitouchScene extends Scene {
 
     // Reusable label pool - one Text per possible touch, repositioned each frame.
     for (let i = 0; i < MAX_TOUCHES; i++) {
-      this.labels.push(new Text('', { fillColor: Color.white, fontSize: 16 }).setAnchor(0.5));
+      this.labels.push(new Text('', { fillColor: new Color(10, 12, 20), fontWeight: 'bold', fontSize: 14 }).setAnchor(0.5));
     }
 
     this.gestureShape.fillColor = new Color(151, 226, 60, 0.7);
@@ -109,7 +109,7 @@ class MultitouchScene extends Scene {
       .setRotation(this.gestureDegrees);
 
     for (const label of this.labels) {
-      label.setScale(fit.scale);
+      label.setScale(Math.min(fit.scale, 3));
     }
 
     this.refreshHud();
@@ -119,17 +119,27 @@ class MultitouchScene extends Scene {
     context.render(this.gestureShape);
     this.graphics.clear();
 
+    const [first, second] = this.pointers.values();
+
+    if (first && second) {
+      this.graphics.lineColor = Color.white;
+      this.graphics.lineWidth = 4;
+      this.graphics.moveTo(first.x, first.y);
+      this.graphics.lineTo(second.x, second.y);
+      this.graphics.lineWidth = 0;
+    }
+
     let index = 0;
 
     for (const touch of this.pointers.values()) {
       const color = colors[index % colors.length];
 
       this.graphics.fillColor = color;
-      this.graphics.drawCircle(touch.x, touch.y, 28);
+      this.graphics.drawCircle(touch.x, touch.y, 48);
 
       const label = this.labels[index];
 
-      label.text = `${index + 1}·#${touch.id}`;
+      label.text = `#${touch.id}`;
       label.setPosition(touch.x, touch.y);
 
       index++;

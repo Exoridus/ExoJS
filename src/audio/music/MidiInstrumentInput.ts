@@ -3,6 +3,7 @@ import type { AudioInstrument } from '#audio/AudioInstrument';
 import type { AudioSystem } from '#audio/AudioSystem';
 import { InstrumentPerformance } from '#audio/InstrumentPerformance';
 
+/** Carries a MIDI controller number and value for a channel at the input timestamp. */
 export interface MidiControlEvent {
   /** Zero-based MIDI channel. */
   readonly channel: number;
@@ -12,6 +13,7 @@ export interface MidiControlEvent {
   readonly receivedTime: number;
 }
 
+/** Reports channel pressure or pressure on an individual note, together with the time of receipt. */
 export interface MidiPressureEvent {
   readonly channel: number;
   /** Undefined for channel pressure; otherwise the MIDI key receiving polyphonic pressure. */
@@ -20,6 +22,7 @@ export interface MidiPressureEvent {
   readonly receivedTime: number;
 }
 
+/** Identifies a received clock or transport message with its timestamp and optional song position. */
 export interface MidiClockEvent {
   readonly type: 'clock' | 'start' | 'continue' | 'stop' | 'position';
   /** Song position in MIDI beats (six clock pulses), only for a position message. */
@@ -34,6 +37,7 @@ const clockMessages = new Map<number, MidiClockEvent['type']>([
   [0xfc, 'stop'],
 ]);
 
+/** Routes selected MIDI channels to an instrument bus and connects control, pressure and clock handlers. */
 export interface MidiInstrumentInputOptions {
   /** Optional destination for notes received through this input. */
   readonly bus?: AudioBus;

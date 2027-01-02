@@ -22,6 +22,7 @@ import {
 import { readGltfNodeLight } from './gltfLights';
 import { checkSceneExtension, type GltfVariantMaterials, readInstanceTransforms } from './gltfSceneExtensions';
 
+/** Places a node in the imported hierarchy and links its transform to optional mesh, skin, light or camera data. */
 export interface GltfNodeDefinition {
   readonly name: string;
   readonly children: readonly number[];
@@ -39,6 +40,7 @@ export interface GltfNodeDefinition {
   readonly matrixAuthored: boolean;
 }
 
+/** Lists the root nodes of one named glTF scene. Descendants are reached through the child indices of each node. */
 export interface GltfSceneDefinition {
   readonly name: string;
   readonly nodes: readonly number[];
@@ -63,6 +65,7 @@ export type GltfCameraDefinition =
       readonly zfar: number;
     };
 
+/** Maps vertex attributes and indices to accessors and specifies how to assemble and shade a primitive. */
 export interface GltfPrimitiveDefinition {
   readonly attributes: Readonly<Record<string, GltfAccessor>>;
   readonly indices: GltfAccessor | undefined;
@@ -72,6 +75,7 @@ export interface GltfPrimitiveDefinition {
   readonly targets: ReadonlyArray<Readonly<Record<string, GltfAccessor>>>;
 }
 
+/** Describes the primitive records and initial morph weights stored in a glTF mesh. */
 export interface GltfMeshDefinition {
   readonly name: string;
   readonly primitives: readonly GltfPrimitiveDefinition[];

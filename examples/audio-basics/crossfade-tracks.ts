@@ -24,9 +24,8 @@ class CrossfadeTracksScene extends Scene {
   private graphics!: Graphics;
   private labelA!: Text;
   private labelB!: Text;
-  private nowPlaying!: Text;
   private tapPrompt!: Text;
-  // Canvas-relative layout computed in init().
+  // The mixer keeps its split at the center when the controls open.
   private meterAX = 0;
   private meterBX = 0;
   private meterBaseY = 0;
@@ -34,13 +33,12 @@ class CrossfadeTracksScene extends Scene {
 
   override async load(): Promise<void> {
     const app = this.app;
-    const { width, height } = app;
+    const { width } = app;
 
     // Spread the two meters across the wide canvas: each sits a third of the
     // way in from its side, centred on the meter width.
     this.meterAX = width * 0.33 - METER_W / 2;
     this.meterBX = width * 0.67 - METER_W / 2;
-    this.meterBaseY = height * 0.82;
 
     // Music is a non-leaf resource kind (no seamless placeholder), so each
     // track is loaded directly through `{ type: 'music', source }` and awaited. Both
@@ -51,21 +49,9 @@ class CrossfadeTracksScene extends Scene {
     ]);
 
     this.graphics = new Graphics();
-    this.labelA = new Text('Lo-Fi Rhodes', { fillColor: Color.white, fontSize: 22, align: 'center' })
-      .setAnchor(0.5, 0.5)
-      .setPosition(this.meterAX + METER_W / 2, height * 0.26);
-    this.labelB = new Text('Atmospheric Synth', { fillColor: Color.white, fontSize: 22, align: 'center' })
-      .setAnchor(0.5, 0.5)
-      .setPosition(this.meterBX + METER_W / 2, height * 0.26);
-    this.nowPlaying = new Text('', { fillColor: Color.white, fontSize: 20, align: 'center' })
-      .setAnchor(0.5, 0.5)
-      .setPosition(width / 2, height * 0.15);
-
-    // Shown while the browser still blocks audio (`app.audio.locked`); the
-    // first click or keypress unlocks it and the queued music starts.
-    this.tapPrompt = new Text('Click or press any key to start audio', { fillColor: Color.white, fontSize: 22, align: 'center' })
-      .setAnchor(0.5, 0.5)
-      .setPosition(width / 2, height - 48);
+    this.labelA = new Text('', { fillColor: Color.white, align: 'center' }).setAnchor(0.5);
+    this.labelB = new Text('', { fillColor: Color.white, align: 'center' }).setAnchor(0.5);
+    this.tapPrompt = new Text('Tap a side to start audio', { fillColor: Color.white, align: 'center' }).setAnchor(0.5);
 
     // Core defers playback until the AudioContext unlocks on the first
     // gesture, then starts automatically - start both loops (B silent) so
@@ -73,9 +59,16 @@ class CrossfadeTracksScene extends Scene {
     this.trackAVoice = app.audio.play(this.trackA, { loop: true, volume: PEAK });
     this.trackBVoice = app.audio.play(this.trackB, { loop: true, volume: 0 });
 
+    this.track(
+      this.app.input.onPointerTap.subscribe(pointer => {
+        if (pointer.y >= this.labelA.y && pointer.y <= this.meterBaseY) {
+          this.panel.set('track', pointer.x < width / 2 ? 'Track A' : 'Track B');
+        }
+      }),
+    );
     this.panel = demoPanel({
       scene: this,
-      corner: 'bottom-left',
+      layout: 'bar',
       controls: { track: choice('Track', ['Track A', 'Track B']) },
       onChange: (_key, value) => this.selectTrack(value === 'Track B' ? 1 : 0),
     });
@@ -115,7 +108,7 @@ class CrossfadeTracksScene extends Scene {
   }
 
   private drawMeter(x: number, level: number, active: boolean, color: Color): void {
-    const height = METER_H;
+    const height = Math.max(0, Math.min(METER_H, this.meterBaseY - this.labelA.y - 44));
     const baseY = this.meterBaseY;
     const width = METER_W;
 
@@ -139,6 +132,16 @@ class CrossfadeTracksScene extends Scene {
 
   override draw(context: RenderingContext): void {
     const app = this.app;
+    const { scale, contentHeight, topWidth, width } = this.panel.fit(app, app.canvas as HTMLCanvasElement);
+    const labelY = Math.max((topWidth < width ? 56 : 16) * scale, contentHeight * scale * 0.18);
+    const fontSize = Math.min(42, 13 * scale);
+    this.labelA.style.fontSize = fontSize;
+    this.labelB.style.fontSize = fontSize;
+    this.labelA.setPosition(this.meterAX + METER_W / 2, labelY);
+    this.labelB.setPosition(this.meterBX + METER_W / 2, labelY);
+    this.tapPrompt.style.fontSize = fontSize;
+    this.tapPrompt.setPosition(app.width / 2, (contentHeight - 13) * scale);
+    this.meterBaseY = (contentHeight - (app.audio.locked ? 28 : 10)) * scale;
     this.graphics.clear();
 
     const aLevel = PEAK * (1 - this.mix);
@@ -150,12 +153,10 @@ class CrossfadeTracksScene extends Scene {
 
     this.labelA.text = `Track A  ${Math.round((aLevel / PEAK) * 100)}%`;
     this.labelB.text = `Track B  ${Math.round((bLevel / PEAK) * 100)}%`;
-    this.nowPlaying.text = `Active: Track ${aActive ? 'A' : 'B'}`;
 
     context.render(this.graphics);
     context.render(this.labelA);
     context.render(this.labelB);
-    context.render(this.nowPlaying);
 
     if (app.audio.locked) {
       context.render(this.tapPrompt);
@@ -169,7 +170,6 @@ class CrossfadeTracksScene extends Scene {
     this.graphics?.destroy();
     this.labelA?.destroy();
     this.labelB?.destroy();
-    this.nowPlaying?.destroy();
     this.tapPrompt?.destroy();
     super.destroy();
   }

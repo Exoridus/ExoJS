@@ -1,7 +1,8 @@
 import MonacoReactEditor, { type OnMount } from '@monaco-editor/react';
 import * as monaco from 'monaco-editor';
-import { type RefObject, useCallback, useEffect, useId, useImperativeHandle, useRef, useState, useSyncExternalStore } from 'react';
+import { type RefObject, useCallback, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 
+import { defineEditorTheme } from '../lib/editor-theme';
 import { compileProjectSources, isProjectSourcePath } from '../lib/playground-compiler';
 import { PlaygroundCompileError } from '../lib/PlaygroundCompileError';
 import { type ProjectRunSnapshot, sameProjectRunSnapshot } from '../lib/project-run-snapshot';
@@ -12,6 +13,8 @@ import { AssetIntelligence } from './AssetIntelligence';
 import { configureModelIndentation, editorOptions, observeEditorLayout } from './editor-layout';
 import type { EditorCodeProps, EditorDiagnostic } from './EditorCode';
 import styles from './EditorCode.module.scss';
+import { useEditorTheme } from './EditorTheme';
+import { Glyph } from './Glyph';
 import { ProjectExplorer } from './ProjectExplorer';
 import { css } from './react-utils';
 
@@ -149,15 +152,6 @@ const isEditableFile = (project: PlaygroundProject, path: string): boolean => {
   return file?.kind === 'text' && (!file.ownership || file.ownership === 'editable');
 };
 
-const subscribeTheme = (onChange: () => void): (() => void) => {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-
-  return () => observer.disconnect();
-};
-
-const editorTheme = (): string => (document.documentElement.getAttribute('data-theme') === 'light' ? 'vs' : 'vs-dark');
-
 const assetType = (path: string): string => {
   const extension = path.split('.').pop()?.toLowerCase() ?? '';
 
@@ -187,7 +181,6 @@ export const ProjectCode = ({
   readOnly = false,
   runOnMount = false,
 }: ProjectCodeProps): JSX.Element => {
-  const theme = useSyncExternalStore(subscribeTheme, editorTheme, () => 'vs-dark');
   const [activeFile, setActiveFile] = useState(activeProjectFile ?? project.activeFile);
   const [openFiles, setOpenFiles] = useState(project.openFiles.length ? project.openFiles : [project.entryPath]);
   const [ready, setReady] = useState(false);
@@ -200,6 +193,7 @@ export const ProjectCode = ({
   const [compiledCode, setCompiledCode] = useState<string | null>(null);
   const [assetUrl, setAssetUrl] = useState<string | null>(null);
   const [showMenu, setShowMenu] = useState(false);
+  const { selector, theme } = useEditorTheme();
   const [wordWrap, setWordWrap] = useState(false);
   const [showAssets, setShowAssets] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -603,6 +597,11 @@ export const ProjectCode = ({
     void request.catch(error => {
       if (!cancelled) {
         setTypingsError(errorMessage(error));
+
+        if (runOnMount && !initialRunRef.current) {
+          callbacksRef.current.onRunStatus?.('error');
+        }
+
         typingsDiagnosticRef.current = {
           path: projectRef.current.entryPath,
           source: 'module',
@@ -639,7 +638,7 @@ export const ProjectCode = ({
         defaults.setCompilerOptions({ ...defaults.getCompilerOptions(), paths: {} });
       }
     };
-  }, [invalidateFootguns, languageService, publishDiagnostics, scheduleFootguns, selectedVersionId, typingsRetry]);
+  }, [invalidateFootguns, languageService, publishDiagnostics, runOnMount, scheduleFootguns, selectedVersionId, typingsRetry]);
 
   const triggerRefresh = useCallback(async (): Promise<void> => {
     if (readOnlyRef.current || !editorRef.current) {
@@ -1004,6 +1003,11 @@ export const ProjectCode = ({
   useImperativeHandle(
     ref,
     () => ({
+      stopPreview(): void {
+        executionConsentRef.current = false;
+        runGenerationRef.current++;
+        clearTimeout(autoRunTimerRef.current ?? undefined);
+      },
       triggerRefresh(): void {
         void triggerRefresh();
       },
@@ -1221,13 +1225,14 @@ export const ProjectCode = ({
       className={css(styles, 'root')}
       data-editor-root
       data-project-editor
+      data-editor-theme={theme}
       data-compact={compact || undefined}
       aria-label={`Code editor for ${project.name}`}
     >
       <header className={css(styles, 'editor-header')}>
         <button
           type="button"
-          className={css(styles, 'more-button')}
+          className={css(styles, 'files-button')}
           aria-label={explorerOpen ? 'Hide file explorer' : 'Show file explorer'}
           title="File explorer"
           aria-controls={explorerId}
@@ -1236,18 +1241,85 @@ export const ProjectCode = ({
             publish({ ...projectRef.current, preferences: { ...projectRef.current.preferences, explorerOpen: !explorerOpen } })
           }
         >
-          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-            <rect x="2.5" y="3" width="15" height="14" rx="1.5" />
-            <path d="M7.5 3v14M10.5 7h4M10.5 10h4M10.5 13H13" />
-          </svg>
+          <Glyph name="files" size={16} />
+          Files
         </button>
-        <h2>Editor</h2>
+        <div className={css(styles, 'file-tabs')} role="tablist" aria-label="Project files">
+          {openFiles
+            .filter(path => project.files[path])
+            .map(path => (
+              <div className={css(styles, 'project-tab')} key={path} role="presentation">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!showCompiled && activeFile === path}
+                  tabIndex={!showCompiled && activeFile === path ? 0 : -1}
+                  title={path}
+                  onClick={() => selectFile(path)}
+                  onKeyDown={event => {
+                    const tabs = openFiles.filter(path => project.files[path]);
+                    const index = tabs.indexOf(path);
+                    let next = -1;
+
+                    switch (event.key) {
+                      case 'ArrowRight':
+                        next = (index + 1) % tabs.length;
+                        break;
+                      case 'ArrowLeft':
+                        next = (index + tabs.length - 1) % tabs.length;
+                        break;
+                      case 'Home':
+                        next = 0;
+                        break;
+                      case 'End':
+                        next = tabs.length - 1;
+                        break;
+                    }
+
+                    if (next >= 0) {
+                      event.preventDefault();
+                      selectFile(tabs[next]);
+                      const tab = event.currentTarget.closest('[role="tablist"]')?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[
+                        next
+                      ];
+                      tab?.focus();
+                    }
+                  }}
+                >
+                  {path.split('/').pop()}
+                </button>
+                {openFiles.length > 1 && (
+                  <button
+                    type="button"
+                    className={css(styles, 'close-tab')}
+                    aria-label={`Close ${path}`}
+                    title={`Close ${path}`}
+                    onClick={event => {
+                      const tabs = event.currentTarget.closest('[role="tablist"]');
+                      closeFile(path);
+                      // The pressed button leaves with its tab.
+                      requestAnimationFrame(() => tabs?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus());
+                    }}
+                  >
+                    <Glyph name="close" size={12} />
+                  </button>
+                )}
+              </div>
+            ))}
+          {showCompiled && (
+            <button type="button" role="tab" aria-selected="true" onClick={openCompiled}>
+              Compiled JavaScript
+            </button>
+          )}
+        </div>
+
         {!typesReady && (
           <span role="status" data-typings-status={typingsError ? 'error' : 'loading'} className={css(styles, 'header-status')}>
             {typingsError ? 'Types unavailable' : 'Loading types...'}
           </span>
         )}
         {leading}
+        {selector}
         {controls}
       </header>
       {ready && !readOnly && !showCompiled && isEditableFile(project, activeFile) && (
@@ -1266,67 +1338,6 @@ export const ProjectCode = ({
             <ProjectExplorer project={project} onChange={publish} onSelect={selectFile} readOnly={readOnly} />
           </div>
           <div className={css(styles, 'code-pane')}>
-            <div className={css(styles, 'file-tabs')} role="tablist" aria-label="Project files">
-              {openFiles
-                .filter(path => project.files[path])
-                .map(path => (
-                  <div className={css(styles, 'project-tab')} key={path} role="presentation">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={!showCompiled && activeFile === path}
-                      tabIndex={!showCompiled && activeFile === path ? 0 : -1}
-                      title={path}
-                      onClick={() => selectFile(path)}
-                      onKeyDown={event => {
-                        const tabs = openFiles.filter(path => project.files[path]);
-                        const index = tabs.indexOf(path);
-                        let next = -1;
-
-                        switch (event.key) {
-                          case 'ArrowRight':
-                            next = (index + 1) % tabs.length;
-                            break;
-                          case 'ArrowLeft':
-                            next = (index + tabs.length - 1) % tabs.length;
-                            break;
-                          case 'Home':
-                            next = 0;
-                            break;
-                          case 'End':
-                            next = tabs.length - 1;
-                            break;
-                        }
-
-                        if (next >= 0) {
-                          event.preventDefault();
-                          selectFile(tabs[next]);
-                          const tab = event.currentTarget.closest('[role="tablist"]')?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[
-                            next
-                          ];
-                          tab?.focus();
-                        }
-                      }}
-                    >
-                      {path.split('/').pop()}
-                    </button>
-                    <button
-                      type="button"
-                      className={css(styles, 'close-tab')}
-                      aria-label={`Close ${path}`}
-                      disabled={openFiles.length <= 1}
-                      onClick={() => closeFile(path)}
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
-              {showCompiled && (
-                <button type="button" role="tab" aria-selected="true" onClick={openCompiled}>
-                  Compiled JavaScript
-                </button>
-              )}
-            </div>
             {active?.kind === 'asset' && !showCompiled && (
               <div className={css(styles, 'asset-preview')}>
                 <h3>{activeFile}</h3>
@@ -1349,7 +1360,10 @@ export const ProjectCode = ({
               hidden={active?.kind === 'asset' && !showCompiled}
             >
               <MonacoReactEditor
-                beforeMount={languageService.initialize}
+                beforeMount={api => {
+                  defineEditorTheme(api);
+                  languageService.initialize();
+                }}
                 onMount={onMount}
                 defaultPath={modelUrl(project.id, selectedVersionId, project.entryPath)}
                 defaultValue={entryFile?.kind === 'text' ? entryFile.content : ''}

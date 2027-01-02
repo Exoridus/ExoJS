@@ -427,6 +427,20 @@ Files:
 - `images/cursor-pointer.svg`
 - `licenses/kenney-cursor-pack.txt`
 
+## Kenney Tappy Plane
+
+- Author: Kenney (kenney.nl)
+- License: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Source: https://kenney.nl/assets/tappy-plane
+
+Files:
+
+- `images/flight-biplane.png`
+- `images/flight-crag.png`
+- `images/flight-ground.png`
+- `images/flight-range.png`
+- `licenses/kenney-tappy-plane.txt`
+
 ## Kenney Input Prompts
 
 - Author: Kenney (kenney.nl)
@@ -462,6 +476,18 @@ Files:
 - `images/isometric-landscape-tile-030.png`
 - `images/isometric-landscape-tile-040.png`
 - `licenses/kenney-isometric-tiles-landscape.txt`
+
+## Kenney Jumper Pack
+
+- Author: Kenney (kenney.nl)
+- License: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Source: https://kenney.nl/assets/jumper-pack
+
+Files:
+
+- `images/jumper-ledge.png`
+- `images/jumper-rabbit.png`
+- `licenses/kenney-jumper-pack.txt`
 
 ## Kenney Fish Pack
 
@@ -591,11 +617,14 @@ Files:
 Files:
 
 - `images/space-boss-red.png`
+- `images/space-charge.png`
 - `images/space-enemy-red.png`
+- `images/space-hazard.png`
 - `images/space-laser-blue.png`
 - `images/space-meteor-brown.png`
 - `images/space-meteor-grey.png`
 - `images/space-ship-blue.png`
+- `images/space-stars.png`
 - `licenses/kenney-space-shooter-remastered.txt`
 
 ## Kenney Tiny Dungeon
@@ -1077,6 +1106,29 @@ Fish Pack 2.0
 ###############################################################################
 ```
 
+### licenses/kenney-jumper-pack.txt
+
+```text
+Jumper Pack
+	by Kenney Vleugels for Kenney (www.kenney.nl)
+
+			------------------------------
+
+	License (Creative Commons Zero, CC0)
+	http://creativecommons.org/publicdomain/zero/1.0/
+
+	You may use these textures/photographs in personal and commercial projects.
+	Credit (Kenney or www.kenney.nl) would be nice but is not mandatory.
+
+			------------------------------
+
+	Donate:   http://support.kenney.nl
+	Request:  http://request.kenney.nl
+
+	Follow on Twitter for updates:
+	@KenneyWings
+```
+
 ### licenses/kenney-light-masks.txt
 
 ```text
@@ -1314,6 +1366,33 @@ Simple Space
 	Credit (Kenney or www.kenney.nl) would be nice but is not mandatory.
 
 ###############################################################################
+```
+
+### licenses/kenney-tappy-plane.txt
+
+```text
+Tappy Plane (1.1)
+
+	Created/distributed by Kenney (www.kenney.nl)
+	Creation date: 14-02-2014
+
+			------------------------------
+
+	License: (Creative Commons Zero, CC0)
+	http://creativecommons.org/publicdomain/zero/1.0/
+
+	You can use this content for personal, educational, and commercial purposes.
+
+	Support by crediting 'Kenney' or 'www.kenney.nl' (this is not a requirement)
+
+			------------------------------
+
+	Website : www.kenney.nl
+	Donate  : www.kenney.nl/donate
+
+	Patreon : patreon.com/kenney
+
+	Follow on Twitter: @KenneyNL
 ```
 
 ### licenses/kenney-tiny-dungeon.txt

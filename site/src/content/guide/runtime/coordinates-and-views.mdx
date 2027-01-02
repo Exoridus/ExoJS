@@ -24,13 +24,17 @@ A position needs a coordinate space. Most placement and camera bugs come from pa
 
 ## A camera describes the shot; a view presents it
 
+<ExamplePreview chapter="application-scenes" slug="world-vs-screen-coords" />
+
+Move a target with WASD, arrows or a stick while View follows it. Press F for free-camera dragging, zoom at the pointer and compare screen/world coordinates. The wheel and + / - zoom around the pointer, including while following: the view keeps the resulting offset from the target. Press F again to return to centered follow. The small pointer readout uses both `screenToWorld()` and `worldToScreen()`. It does not place markers. Movement requires a keyboard or controller; free-camera dragging also accepts touch.
+
 [`Camera2D`](/ExoJS/api/camera2-d/) owns center, size, rotation, zoom and the orthographic projection. It has no canvas or output target. A [`View`](/ExoJS/api/view/) combines a camera with a render root, a normalized viewport and an optional RenderTexture destination. Two Views can borrow the same camera while presenting it in different regions or targets.
 
-With center `(400, 300)` and size `(800, 600)`, an unrotated, unzoomed full-canvas view shows world coordinates from `(0, 0)` to `(800, 600)`. Move its center to scroll; change its zoom to show more or less world. `setZoom(2)` shows half the world extent at twice the apparent scale.
+With center `(400, 300)` and size `(800, 600)`, an unrotated, unzoomed full-canvas view shows world coordinates from `(0, 0)` to `(800, 600)`. Move its center to scroll. Change its zoom to show more or less world. `setZoom(2)` shows half the world extent at twice the apparent scale.
 
 Use `context.view` for the scene's normal view, or construct a View with `root` and call `context.renderView(view)`. The existing `context.render(root, { view })` and `renderTo` APIs remain available. `context.screenView` supplies a screen-fixed view for explicit overlays. `scene.ui` already uses the automatic UI path and should not be rendered again manually.
 
-A View borrows an explicitly supplied camera, root and target. Track each owned resource with `scene.track(...)` or destroy it when its owner ends. A View constructed with pose options or the existing `new View(x, y, width, height)` form creates and owns its Camera2D. Direct access such as `view.center`, `view.setZoom(...)` and `view.follow(...)` forwards to that same camera; it does not maintain a second pose.
+A View borrows an explicitly supplied camera, root and target. Track each owned resource with `scene.track(...)` or destroy it when its owner ends. A View constructed with pose options or the existing `new View(x, y, width, height)` form creates and owns its Camera2D. Direct access such as `view.center`, `view.setZoom(...)` and `view.follow(...)` forwards to that same camera. It does not maintain a second pose.
 
 Destroying a View releases its own viewport and any camera it created. Borrowed cameras, roots and targets stay alive. Destroying a borrowed camera makes all Views using it unusable. If several presentations need independent movement, give them separate cameras.
 
@@ -38,15 +42,15 @@ Destroying a View releases its own viewport and any camera it created. Borrowed 
 
 Existing View subclasses can keep overriding the protected `updateTransform()` and `updateBounds()` hooks and calling their superclass implementations. The hooks still run lazily when the camera becomes dirty, including overrides declared as class fields. They operate on the View's owned camera state, so projection, inverse conversion and visibility bounds remain connected.
 
-View subclasses always own their camera and reject the new `{ camera }` borrowing option, even when a particular subclass has no projection override. To share custom projection between presentations, put the overrides in a `Camera2D` subclass and pass that camera to ordinary `new View({ camera, ... })` instances. Custom public projection getters should also move to Camera2D; the legacy compatibility contract covers the protected recomputation hooks.
+View subclasses always own their camera and reject the new `{ camera }` borrowing option, even when a particular subclass has no projection override. To share custom projection between presentations, put the overrides in a `Camera2D` subclass and pass that camera to ordinary `new View({ camera, ... })` instances. Custom public projection getters should also move to Camera2D. The legacy compatibility contract covers the protected recomputation hooks.
 
 ## Follow a world-space target
 
 A camera can follow a plain object with world-space `x`/`y`, or a `SceneNode`. For a SceneNode, `Camera2D.follow` and its `View.follow` forwarding method use `getWorldTransform()` and follow the transformed local `(0, 0)` origin, including RetainedContainer boundaries. This is not automatically the position pivot of an anchored sprite. Follow a parent node with a zero pivot when its position is the desired target.
 
-`getGlobalTransform()` can stop at a retained render-group boundary and is not a universal synonym for world coordinates. `getWorldTransform()` composes the full chain. Its translation transforms the local origin; to obtain the node's position pivot, transform `node.pivot` with that matrix. Public `contains`, `intersectsWith`, and `collidesWith` queries use world geometry, while render-group bounds/caches keep their own space.
+`getGlobalTransform()` can stop at a retained render-group boundary and is not a universal synonym for world coordinates. `getWorldTransform()` composes the full chain. Its translation transforms the local origin. To obtain the node's position pivot, transform `node.pivot` with that matrix. Public `contains`, `intersectsWith`, and `collidesWith` queries use world geometry, while render-group bounds/caches keep their own space.
 
-For a camera that combines smooth tracking, framing, bounds and shot transitions, use [`CameraRig`](/ExoJS/api/camera-rig/) and [`CameraController`](/ExoJS/api/camera-controller/). A rig describes the target and behaviors; a controller evaluates that recipe and writes a Camera2D, accepted directly or through a View. Register the controller in `scene.systems` so it advances with the scene. The [camera-follow recipe](/ExoJS/guide/recipes/camera-follow-and-parallax/) supplies the working setup and connects its camera position to parallax.
+For a camera that combines smooth tracking, framing, bounds and shot transitions, use [`CameraRig`](/ExoJS/api/camera-rig/) and [`CameraController`](/ExoJS/api/camera-controller/). A rig describes the target and behaviors. A controller evaluates that recipe and writes a Camera2D, accepted directly or through a View. Register the controller in `scene.systems` so it advances with the scene. The [camera-follow recipe](/ExoJS/guide/recipes/camera-follow-and-parallax/) supplies the working setup and connects its camera position to parallax.
 
 Only one active controller can own a camera, including across Views sharing it. While it does, the camera's legacy follow, bounds and shake advancement is suspended; configure those behaviors on the rig or controller. Independent cameras can have separate controllers. Target nodes still use their transformed local origin, so the same anchor and world-space rules apply.
 
@@ -60,13 +64,9 @@ Pointer coordinates arrive in logical canvas units. Convert them through the vie
 
 For a full-canvas camera whose design size matches the logical canvas, the two-argument `view.screenToWorld(x, y)` maps its design coordinates correctly as zoom changes; `app.screenToWorld(x, y)` uses the active camera. The four-argument overload explicitly includes the output size and normalized viewport. In split-screen, first choose the viewport under the pointer, then use that viewport's view with the canvas size as above. Converting with the other player's camera can yield a plausible point in the wrong part of the world. If hit testing needs a child's local coordinates, apply the appropriate world-to-local conversion afterward.
 
-`containsScreenPoint` excludes a viewport's right and bottom edges, so adjacent rectangles have one owner at a shared edge. For overlapping picture-in-picture regions, choose an input priority in the application. These helpers map coordinates; they do not automatically forward widget focus, pointer capture or native interaction subscriptions through multiple presentations. Automatic world interaction still uses its configured active view. The multi-view example below routes world commands explicitly and keeps its native UI in `scene.ui`.
+`containsScreenPoint` excludes a viewport's right and bottom edges, so adjacent rectangles have one owner at a shared edge. For overlapping picture-in-picture regions, choose an input priority in the application. These helpers map coordinates. They do not automatically forward widget focus, pointer capture or native interaction subscriptions through multiple presentations. Automatic world interaction still uses its configured active view. The multi-view example below routes world commands explicitly and keeps its native UI in `scene.ui`.
 
 Do not multiply pointer coordinates by DPR to repair a camera mismatch. The input system already supplies logical canvas coordinates; backing pixels are a rendering detail.
-
-<ExamplePreview chapter="application-scenes" slug="world-vs-screen-coords" />
-
-Move a target with WASD, arrows or a stick while View follows it; press F for free-camera dragging, zoom at the pointer and compare screen/world coordinates. The wheel and + / - zoom around the pointer, including while following: the view keeps the resulting offset from the target. Press F again to return to centered follow. The small pointer readout uses both `screenToWorld()` and `worldToScreen()`; it does not place markers. Movement requires a keyboard or controller; free-camera dragging also accepts touch.
 
 This example uses `view.follow(target)` with its default immediate tracking. The optional `lerp` is a factor per rendered frame, so the same value gives different smoothing at 60 and 144 Hz. For smoothing measured in seconds, use a rig's damping behavior or the explicit exponential target described above.
 
@@ -76,19 +76,19 @@ Keep one world state and give each player a separate Camera2D and View. Advance 
 
 <SourceSnippet source="examples/guides/coordinates-and-views/split-views.ts" region="split-views" language="ts" title="Two independent viewports without mutating shared view state" />
 
-Call `createSplitViews(scene, world, app.width, app.height)` during setup, update each `view.camera` from its player's world position, and call `drawSplitWorld(context, left, right)` from the scene's `draw`. The left viewport covers `[0, 0, 0.5, 1]`; the right covers `[0.5, 0, 0.5, 1]`. Viewport values are normalized fractions of the render surface, not world distances.
+Call `createSplitViews(scene, world, app.width, app.height)` during setup, update each `view.camera` from its player's world position, and call `drawSplitWorld(context, left, right)` from the scene's `draw`. The left viewport covers `[0, 0, 0.5, 1]`. The right covers `[0.5, 0, 0.5, 1]`. Viewport values are normalized fractions of the render surface, not world distances.
 
 The helper receives existing world content. It does not create players, bindings, or a second simulation. On resize, update each view's world size to match the intended aspect ratio while keeping its normalized viewport. Let the application's sizing policy determine the logical dimensions.
 
-`renderView` uses the existing native draw paths. An offscreen draw restores its target and view when its scope ends; a draw into the active target selects that View on the backend, while leaving `context.view` unchanged. The next `context.render(...)` selects its own requested or default view. Code that directly manipulates the backend must manage that state explicitly.
+`renderView` uses the existing native draw paths. An offscreen draw restores its target and view when its scope ends. A draw into the active target selects that View on the backend, while leaving `context.view` unchanged. The next `context.render(...)` selects its own requested or default view. Code that directly manipulates the backend must manage that state explicitly.
 
-Cameras shared by several Views advance legacy follow/shake once per RenderingContext step. A render call does not advance scene simulation. A View can also present a different compatible root by assigning `view.root`; the root keeps its existing parent and lifecycle owner. Its full authored ancestor transform still applies, including retained transform boundaries, so frame the camera in that root's true world coordinates.
+Cameras shared by several Views advance legacy follow/shake once per RenderingContext step. A render call does not advance scene simulation. A View can also present a different compatible root by assigning `view.root`. The root keeps its existing parent and lifecycle owner. Its full authored ancestor transform still applies, including retained transform boundaries, so frame the camera in that root's true world coordinates.
 
 <ExamplePreview chapter="application-scenes" slug="multi-view-split-screen" />
 
 The canonical example assigns WASD or the first controller to one player, and arrows or the second controller to the other. Controller slots are runtime input assignments, not permanent physical-controller identities.
 
-<ExamplePreview chapter="showcase" slug="orbital-survey" />
+[Open orbital survey in the Playground](/ExoJS/playground/?version=current&example=showcase/orbital-survey)
 
 Orbital Survey uses the Camera2D/View options API to switch between two and four cameras over one fleet simulation. Click a world viewport to give that craft a waypoint. Its native UI stays in one screen space while the hangar preview uses a separate offscreen camera and target.
 
@@ -96,7 +96,7 @@ Orbital Survey uses the Camera2D/View options API to switch between two and four
 
 For a global HUD, use `scene.ui` or render explicitly with `context.screenView`. For player-local HUDs, define each player's UI region deliberately instead of letting the last world viewport leak into the overlay.
 
-A minimap or picture-in-picture view follows the same model: choose a second camera and a smaller viewport, or render into an owned texture for later composition. A render texture adds a lifetime, resize policy, and sampling boundary; see [Render targets](/ExoJS/guide/rendering/render-targets/).
+A minimap or picture-in-picture view follows the same model: choose a second camera and a smaller viewport, or render into an owned texture for later composition. A render texture adds a lifetime, resize policy, and sampling boundary. See [Render targets](/ExoJS/guide/rendering/render-targets/).
 
 <ExamplePreview chapter="application-scenes" slug="picture-in-picture" />
 
@@ -110,7 +110,7 @@ An on-demand View renders a root into a retained RenderTexture. Call it while th
 
 The helper receives content already owned by the scene or another explicit owner. Render the preview before the UI sprite that samples it. Its 512-by-512 target is independent of the camera's 256-by-256 world extent and the image's 256-by-256 displayed size. Moving the camera, modifying the root, resizing the target, changing the clear color or recovering the backend requests a new image. A failed render remains dirty.
 
-Use an exclusive target for each on-demand image. If another pass writes into it, or a time uniform or external GPU simulation changes without a node revision, call `view.requestRender()`. `View.clear` clears the whole destination, so several Views composing one target normally omit per-view clear and clear once before rendering all of them. On-demand rendering requires a texture destination; the canvas framebuffer cannot be treated as a saved image.
+Use an exclusive target for each on-demand image. If another pass writes into it, or a time uniform or external GPU simulation changes without a node revision, call `view.requestRender()`. `View.clear` clears the whole destination, so several Views composing one target normally omit per-view clear and clear once before rendering all of them. On-demand rendering requires a texture destination. The canvas framebuffer cannot be treated as a saved image.
 
 For an embedded preview, first map the pointer into the displayed image's normalized content coordinates:
 

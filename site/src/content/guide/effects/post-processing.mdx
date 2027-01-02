@@ -11,23 +11,31 @@ import Callout from '../../../components/Callout.astro';
 
 Post-processing means rendering a scene — or parts of one — into off-screen [`RenderTexture`](/ExoJS/api/render-texture/) targets, running filters on those targets, and compositing the results back onto the canvas. This is the pattern behind bloom, color grading, motion trails, screen-wide shader effects, and any multi-pass render flow where a filter treats the whole scene as one image.
 
-The building blocks — `RenderTexture` and `Filter` — are covered in their own chapters. This chapter is about composition: a [`RenderPipeline`](/ExoJS/api/render-pipeline/) holding an ordered list of passes, so the GPU produces a final frame that is more than the sum of individually drawn sprites. The two stock passes you compose are [`RenderNodePass`](/ExoJS/api/render-node-pass/) (renders a scene subtree) and [`CallbackRenderPass`](/ExoJS/api/callback-render-pass/) (runs an arbitrary draw callback); both accept a `{ target }` option that redirects their output into a `RenderTexture`.
+The building blocks — `RenderTexture` and `Filter` — are covered in their own chapters. This chapter is about composition: a [`RenderPipeline`](/ExoJS/api/render-pipeline/) holding an ordered list of passes, so the GPU produces a final frame that is more than the sum of individually drawn sprites. The two stock passes you compose are [`RenderNodePass`](/ExoJS/api/render-node-pass/) (renders a scene subtree) and [`CallbackRenderPass`](/ExoJS/api/callback-render-pass/) (runs an arbitrary draw callback). Both accept a `{ target }` option that redirects their output into a `RenderTexture`.
 
 ## A single post-process pass
 
-To soften an entire scene, draw its content into a colour texture, then run a filter over the image. Build the pipeline once in `init`, then run it each frame with `pipeline.execute(context)`:
+<a id="post-processing-chain"></a>
+<a id="render-pipeline"></a>
+Tap the canvas or press Space. The blur pass switches off and the composite reads the original scene texture. The overlay stays sharp because the UI pass runs after the composite. Switch the blur back on and compare the edges of the moving objects with the letters.
+
+<ExamplePreview chapter="render-targets" slug="render-pipeline" />
+
+A composable frame built once from a `RenderPipeline`: the world renders off-screen, a manually toggleable blur pass can be bypassed, a custom callback draws procedural geometry, and a nested UI pipeline overlays a HUD in screen space.
+
+To soften an entire scene, draw its content into a color texture, then run a filter over the image. Build the pipeline once in `init`, then run it each frame with `pipeline.execute(context)`:
 
 <SourceSnippet
   source="examples/guides/post-processing/blur-pipeline.ts"
   region="blur-pipeline"
   language="ts"
-  title="examples/guides/post-processing/blur-pipeline.ts"
+  title="Blur pipeline"
 />
 
-A [`RenderNodePass`](/ExoJS/api/render-node-pass/) renders a scene subtree; with a `target` it redirects that output into the texture (and `clear` clears the target first). The following `FilterPass` samples that texture, runs the blur and draws its result to the enclosing target. The pipeline runs its passes in order when you call `pipeline.execute(context)`.
+A [`RenderNodePass`](/ExoJS/api/render-node-pass/) renders a scene subtree. With a `target` it redirects that output into the texture (and `clear` clears the target first). The following `FilterPass` samples that texture, runs the blur and draws its result to the enclosing target. The pipeline runs its passes in order when you call `pipeline.execute(context)`.
 
 <Callout type="info" title="Count the passes before you add one">
-A pipeline entry describes a task. One blur entry can submit both a horizontal and a vertical sweep, followed by a composite. Use the pass inspector to locate the filter and its target. To count submitted draws, read the backend draw-call counter; a GPU capture shows which draws belong to each sweep.
+A pipeline entry describes a task. One blur entry can submit both a horizontal and a vertical sweep, followed by a composite. Use the pass inspector to locate the filter and its target. To count submitted draws, read the backend draw-call counter. A GPU capture shows which draws belong to each sweep.
 </Callout>
 
 ## Bloom (lite)
@@ -36,13 +44,13 @@ A pipeline entry describes a task. One blur entry can submit both a horizontal a
 The pipeline below is the teaching version: it shows how a multi-pass effect is assembled from parts you already have. For bloom in a project, use [`BloomFilter`](/ExoJS/api/bloom-filter/) — it extracts through a soft luminance knee, blurs on a downsampled chain and adds the result as light, none of which the hand-selected glow below does.
 </Callout>
 
-For a lamp with a halo, you already know which object emits light. Render that object into a transparent colour target, blur it, draw the sharp lamp, then add the blurred texture over it:
+For a lamp with a halo, you already know which object emits light. Render that object into a transparent color target, blur it, draw the sharp lamp, then add the blurred texture over it:
 
 <SourceSnippet
   source="examples/guides/post-processing/bloom-pipeline.ts"
   region="bloom-pipeline"
   language="ts"
-  title="examples/guides/post-processing/bloom-pipeline.ts"
+  title="Bloom pipeline"
 />
 
 Only objects submitted to the glow source acquire a halo. A bright HUD drawn afterwards stays sharp. Additive blending can saturate the base in SDR, so tune the halo tint or use the built-in bloom filter when luminance should select the highlights.
@@ -51,22 +59,11 @@ Only objects submitted to the glow source acquire a halo. A bright HUD drawn aft
 
 A `FilterPass` runs a filter, or a chain of them, from one texture into another - the pipeline form of the `filter.apply` call above. It borrows the intermediates between chain stages from the backend's texture pool and returns them when the pass ends, so a chain of any length needs no targets of your own:
 
-```ts
-import { BloomFilter, Container, FilterPass, LutFilter, RenderNodePass, RenderPipeline, RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
-import { Color } from '@codexo/exojs';
+<SourceSnippet source="examples/guides/post-processing/recipes.ts" region="create-pipeline" title="Create pipeline" />
 
-declare const world: Container;
-declare const grade: LutFilter;
+Call `createPipeline(this, world, grade)` once in `init()`. In `draw(context)`, call `pipeline.execute(context)`. The scene releases the pipeline first, then the bloom filter and render texture. The caller still owns `world` and `grade`.
 
-const sceneRt = new RenderTexture(800, 600, { format: TextureFormat.Rgba8Srgb });
-const bloom = new BloomFilter({ threshold: 0.7 });
-
-const pipeline = new RenderPipeline()
-  .addPass(new RenderNodePass(world, { target: sceneRt, clear: Color.black }))
-  .addPass(new FilterPass(sceneRt, [bloom, grade]));
-```
-
-Its intermediates take the size of the destination, so an effect that reaches outside its input is clipped at that edge - the opposite of a filter at a node, where the capture domain grows to the reach the effect declares. A frame has no room around it to grow into. An empty chain is a blit, which is how a pipeline puts an off-screen target on the canvas.
+The intermediate textures take the size of the destination, so an effect that reaches outside its input is clipped at that edge - the opposite of a filter at a node, where the capture domain grows to the reach the effect declares. A frame has no room around it to grow into. An empty chain is a blit, which is how a pipeline puts an off-screen target on the canvas.
 
 ## A screen-wide effect without a pipeline of your own
 
@@ -76,7 +73,7 @@ Everything above builds the frame by hand, which is the right shape when the fra
   source="examples/guides/post-processing/frame-passes.ts"
   region="frame-passes"
   language="ts"
-  title="examples/guides/post-processing/frame-passes.ts"
+  title="Frame passes"
 />
 
 The application owns this pipeline. The example adds its pass on activation, removes it during retention, and removes it before scene teardown releases the pass and filter. Preparing the scene in the background therefore leaves the currently visible scene alone.
@@ -89,14 +86,14 @@ Apply blur followed by a cool tint. The whole chain shares a source texture and 
   source="examples/guides/post-processing/nested-passes.ts"
   region="nested-passes"
   language="ts"
-  title="examples/guides/post-processing/nested-passes.ts"
+  title="Nested passes"
 />
 
-The scene owns the pipeline, filters and colour target. The pipeline owns its passes and borrows intermediate textures for the chain. If you call `filter.apply()` directly, supply distinct live input and output textures yourself.
+The scene owns the pipeline, filters and color target. The pipeline owns its passes and borrows intermediate textures for the chain. If you call `filter.apply()` directly, supply distinct live input and output textures yourself.
 
 ## Colour format of intermediate targets
 
-Every off-screen target in a pipeline that holds scene colour should be created with `format: TextureFormat.Rgba8Srgb`, or `Rgba16F` when the chain must keep values above display white. A plain `new RenderTexture(width, height)` stores linear values in eight bits, which quantizes the dark end of a blur or a fade. Keep the whole chain in one colour format and let the application's output transform run last: passes and filters never encode for the display themselves. The [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/) chapter describes the output transform.
+Every off-screen target in a pipeline that holds scene color should be created with `format: TextureFormat.Rgba8Srgb`, or `Rgba16F` when the chain must keep values above display white. A plain `new RenderTexture(width, height)` stores linear values in eight bits, which quantizes the dark end of a blur or a fade. Keep the whole chain in one color format and let the application's output transform run last: passes and filters never encode for the display themselves. The [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/) chapter describes the output transform.
 
 ## Trail feedback
 
@@ -106,7 +103,7 @@ Keep two targets for motion trails. Read the previous image, draw it dimmed over
   source="examples/guides/post-processing/trail-pipeline.ts"
   region="trail-pipeline"
   language="ts"
-  title="examples/guides/post-processing/trail-pipeline.ts"
+  title="Trail pipeline"
 />
 
 | Frame | History sampled | Destination cleared and drawn | Image displayed |
@@ -145,16 +142,10 @@ Cost depends on the capture area, filter implementation, intermediate sizes and 
 
 ## Examples
 
-<ExamplePreview chapter="filters" slug="bloom-filter" />
+[Open bloom filter in the Playground](/ExoJS/playground/?version=current&example=filters/bloom-filter)
 
 A built-in bloom filter that adds a blurred glow around bright content.
 
-<a id="post-processing-chain"></a>
-<a id="render-pipeline"></a>
-<ExamplePreview chapter="render-targets" slug="render-pipeline" />
-
-A composable frame built once from a `RenderPipeline`: the world renders off-screen, a manually toggleable blur pass can be bypassed, a custom callback draws procedural geometry, and a nested UI pipeline overlays a HUD in screen space.
-
 ## Where to go next
 
-Continue with [Particles](/ExoJS/guide/effects/particles/), which builds a bounded emitter. For geometry-space effects instead of screen-space ones, go to [Custom mesh shaders](/ExoJS/guide/effects/custom-mesh-shaders/).
+For a related example, see [Particles](/ExoJS/guide/effects/particles/), which builds a bounded emitter. For geometry-space effects instead of screen-space ones, go to [Custom mesh shaders](/ExoJS/guide/effects/custom-mesh-shaders/).

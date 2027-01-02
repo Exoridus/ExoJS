@@ -6,11 +6,15 @@ description: 'Warm a persistent cache ahead of time, and keep the application wo
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
 # Offline-capable asset loading
 
 A cache makes a second session faster. It only makes an application _work offline_ if two more things are true: the assets were put there **before** the connection went away, and the loader **refuses** to reach for the network once it has.
 
 Both are explicit. Nothing here happens by itself.
+
+<ExamplePreview chapter="application-scenes" slug="cached-assets-offline" />
 
 ## The shape of it
 
@@ -41,7 +45,7 @@ That is what makes one `AssetCache` safe to share between two applications - eac
   source="examples/guides/offline/warm-sources.ts"
   region="warm-sources"
   language="ts"
-  title="examples/guides/offline/warm-sources.ts"
+  title="Warm sources"
 />
 
 No resident Engine resource or asset claim is created. The source still occupies cache storage, and fetching or decoding can use temporary memory. What remains is a cache record, which a later `load()` of the same asset finds because both derive the same source identity from the same descriptor.
@@ -49,16 +53,16 @@ No resident Engine resource or asset claim is created. The source still occupies
 Run it where a delay is acceptable and a connection is likely: a title screen, a settings toggle, the pause before a chapter.
 
 <Callout type="hint" title="Media is warmed the same way">
-Music and video normally use a browser media URL while the network is available. The browser controls transfer and buffering; that path does not populate the Engine's persistent source cache. `cacheSource` is you asking for the acquisition by name, so it applies to media too, from the very same descriptor:
+Music and video normally use a browser media URL while the network is available. The browser controls transfer and buffering. That path does not populate the Engine's persistent source cache. `cacheSource` is you asking for the acquisition by name, so it applies to media too, from the very same descriptor:
 
 <SourceSnippet
   source="examples/guides/offline/warm-sources.ts"
   region="warm-media"
   language="ts"
-  title="examples/guides/offline/warm-sources.ts"
+  title="Warm media"
 />
 
-Warming a source does not take streaming away. While the network is there, `load()` still streams that URL; the record is for when it is not.
+Warming a source does not take streaming away. While the network is there, `load()` still streams that URL. The record is for when it is not.
 
 </Callout>
 
@@ -79,7 +83,7 @@ Streamed media follows the same rule, without the caller doing anything:
   source="examples/guides/offline/offline-load.ts"
   region="load-media"
   language="ts"
-  title="examples/guides/offline/offline-load.ts"
+  title="Load media"
 />
 
 One descriptor covers all of it: `cacheSource` warms it, `load` streams or reads it back, and nothing in the descriptor names a transport.
@@ -90,7 +94,7 @@ Streaming reaches the network directly, past the cache and therefore past every 
   source="examples/guides/offline/cache-miss.ts"
   region="cache-miss"
   language="ts"
-  title="examples/guides/offline/cache-miss.ts"
+  title="Cache miss"
 />
 
 Set `mode` back to `'auto'` to follow the environment again, or to `'online'` to keep using the network whatever the host reports.
@@ -121,7 +125,7 @@ The same object drives an offline banner. It is an ordinary runtime service - no
   source="examples/guides/offline/connectivity-ui.ts"
   region="connectivity-ui"
   language="ts"
-  title="examples/guides/offline/connectivity-ui.ts"
+  title="Connectivity ui"
 />
 
 ## Where media data lives
@@ -144,3 +148,5 @@ That is deliberate: a half-finished transfer being cancelled by an event it neve
 ## What this is not
 
 This is a cache policy, not a service worker. The application still has to be loaded from somewhere: `Connectivity` and `cacheSource` cover the assets an already-running application needs, and say nothing about the document, the bundle, or a request your own code makes with `fetch`.
+
+Warm one set of prompts, then enable offline mode. Compare a cached request with a request for the other set.

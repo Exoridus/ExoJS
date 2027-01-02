@@ -12,6 +12,7 @@ import { installVoiceEffects, snapshotPlayOptions } from './playbackEffects';
 import { SoundPoolStrategy } from './Sound';
 import { seedVoiceFromPlayOptions, seedVoiceSends } from './spatialOptions';
 
+/** Selects the waveform produced by a synthesized oscillator, such as a sine wave or a sawtooth. */
 export type OscillatorType = 'sine' | 'square' | 'sawtooth' | 'triangle';
 
 /** Construction options for {@link AudioGenerator}. */

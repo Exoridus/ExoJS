@@ -16,12 +16,17 @@ Try the [sound pads](#play-sound) first. Start the preview, then tap a pad to un
 
 ## Sound, Music and AudioStream
 
+<a id="play-sound"></a>
+<ExamplePreview chapter="audio-basics" slug="play-sound" />
+
+Strike glass, brass and wood with a tap or keys 1, 2 and 3. Each impact creates a voice on the same bus. The waveform shows their combined signal. M mutes the bus.
+
 | | Sound | Music | AudioStream |
 |---|---|---|---|
 | Backing | Decoded `AudioBuffer` | `HTMLAudioElement` (streamed) | `HTMLAudioElement` (streamed) |
 | Best for | Short SFX, UI sounds, footstep pools | Background tracks, ambient loops, long audio | Internet radio, live or generated sources |
 | Duration | Known after decoding | Known once metadata loads | Often `Infinity` |
-| Seekable voice | Yes for a live `SoundVoice`; narrow the possibly ended result with `'seek' in voice`. | Yes: `voice.seek(t)` / `voice.time`. | Only while the source reports a seekable range; otherwise `seek` is ignored. |
+| Seekable voice | Yes for a live `SoundVoice`; narrow the possibly ended result with `'seek' in voice`. | Yes: `voice.seek(t)` / `voice.time`. | Only while the source reports a seekable range. Otherwise `seek` is ignored. |
 | Connection | Not applicable | Not applicable | `connection` state, reconnect with backoff |
 | Concurrent voices | Yes — `poolSize` controls the pool | No — one playhead, one active voice | No — one playhead, one active voice |
 | Default bus | `app.audio.sound` | `app.audio.music` | `app.audio.music` |
@@ -38,25 +43,25 @@ Preload both sources with `this.assets.load()`, then start scene-owned playback 
   source="examples/guides/audio-basics/audio-scene.ts"
   region="audio-scene"
   language="ts"
-  title="examples/guides/audio-basics/audio-scene.ts"
+  title="Audio scene"
 />
 
-A `Sound` is a data descriptor that holds a decoded buffer; each `app.audio.play(sound)` creates an independent pooled `Voice`, so overlapping concurrent playback is just multiple voices. A `Music` track has one `HTMLAudioElement` and therefore one playhead — playing it again stops the previous voice and returns a fresh one. Loading the same track twice returns the same `Music`.
+A `Sound` is a data descriptor that holds a decoded buffer. Each `app.audio.play(sound)` creates an independent pooled `Voice`, so overlapping concurrent playback is just multiple voices. A `Music` track has one `HTMLAudioElement` and therefore one playhead — playing it again stops the previous voice and returns a fresh one. Loading the same track twice returns the same `Music`.
 
 The button and Space binding subscribe the same one-shot handler to `onUnlock`. An already unlocked context runs it on a microtask. If the first click is still unlocking audio, that click is heard when the context is ready. Suspending, pausing, or closing the scene cancels a pending sound.
 
 ## Live streams
 
-An `AudioStream` is ready as soon as it can play; a live source never finishes downloading. Its `connection` reports `'connected'`, `'buffering'`, `'reconnecting'` or `'disconnected'` separately from playback. When a URL-backed stream loses its connection, through a network error or the server ending a live response, it reopens the URL with exponential backoff and resumes a voice that was playing. After the configured attempts it reports `'disconnected'` and dispatches `onError`; `reconnect()` starts a new round. Pass `reconnect: false` to disable it. A stream is never cached: with the network disallowed its load fails.
+An `AudioStream` is ready as soon as it can play. A live source never finishes downloading. Its `connection` reports `'connected'`, `'buffering'`, `'reconnecting'` or `'disconnected'` separately from playback. When a URL-backed stream loses its connection, through a network error or the server ending a live response, it reopens the URL with exponential backoff and resumes a voice that was playing. After the configured attempts it reports `'disconnected'` and dispatches `onError`; `reconnect()` starts a new round. Pass `reconnect: false` to disable it. A stream is never cached: with the network disallowed its load fails.
 
 <SourceSnippet
   source="examples/guides/audio-basics/live-stream.ts"
   region="live-stream"
   language="ts"
-  title="examples/guides/audio-basics/live-stream.ts"
+  title="Live stream"
 />
 
-HLS playlists and WebRTC sources are not `AudioStream` sources; use a dedicated player for them and route its element or `MediaStream` through Web Audio.
+HLS playlists and WebRTC sources are not `AudioStream` sources. Use a dedicated player for them and route its element or `MediaStream` through Web Audio.
 
 ## AudioContext auto-unlock
 
@@ -70,19 +75,11 @@ Browsers require a user gesture before Web Audio starts. ExoJS handles this auto
 | `Sound` | **Skipped.** Returns an already-ended voice; nothing is heard. |
 | `AudioGenerator` | **Skipped.** Same. |
 
-A `Sound` or generator cannot be deferred honestly: a suspended `AudioContext`'s clock stands still, so every source scheduled while locked lands on the same instant and the whole backlog would fire simultaneously the moment audio unlocks. Skipping is the only behaviour that never produces a burst of stacked sound effects.
+A `Sound` or generator cannot be deferred honestly: a suspended `AudioContext`'s clock stands still, so every source scheduled while locked lands on the same instant and the whole backlog would fire simultaneously the moment audio unlocks. Skipping is the only behavior that never produces a burst of stacked sound effects.
 
 So start such playback from the unlock gesture — this is the canonical pattern:
 
-```ts
-import { type Application } from '@codexo/exojs';
-import { Sound } from '@codexo/exojs/audio';
-
-declare const application: Application;
-declare const music: Sound;
-
-application.audio.onUnlock.add(() => application.audio.play(music, { loop: true }));
-```
+<SourceSnippet source="examples/guides/audio-basics/recipes.ts" region="play-on-unlock" title="Play on unlock" />
 
 `onUnlock` runs **every handler exactly once, as soon as audio is usable** — it is a "run this when you can" hook, not a plain one-shot event, so *when* you subscribe does not matter:
 
@@ -109,52 +106,11 @@ Browsers won't start audio until the user interacts with the page. Trigger the f
 
 Per-play overrides are passed to `play()`; everything afterwards is controlled on the returned `Voice`:
 
-```ts
-import { type Application, Time } from '@codexo/exojs';
-import { Sound } from '@codexo/exojs/audio';
+<SourceSnippet source="examples/guides/audio-basics/recipes.ts" region="adjust-voice" title="Adjust voice" />
 
-declare const application: Application;
-declare const sound: Sound;
+Every `Voice` carries `volume` (get/set), `fade(to, duration)`, `stop(fade?)`, an `ended` flag, an `onEnd` signal, the bus it routes through (`voice.bus`), and an `output` hook for native routing or analysis. A pending scene voice has no output node yet. See [Scene-owned deferred playback](#scene-owned-deferred-playback) below. Beyond that base, a voice mixes in only the capabilities its backing node actually supports, and the type `play()` returns says which. A `Music` or `AudioStream` voice always carries them. A `Sound` voice carries the same set, but a skipped play call (audio locked, sound not loaded) returns an already-ended voice without them, so narrow it with an `'x' in voice` check. An `AudioGenerator` voice is pausable and rate-pitched, never seekable:
 
-// Per-play overrides (bus, volume, loop, playbackRate, detune, time, muted)
-const voice = application.audio.play(sound, { volume: 0.5, loop: true, playbackRate: 1.2 });
-
-voice.volume = 0.8;                    // live volume, range [0, 1]
-voice.fade(0.2, Time.seconds(0.5));    // ramp volume to 0.2 over 0.5s (no stop)
-voice.stop();                          // stop now and release the voice
-voice.stop(Time.seconds(0.8));         // fade out over 0.8s, then stop
-```
-
-Every `Voice` carries `volume` (get/set), `fade(to, duration)`, `stop(fade?)`, an `ended` flag, an `onEnd` signal, the bus it routes through (`voice.bus`), and an `output` hook for native routing or analysis. A pending scene voice has no output node yet; see [Scene-owned deferred playback](#scene-owned-deferred-playback) below. Beyond that base, a voice mixes in only the capabilities its backing node actually supports, and the type `play()` returns says which. A `Music` or `AudioStream` voice always carries them. A `Sound` voice carries the same set, but a skipped play call (audio locked, sound not loaded) returns an already-ended voice without them, so narrow it with an `'x' in voice` check. An `AudioGenerator` voice is pausable and rate-pitched, never seekable:
-
-```ts
-import { type Application } from '@codexo/exojs';
-import { Music, Sound } from '@codexo/exojs/audio';
-
-declare const application: Application;
-declare const track: Music;
-declare const sound: Sound;
-
-// Both a SoundVoice and a Music voice are
-// Seekable + Pausable + Loopable + RatePitched + Spatializable.
-const streamVoice = application.audio.play(track, { loop: true });
-
-streamVoice.seek(10);        // Seekable: jump to 10s
-streamVoice.time;            // current position in seconds
-streamVoice.duration;        // total length in seconds
-streamVoice.loop = false;    // Loopable
-streamVoice.playbackRate = 1.5; // RatePitched: 0.1..20
-streamVoice.detune = 1200;   // RatePitched: cents (one octave up)
-streamVoice.pause();         // Pausable
-streamVoice.resume();
-streamVoice.paused;          // boolean
-
-const soundVoice = application.audio.play(sound);
-
-if ('seek' in soundVoice) {
-    soundVoice.seek(0.5);    // narrowed to the full SoundVoice surface
-}
-```
+<SourceSnippet source="examples/guides/audio-basics/recipes.ts" region="compare-sources" title="Compare sources" />
 
 <Callout type="info" title="Pausing a Sound is a restart, not a freeze">
 A `Sound` plays through an `AudioBufferSourceNode`, which can be neither repositioned nor halted in place. `pause()` therefore reads the playhead and throws the source away; `resume()` starts a fresh one at the remembered offset. The playhead accounts for smoothed playback rate, detune and Doppler, sampled once per audio render quantum. Native rounding and control/render scheduling make it an estimate rather than a sample-exact position. The restart is not phase-continuous: on sustained tonal material (a held pad, a synth drone), the seam can be audible as a small click. Percussive and ambient material hides it. `Music` and `AudioStream` pause their media element instead.
@@ -174,12 +130,12 @@ A ready `Sound` accepts `startAt`, an absolute time in seconds on the native `Au
   source="examples/guides/audio-basics/scheduled-sound.ts"
   region="scheduled-sound"
   language="ts"
-  title="examples/guides/audio-basics/scheduled-sound.ts"
+  title="Scheduled sound"
 />
 
-Click the button or press Space to schedule three synthesized cues half a second apart; Escape cancels them. The scene owns the decoded `Sound` and every voice. The 100 ms lead gives the control thread time to submit the starts; it is an application choice, not an engine timing policy. Use `new AudioOutputClock().context.currentTime` to choose a context-relative deadline. Its correlation methods can also relate that deadline to input or presentation timestamps; output latency and display latency still need to be interpreted separately.
+Click the button or press Space to schedule three synthesized cues half a second apart; Escape cancels them. The scene owns the decoded `Sound` and every voice. The 100 ms lead gives the control thread time to submit the starts. It is an application choice, not an engine timing policy. Use `new AudioOutputClock().context.currentTime` to choose a context-relative deadline. Its correlation methods can also relate that deadline to input or presentation timestamps; output latency and display latency still need to be interpreted separately.
 
-`startAt` must be finite and nonnegative. A strictly past deadline starts immediately at the requested source offset by default. Pass `late: 'skip'` to return an ended voice instead. An already missed cue does not evict another voice or apply `replace`. If a pool eviction callback advances the clock past a still-future deadline, the cue is skipped after that callback returns; an already stopped victim stays stopped. The late policy does nothing when no deadline is supplied. Scheduling requires decoded data and unlocked audio, just like an immediate `Sound`: it does not load an asset or create an unlock backlog. `Music`, `AudioStream` and `AudioGenerator` do not acquire this decoded-source scheduling contract.
+`startAt` must be finite and nonnegative. A strictly past deadline starts immediately at the requested source offset by default. Pass `late: 'skip'` to return an ended voice instead. An already missed cue does not evict another voice or apply `replace`. If a pool eviction callback advances the clock past a still-future deadline, the cue is skipped after that callback returns. An already stopped victim stays stopped. The late policy does nothing when no deadline is supplied. Scheduling requires decoded data and unlocked audio, just like an immediate `Sound`: it does not load an asset or create an unlock backlog. `Music`, `AudioStream` and `AudioGenerator` do not acquire this decoded-source scheduling contract.
 
 A future voice holds one pool slot and reports its source offset until onset. Seeking or changing loop mode before onset keeps its deadline. Pausing the voice, or a scene hold, freezes the remaining context delay; resuming starts a fresh source after that remaining delay. The caller's `paused` flag and the scene's hold remain independent. Source replacement follows the rate, detune and Doppler rules above. `stop()` cancels a future start and releases the voice; scene destruction cancels every owned voice. Fades still run on the audio clock from the fade call, so a fade may finish before a scheduled source begins.
 
@@ -205,22 +161,18 @@ Move native Web Audio connections out of early setup: wait until the scene is ac
 
 ## Volume and fading
 
+<a id="crossfade-tracks"></a>
+After enabling audio, select Track B, then switch back to A before the fade ends. The bars show the current mix. The second fade starts at those gains, so neither track jumps to full volume.
+
+<ExamplePreview chapter="audio-basics" slug="crossfade-tracks" />
+
+Start the tracks, then crossfade. Listen to the overlap during the ramp: the outgoing track should recede as the other comes forward. A zero-volume looping voice can keep its playhead advancing if you will fade back to it.
+
 Voice volume is linear gain in the range `[0, 1]`, where 1 is "as authored". The bus the voice routes through can amplify beyond that (bus volume is 0..2), so a quiet voice on a hot bus can still be loud. dB conversion is up to you.
 
 `fade(to, duration)` ramps a voice's volume without stopping it; `stop(fade)` ramps to zero and then releases the voice:
 
-```ts
-import { type Voice } from '@codexo/exojs/audio';
-import { Time } from '@codexo/exojs';
-
-declare const voice: Voice;
-
-// Fade out over 0.8s, then stop
-voice.stop(Time.seconds(0.8));
-
-// Fade up to 0.7 over 0.5s, keep playing
-voice.fade(0.7, Time.seconds(0.5));
-```
+<SourceSnippet source="examples/guides/audio-basics/recipes.ts" region="fade-voice" title="Fade voice" />
 
 Keep a handle for each playing track. The `crossFade` utility ramps one down and the other up in parallel. Pass the current scene-owned music voice and keep the returned voice for the next switch. Both voices stop with the scene even if it closes during the fade:
 
@@ -228,7 +180,7 @@ Keep a handle for each playing track. The `crossFade` utility ramps one down and
   source="examples/guides/audio-basics/cross-fade.ts"
   region="cross-fade"
   language="ts"
-  title="examples/guides/audio-basics/cross-fade.ts"
+  title="Cross fade"
 />
 
 Pass `{ toVolume }` to fade the incoming voice to something other than full, and `{ stopAfter: false }` to keep the outgoing voice alive at volume 0 — the right choice when you crossfade back and forth between two looping tracks.
@@ -243,31 +195,11 @@ Pass `{ toVolume }` to fade the incoming voice to something other than full, and
 
 For rapid-fire SFX (gunshots, footsteps, UI clicks), set `poolSize` higher and use the default FIFO strategy:
 
-```ts
-import { type Application } from '@codexo/exojs';
-import { Sound } from '@codexo/exojs/audio';
-
-declare const application: Application;
-declare const gunshot: Sound;
-
-gunshot.poolSize = 24;
-
-// ... hold spacebar to fire rapidly ...
-application.audio.play(gunshot); // oldest voice gets evicted when the pool is full
-```
+<SourceSnippet source="examples/guides/audio-basics/recipes.ts" region="limit-polyphony" title="Limit polyphony" />
 
 Pitch variation for a richer sound is one line — randomise `playbackRate` per play:
 
-```ts
-import { type Application } from '@codexo/exojs';
-import { Sound } from '@codexo/exojs/audio';
-
-declare const application: Application;
-declare const sound: Sound;
-
-const cents = Math.random() * 300 - 150; // -150 to +150 cents
-application.audio.play(sound, { playbackRate: Math.pow(2, cents / 1200) });
-```
+<SourceSnippet source="examples/guides/audio-basics/recipes.ts" region="vary-pitch" title="Vary pitch" />
 
 ## Buses
 
@@ -275,21 +207,7 @@ The audio system exposes three built-in buses: `app.audio.master`, `app.audio.mu
 
 Route a play through a specific bus with the `bus` option, or reassign a live voice's `bus`:
 
-```ts
-import { type Application } from '@codexo/exojs';
-import { AudioBus, Sound } from '@codexo/exojs/audio';
-
-declare const application: Application;
-declare const sound: Sound;
-
-const voiceBus = new AudioBus('voice-over', { parent: application.audio.master });
-application.audio.registerBus(voiceBus);
-
-// Per-play:
-const line = application.audio.play(sound, { bus: voiceBus });
-// Or reroute the live voice:
-line.bus = application.audio.master;
-```
+<SourceSnippet source="examples/guides/audio-basics/recipes.ts" region="route-dialogue" title="Route dialogue" />
 
 Buses have independent `volume` (0..2), `muted`, and `pan` controls, plus a filter chain. The [Audio effects](/ExoJS/guide/audio/audio-effects/) chapter covers bus filters in detail.
 
@@ -297,19 +215,7 @@ Buses have independent `volume` (0..2), `muted`, and `pan` controls, plus a filt
 
 A `Sound` can define named sub-regions ("sprites") on the descriptor — useful when you bake several effects into a single file and want to address them by name rather than by offset:
 
-```ts
-import { type Application } from '@codexo/exojs';
-import { Sound } from '@codexo/exojs/audio';
-
-declare const application: Application;
-declare const sound: Sound;
-
-sound.addSprite('impact', { start: 0.5, end: 0.8 });
-sound.addSprite('whoosh', { start: 1.2, end: 1.6, loop: true });
-
-// `sprite(name)` is the playback side: it returns a `Sound` over that window.
-application.audio.play(sound.sprite('impact'));
-```
+<SourceSnippet source="examples/guides/audio-basics/recipes.ts" region="play-impact" title="Play impact" />
 
 Sprites can also be declared up front via the `sprites` constructor option. They are part of the `Sound` descriptor's data; clip ranges are validated against the buffer duration when defined.
 
@@ -336,19 +242,9 @@ The sidecar is loaded through the sound's own asset scope, so it is claimed and 
 
 A malformed sheet — not an object, a non-clip entry, a non-finite time, or a window that runs past the buffer — fails the load with an `AssetDecodeError` naming the sidecar. This is ExoJS's own descriptor and the only sprite format the loader reads: `audiosprite` and Howler atlases store `[offsetMs, durationMs]` tuples, which you convert once at build time rather than on every load.
 
-`sound.sprite(name)` is the named counterpart of `sound.clip(offset, duration)` — both return a `Sound` sharing the parent's decoded buffer, so they play through `app.audio.play()` like any other sound and carry their own voice pool and playback defaults (a sprite's `loop` flag becomes the sub-sound's `loop`). The sub-sound is memoized per name, so the pool really is shared across every play of that sprite; it is discarded when the name is redefined or removed. Looking up a name that was never defined throws.
+`sound.sprite(name)` is the named counterpart of `sound.clip(offset, duration)` — both return a `Sound` sharing the parent's decoded buffer, so they play through `app.audio.play()` like any other sound and carry their own voice pool and playback defaults (a sprite's `loop` flag becomes the sub-sound's `loop`). The sub-sound is memoized per name, so the pool really is shared across every play of that sprite. It is discarded when the name is redefined or removed. Looking up a name that was never defined throws.
 
 ## Examples
-
-<a id="play-sound"></a>
-<ExamplePreview chapter="audio-basics" slug="play-sound" />
-
-Strike glass, brass and wood with a tap or keys 1, 2 and 3. Each impact creates a voice on the same bus. The waveform shows their combined signal. M mutes the bus.
-
-<a id="crossfade-tracks"></a>
-<ExamplePreview chapter="audio-basics" slug="crossfade-tracks" />
-
-Start the tracks, then crossfade. Listen to the overlap during the ramp: the outgoing track should recede as the other comes forward. A zero-volume looping voice can keep its playhead advancing if you will fade back to it.
 
 <TryIt
   examples={['audio-basics/play-sound', 'audio-basics/crossfade-tracks']}
@@ -357,7 +253,7 @@ Start the tracks, then crossfade. Listen to the overlap during the ramp: the out
 
 ## Source effects, emitters and recording
 
-A `Sound` can keep reusable `effects` defaults; each accepted playback snapshots their settings and creates its own instances. `AudioEmitterComponent` binds these plays to a scene node and owns their lifetime. Recordings return ordinary caller-owned Sounds. See [Audio composition and recording](/ExoJS/guide/audio/audio-composition/) for effect selection, explicit preparation, microphone ownership and raw versus processed capture.
+A `Sound` can keep reusable `effects` defaults. Each accepted playback snapshots their settings and creates its own instances. `AudioEmitterComponent` binds these plays to a scene node and owns their lifetime. Recordings return ordinary caller-owned Sounds. See [Audio composition and recording](/ExoJS/guide/audio/audio-composition/) for effect selection, explicit preparation, microphone ownership and raw versus processed capture.
 
 ## Where to go next
 

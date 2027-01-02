@@ -27,39 +27,70 @@ class GamepadScene extends Scene {
   private axes: Array<{ name: string; binding: ReturnType<Gamepad['onActive']> }> = [];
   private buttons: Array<{ name: string; binding: ReturnType<Gamepad['onActive']> }> = [];
   private status!: Text;
-  private axisText!: Text;
-  private buttonText!: Text;
   private graphics = new Graphics();
 
   override init(): void {
     this.pad = this.app.input.getGamepad(0);
     this.axes = AXES.map(({ name, channel }) => ({ name, binding: this.pad.onActive(channel) }));
     this.buttons = BUTTONS.map(({ name, channel }) => ({ name, binding: this.pad.onActive(channel) }));
-    this.status = new Text('', { fillColor: Color.white, fontSize: 23 }).setPosition(260, 130);
-    this.axisText = new Text('', { fillColor: new Color(125, 215, 255), fontSize: 23 }).setPosition(270, 450);
-    this.buttonText = new Text('', { fillColor: new Color(255, 195, 125), fontSize: 21 }).setPosition(800, 240);
+    this.status = new Text('', { fillColor: Color.white, fontSize: 36, align: 'center' }).setAnchor(0.5).setPosition(640, 645);
   }
 
   override update(): void {
+    const pressed = this.buttons.filter(button => button.binding.value > 0).map(button => button.name);
     this.status.text = this.pad.connected
-      ? `Slot 1: ${this.pad.info?.label ?? 'Connected controller'}`
-      : 'No controller connected. Attach one and press a button.';
-    this.axisText.text = this.axes.map(axis => `${axis.name}: ${axis.binding.value.toFixed(2)}`).join('\n');
-    this.buttonText.text = this.buttons.map(button => `${button.name}: ${button.binding.value.toFixed(2)}`).join('\n');
+      ? pressed.join(' + ').slice(0, 50) || 'Move either stick or press a button'
+      : 'Connect a controller and press a button';
   }
 
   override draw(context: RenderingContext): void {
-    this.graphics.clear();
-    this.graphics.fillColor = new Color(44, 53, 67);
-    this.graphics.drawCircle(390, 310, 100);
-    this.graphics.drawCircle(650, 310, 100);
-    this.graphics.fillColor = new Color(100, 205, 245);
-    this.graphics.drawCircle(390 + this.axes[0]!.binding.value * 75, 310 + this.axes[1]!.binding.value * 75, 22);
-    this.graphics.drawCircle(650 + this.axes[2]!.binding.value * 75, 310 + this.axes[3]!.binding.value * 75, 22);
-    context.render(this.graphics);
+    const pad = this.graphics;
+    pad.clear();
+    pad.fillColor = new Color(61, 79, 104);
+    pad.drawRoundedRectangle(230, 150, 820, 310, 128);
+
+    for (const x of [360, 920]) {
+      pad.drawCircle(x, 456, 137);
+      pad.drawCircle(x, 291, 137);
+    }
+
+    const dark = new Color(15, 26, 44);
+    pad.fillColor = dark;
+    pad.drawRectangle(328, 212, 64, 200);
+    pad.drawRectangle(260, 280, 200, 64);
+    const points = [
+      [920, 384],
+      [992, 312],
+      [848, 312],
+      [920, 240],
+      [360, 137],
+      [920, 137],
+      [360, 68],
+      [920, 68],
+      [702, 293],
+      [578, 293],
+    ];
+
+    for (const [i, button] of this.buttons.entries()) {
+      const [x, y] = points[i];
+      pad.fillColor = button.binding.value > 0 ? new Color(255, 199, 89) : new Color(143, 174, 203);
+
+      if (i >= 4 && i < 8) {
+        pad.drawRoundedRectangle(x - 80, y - 24, 160, 48, 18);
+      } else {
+        pad.drawCircle(x, y, i < 4 ? 30 : 20);
+      }
+    }
+
+    for (const [i, x] of [508, 772].entries()) {
+      pad.fillColor = dark;
+      pad.drawCircle(x, 425, 81);
+      pad.fillColor = new Color(102, 215, 224);
+      pad.drawCircle(x + this.axes[2 * i].binding.value * 44, 425 + this.axes[2 * i + 1].binding.value * 44, 36);
+    }
+
+    context.render(pad);
     context.render(this.status);
-    context.render(this.axisText);
-    context.render(this.buttonText);
   }
 
   override destroy(): void {
@@ -68,8 +99,6 @@ class GamepadScene extends Scene {
     }
 
     this.status?.destroy();
-    this.axisText?.destroy();
-    this.buttonText?.destroy();
     this.graphics.destroy();
     super.destroy();
   }

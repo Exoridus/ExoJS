@@ -19,10 +19,10 @@ interface Props {
 const { previous = null, next = null } = Astro.props;
 ---
 
-<nav class="guide-pager" aria-label="Chapter navigation">
+<nav class="guide-pager" aria-label="Chapter navigation" data-pagefind-ignore>
   {previous ? (
     <a class="guide-pager__link guide-pager__link--prev" href={previous.href} rel="prev">
-      <span class="guide-pager__dir">← Previous</span>
+      <span class="guide-pager__dir">← Previous chapter</span>
       <span class="guide-pager__label">{previous.label}</span>
       {previous.context && <span class="guide-pager__context">{previous.context}</span>}
     </a>
@@ -31,7 +31,7 @@ const { previous = null, next = null } = Astro.props;
   )}
   {next ? (
     <a class="guide-pager__link guide-pager__link--next" href={next.href} rel="next">
-      <span class="guide-pager__dir">Next →</span>
+      <span class="guide-pager__dir">Next chapter →</span>
       <span class="guide-pager__label">{next.label}</span>
       {next.context && <span class="guide-pager__context">{next.context}</span>}
     </a>
@@ -79,10 +79,7 @@ const { previous = null, next = null } = Astro.props;
   }
 
   .guide-pager__dir {
-    font-family: var(--f-mono);
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: 13px;
     color: var(--fg-faint);
   }
 

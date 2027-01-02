@@ -13,7 +13,7 @@ class KeyboardScene extends Scene {
   private left!: InputBinding;
   private right!: InputBinding;
   private hud!: ReturnType<typeof mountControls>;
-  private held = 'none';
+  private held = '';
   private readonly onKeyDown = (channel: number): void => console.log(`KeyDown: ${keyName(channel)}`);
 
   override init(): void {
@@ -24,7 +24,7 @@ class KeyboardScene extends Scene {
       .setAnchor(0.5)
       .setScale(1.5)
       .setPosition(width / 2, height / 2);
-    this.root.addChild(this.ship);
+    this.root.addChild(new Sprite(assets.textures.spaceStars.source).setScale(5), this.ship);
 
     // Per-frame polling source: one binding per direction, each listening to
     // both the WASD key and the matching arrow key. We keep the references
@@ -41,7 +41,7 @@ class KeyboardScene extends Scene {
     });
 
     app.input.onKeyDown.add(this.onKeyDown);
-    this.hud = mountControls({ status: 'Held: none' });
+    this.hud = mountControls({ status: 'WASD or arrows to fly' });
   }
 
   override update(delta: Seconds): void {
@@ -63,12 +63,12 @@ class KeyboardScene extends Scene {
       Boolean,
     );
 
-    const label = held.length ? held.join(' + ') : 'none';
+    const label = held.length ? held.join(' + ') : '';
 
     if (label !== this.held) {
       this.held = label;
-      this.hud.setStatus(`Held: ${label}`);
-      console.log(`Held: ${label}`);
+      this.hud.setStatus(label ? `Held: ${label}` : 'WASD or arrows to fly');
+      console.log(`Held: ${label || 'none'}`);
     }
   }
 

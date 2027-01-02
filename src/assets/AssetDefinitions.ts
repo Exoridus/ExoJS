@@ -93,6 +93,7 @@ export interface AssetDefinitions {
  */
 export type AssetTypeName = keyof AssetDefinitions | (string & {});
 
+/** Selects the configuration for a registered asset from its type tag. The tag and configuration must belong to the same entry. */
 export type AnyAssetConfig = {
   [K in keyof AssetDefinitions]: { type: K } & AssetDefinitions[K]['config'] &
     // `parse` is a value-type-only, SYNCHRONOUS post-load transform:

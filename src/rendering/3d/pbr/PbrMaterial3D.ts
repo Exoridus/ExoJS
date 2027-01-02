@@ -14,8 +14,10 @@ import { acquirePbrShader } from './pbrShaderSources';
 import type { PbrTextureBinding } from './PbrTextureBinding';
 import { normalizePbrTextureBinding } from './pbrTextureBindings';
 
+/** Chooses how a physically based material treats alpha. MASK cuts out pixels while BLEND retains partial transparency. */
 export type PbrAlphaMode = 'OPAQUE' | 'MASK' | 'BLEND';
 
+/** Defines a physically based surface using base color, metallic and roughness factors, emission and optical properties. */
 export interface PbrMaterialOptions {
   /** Linear RGBA multiplier. Alpha remains linear coverage. Defaults to [1, 1, 1, 1]. */
   readonly baseColorFactor?: readonly [number, number, number, number];

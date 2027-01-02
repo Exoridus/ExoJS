@@ -6,28 +6,23 @@ description: 'Serialize scenes to JSON and back, capture reusable prefabs, persi
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
 # Serialization & prefabs
 
-ExoJS can turn a scene-graph subtree into plain JSON and rebuild it later. The serializer captures **data and structure** — transforms, visuals, asset references, and the tree shape — **not behaviour**. Update logic, signal handlers, tweens, and systems live in your `Scene` / `System` code and are re-attached after a load. That boundary keeps the format small and matches the engine's code-first design.
+ExoJS can turn a scene-graph subtree into plain JSON and rebuild it later. The serializer captures **data and structure** — transforms, visuals, asset references, and the tree shape — **not behavior**. Update logic, signal handlers, tweens, and systems live in your `Scene` / `System` code and are re-attached after a load. That boundary keeps the format small and matches the engine's code-first design.
 
 Use it for level/scene layouts, reusable prefabs, the structural half of save games, editor save/load, and snapshot tests.
+
+<ExamplePreview chapter="scene-graph" slug="prefab-format-3" />
+
+Tap to park the left ship. Tap again to save, then remove it and rebuild it. The restored ship returns to the saved spot. The right ship stays in place for comparison.
 
 ## Serializing a scene
 
 [`Scene.serialize()`](/ExoJS/api/scene/) returns a JSON-able descriptor; [`Scene.deserialize()`](/ExoJS/api/scene/) rebuilds the scene's `root` (and `ui` layer, if present) from one. Saved references name resources rather than embedding their bytes. Readiness is a per-serializer contract: a Sprite with a typed texture reference can attach and load lazily, while BitmapText and several other rendering types require resident assets. Use the [matrix below](#asset-readiness-by-serializer) before choosing when to restore.
 
-```ts
-import { Scene } from '@codexo/exojs';
-
-declare const scene: Scene;
-
-// Capture the current layout as plain JSON.
-const data = scene.serialize();
-const json = JSON.stringify(data);
-
-// ...later, after satisfying the serializers' readiness requirements, restore it.
-scene.deserialize(JSON.parse(json));
-```
+<SourceSnippet source="examples/guides/serialization-and-prefabs/recipes.ts" region="restore-layout" title="Restore layout" />
 
 A freshly-constructed node serializes to just its `type` tag — only non-default fields are written, so the JSON stays compact.
 
@@ -45,18 +40,7 @@ Unregistered components throw. `{ omitComponents: true }` omits all components d
 
 A [`Prefab`](/ExoJS/api/prefab/) captures a configured subtree once and stamps out independent copies — the data-driven counterpart to building objects in a code factory. There is no re-serialization per instance.
 
-```ts
-import { Prefab, type SceneNode } from '@codexo/exojs';
-
-declare const coin: SceneNode;
-
-const prefab = Prefab.from(coin);
-
-for (let i = 0; i < 10; i++) {
-  const instance = prefab.instantiate();
-  instance.setPosition(i * 32, 0);
-}
-```
+<SourceSnippet source="examples/guides/serialization-and-prefabs/recipes.ts" region="copy-coins" title="Copy coins" />
 
 `prefab.toJSON()` and `Prefab.fromJSON(document)` round-trip a prefab through disk or the network. `toJSON()` writes a versioned document — `{ version, root }`, the same frame a serialized scene carries — and `fromJSON()` validates it against the current format.
 
@@ -64,19 +48,7 @@ for (let i = 0; i < 10; i++) {
 
 The engine ships the save **primitives**, not a save *system*: [`Scene.serialize()`](/ExoJS/api/scene/) captures a scene's structural state, and a `KeyValueStore` persists it under a slot key. Slot naming, profiles, autosave, and metadata are game-specific, so pair this with your own game-state persistence (score, inventory, quest flags) for a complete save system — the serializer owns the *world layout*, your code owns the *gameplay variables*.
 
-```ts
-import { WebStorageStore } from '@codexo/exojs/assets';
-import { type Scene, type SerializedScene } from '@codexo/exojs';
-
-declare const scene: Scene;
-
-const store = new WebStorageStore(localStorage, { prefix: 'mygame:' });
-
-await store.set('slot-1', scene.serialize()); // serialize + persist
-
-const data = await store.get<SerializedScene>('slot-1'); // fetch
-if (data) scene.deserialize(data); // restore
-```
+<SourceSnippet source="examples/guides/serialization-and-prefabs/recipes.ts" region="save-and-restore" title="Save and restore" />
 
 Choose the backend by capability: [`WebStorageStore`](/ExoJS/api/web-storage-store/) for small synchronous JSON saves, [`IndexedDbKeyValueStore`](/ExoJS/api/indexed-db-key-value-store/) for large or binary saves, [`MemoryStore`](/ExoJS/api/memory-store/) for tests. They share one `KeyValueStore` interface, so swapping is a one-line change.
 
@@ -94,10 +66,10 @@ Snapshots and restored input arrays never share storage with the generator. Snap
 
 | Document or node | Resolution and failure behavior | What the caller owns |
 | --- | --- | --- |
-| `Sprite` with a typed texture reference | Constructs a path-backed handle without fetching. Attaching the Sprite to a scene starts acquisition; it draws empty until ready. | The attached node's scene claim. A detached prefab instance does not load merely because it was instantiated. |
-| `Sprite` with an untagged texture reference (including plain keys) | Uses the resident `resolveAsset` path; a missing resource resolves to `null` and can warn. | Preload through the intended scene/app scope before restoration. |
-| `BitmapText` | Requires a resident `BmFont`; restoration throws when it is missing. | Preload the font; its loader-owned dependency scope owns atlas pages. |
-| `Mesh`, `NineSliceSprite`, `RepeatingSprite`, `AnimatedSprite` | Use resident `resolveAsset`; a missing texture can warn and resolve to `null`. They do not inherit this Sprite loading path. | Preload the needed texture and keep its owner alive. |
+| `Sprite` with a typed texture reference | Constructs a path-backed handle without fetching. Attaching the Sprite to a scene starts acquisition. It draws empty until ready. | The attached node's scene claim. A detached prefab instance does not load merely because it was instantiated. |
+| `Sprite` with an untagged texture reference (including plain keys) | Uses the resident `resolveAsset` path. A missing resource resolves to `null` and can warn. | Preload through the intended scene/app scope before restoration. |
+| `BitmapText` | Requires a resident `BmFont`; restoration throws when it is missing. | Preload the font. Its loader-owned dependency scope owns atlas pages. |
+| `Mesh`, `NineSliceSprite`, `RepeatingSprite`, `AnimatedSprite` | Use resident `resolveAsset`. A missing texture can warn and resolve to `null`. They do not inherit this Sprite loading path. | Preload the needed texture and keep its owner alive. |
 | Custom serializer using `ctx.resolve` | Creates/reuses a deferred reference without fetching. Scene deserialization reserves it in the scene scope; direct prefab construction has no implicit scene context. | Pass the intended loader/registry, then explicitly acquire or attach through a consumer with an acquisition contract. |
 | `Text` | Restores style/layout data such as the font family, not browser FontFace registration or an atlas snapshot. | Deploy and load the font before reliable custom-font layout. |
 
@@ -109,19 +81,19 @@ These differences also apply to prefabs created from JSON. Await required assets
 
 Scenes and prefabs write `version: 5`. This version persists children on ordinary drawables, authored `modulate`, `alpha` and `groupOpacity`, and the canonical `shearX`/`shearY` names. Version-4 documents remain readable, including their legacy `skewX`/`skewY` fields; re-exporting writes version 5. Older runtimes reject the new version instead of silently dropping visual state or children. `Node2D` and `RetainedGroup` preserve the existing `Container` and `RetainedContainer` serializer identities.
 
-A texture is stored as a typed reference, `{ "$type": "texture", "source": "hero.png", "options": { ... } }`, which also keeps persistable settings such as the sampler. Nodes in one document can point at each other with local `$id` and `$ref` links. Re-export documents older than version 4 with text effects expressed in logical pixels. Deferred resolution depends on the individual serializer and on whether restoration is scene-bound or a direct prefab call. Custom drawable serializers normally receive generic child persistence automatically; a composite serializer that already owns its child representation declares `ownsChildren: true`.
+A texture is stored as a typed reference, `{ "$type": "texture", "source": "hero.png", "options": { ... } }`, which also keeps persistable settings such as the sampler. Nodes in one document can point at each other with local `$id` and `$ref` links. Re-export documents older than version 4 with text effects expressed in logical pixels. Deferred resolution depends on the individual serializer and on whether restoration is scene-bound or a direct prefab call. Custom drawable serializers normally receive generic child persistence automatically. A composite serializer that already owns its child representation declares `ownsChildren: true`.
 
 Asset types you register with `assetTypes` or `app.assets.define()` are saved under their `type` string, so choose one that you can keep stable. See [Upgrade custom assets and saved scenes](/ExoJS/guide/assets/loading-and-resources/#upgrade-custom-assets-and-saved-scenes).
 
 ## Custom node types
 
-Your own [`SceneNode`](/ExoJS/api/scene-node/) subclasses become serializable by registering a serializer with [`registerSerializer`](/ExoJS/api/serialization-registry/). The framework writes the common transform/visual fields and the type tag; your serializer only handles its own fields.
+Your own [`SceneNode`](/ExoJS/api/scene-node/) subclasses become serializable by registering a serializer with [`registerSerializer`](/ExoJS/api/serialization-registry/). The framework writes the common transform/visual fields and the type tag. Your serializer only handles its own fields.
 
 <SourceSnippet
   source="examples/guides/serialization-and-prefabs/custom-node.ts"
   region="custom-node"
   language="ts"
-  title="examples/guides/serialization-and-prefabs/custom-node.ts"
+  title="Custom node"
 />
 
 Extension packages register their own node types the same way through the `serializers` binding on their `Extension` descriptor.
@@ -130,14 +102,7 @@ Extension packages register their own node types the same way through the `seria
 
 A serialized document is untrusted input, and restoring a `Video` node starts a network request for its `src`. By default `Scene.deserialize()` and `Prefab.instantiate()` accept only same-origin HTTP(S) and `blob:` sources and throw on anything else, including cross-origin and `data:` URLs. Documents that reference other hosts must opt in per source with `allowVideoSource`, which receives the resolved `URL` and can approve any scheme, including `data:` and `javascript:`, so check the protocol and host yourself:
 
-```ts
-import { Scene, type SerializedScene } from '@codexo/exojs';
-
-declare const scene: Scene;
-declare const document: SerializedScene;
-
-scene.deserialize(document, { allowVideoSource: source => source.protocol === 'https:' && source.hostname === 'cdn.example.com' });
-```
+<SourceSnippet source="examples/guides/serialization-and-prefabs/recipes.ts" region="allow-trusted-video" title="Allow trusted video" />
 
 The check looks at the URL only, so it cannot see a same-origin redirect that leads elsewhere.
 
@@ -150,3 +115,5 @@ The format deliberately stops at structure:
 - **Runtime-only assets** — a `RenderTexture` or other resource not loaded through the `Loader` has no source key, so the reference is omitted.
 
 Every value the serializer writes is JSON-serialisable; caches, matrices, and dirty flags never appear in the output.
+
+Compare the copy made from the live node with the copy loaded from a saved document.

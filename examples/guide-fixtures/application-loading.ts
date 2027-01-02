@@ -44,7 +44,7 @@ class BootScene extends Scene {
     app.clearColor.set(12, 16, 24);
 
     this.bar = this.track(new Graphics());
-    this.label = this.track(new Text('', { fillColor: Color.white, fontSize: 20, align: 'center' }));
+    this.label = this.track(new Text('', { fillColor: Color.white, fontSize: 40, align: 'center' }));
     this.label.setAnchor(0.5, 0);
 
     // Every listener is kept in a field so `unload()` can take it off again.
@@ -74,7 +74,7 @@ class BootScene extends Scene {
       this.loading = false;
 
       if (this.failed) {
-        this.message = 'Load failed. Press Space to retry.';
+        this.message = 'Load failed. Tap or press Space to retry.';
       } else {
         this.complete = true;
       }
@@ -87,11 +87,14 @@ class BootScene extends Scene {
 
     // Trigger loads from anywhere - the signals above see all of them. The
     // claim goes on the application loader so the assets outlive this scene.
-    this.inputs.onTrigger(Keyboard.Space, () => {
+    const retry = () => {
       if (this.failed && !this.loading) {
         this.loadAssets();
       }
-    });
+    };
+
+    this.inputs.onTrigger(Keyboard.Space, retry);
+    this.track(app.input.onPointerDown.subscribe(retry));
     this.loadAssets();
   }
   // #endregion guide:boot-signals
@@ -105,7 +108,7 @@ class BootScene extends Scene {
     this.message = 'Loading assets…';
     void this.app.loader.load(GameAssets).catch(error => {
       this.failed = true;
-      this.message = `Load failed: ${String(error)}. Press Space to retry.`;
+      this.message = `Load failed: ${String(error)}. Tap or press Space to retry.`;
     });
   }
 
@@ -166,22 +169,24 @@ class PlayScene extends Scene {
     const app = this.app;
     const { width, height } = app;
 
-    app.clearColor.set(16, 26, 22);
+    app.clearColor.set(17, 33, 54);
 
     // Already resident: BootScene claimed the catalog on the application
     // loader, so reading the same handles here costs nothing.
     this.ship = this.track(new Sprite(GameAssets.ship))
       .setAnchor(0.5)
-      .setPosition(width / 2, height / 2);
+      .setScale(3)
+      .setPosition(width / 2, height * 0.42);
 
-    this.label = this.track(
-      new Text('Loaded — press Space to visit the warm cache.', { fillColor: Color.white, fontSize: 22, align: 'center' }),
-    );
+    this.label = this.track(new Text('Loaded. Tap or press Space to reload.', { fillColor: Color.white, fontSize: 48, align: 'center' }));
     this.label.setAnchor(0.5, 0).setPosition(width / 2, height * 0.68);
 
-    this.inputs.onTrigger(Keyboard.Space, () => {
+    const revisit = () => {
       void app.scenes.change(BootScene);
-    });
+    };
+
+    this.inputs.onTrigger(Keyboard.Space, revisit);
+    this.track(app.input.onPointerDown.subscribe(revisit));
   }
 
   override draw(context: RenderingContext): void {

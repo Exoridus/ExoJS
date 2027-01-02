@@ -33,7 +33,7 @@ describe('guide workshop', () => {
 
   it('uses the same media URLs in the Playground and the standalone lessons', () => {
     for (const [chapter, source, region] of [
-      ['recipes/gameplay-collision', 'examples/guides/gameplay-collision/enemy-sensors.ts', 'enemy-sensors'],
+      ['recipes/gameplay-collision', 'examples/guide-fixtures/enemy-sensors.ts', 'enemy-sensors'],
       ['rendering/gltf-character', 'examples/guides/gltf/actor.ts', 'actor'],
       ['assets/loading-and-resources', 'examples/guides/model-b-plus/lazy-sprite.ts', 'lazy-sprite'],
       ['getting-started/your-first-scene', 'examples/guides/orbit/main.ts', 'main'],

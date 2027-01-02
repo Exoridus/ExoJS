@@ -19,6 +19,9 @@ class LifecycleScene extends Scene {
   protected sceneName = '';
   private title!: Text;
   private readout!: Text;
+  private readonly strip = this.track(new Graphics());
+  private readonly hooks = ['load', 'init', 'activate', 'update', 'draw'];
+  private readonly labels = this.hooks.map(name => this.track(new Text(name, { fontSize: 42, fillColor: Color.white }).setAnchor(0.5)));
   private readonly background = this.track(new Graphics());
   private updates = 0;
   private draws = 0;
@@ -38,7 +41,7 @@ class LifecycleScene extends Scene {
     this.background.interactive = true;
     this.background.onPointerTap.add(() => this.change());
     this.inputs.onTrigger(Keyboard.Space, () => this.change());
-    this.root.addChild(this.background, this.title, this.readout);
+    this.root.addChild(this.background, this.strip, ...this.labels, this.title, this.readout);
   }
 
   private change(): void {
@@ -61,10 +64,26 @@ class LifecycleScene extends Scene {
     const width = this.app.width / k;
     const compact = width < 600;
     this.title.style.fontSize = (compact ? 30 : 48) * k;
-    this.title.setPosition(24 * k, 50 * k);
-    this.readout.style.fontSize = 14 * k;
-    this.readout.text = `Update ${this.updates} | draw ${++this.draws}\n${history.join('\n')}`;
-    this.readout.setPosition((compact ? width * 0.47 : width * 0.62) * k, 28 * k);
+    this.title.setPosition(24 * k, 22 * k);
+    this.readout.style.fontSize = Math.min(18 * k, 36);
+
+    if (this.draws++ === 0) {
+      record(`${this.sceneName}: draw`);
+    }
+
+    this.strip.clear();
+    this.labels.forEach((label, index) => {
+      const x = 126 + index * 256;
+      label.setPosition(x, 315);
+      const reached = history.includes(`${this.sceneName}: ${this.hooks[index]}`);
+      this.strip.fillColor = reached ? new Color(111, 229, 191) : new Color(69, 89, 95);
+      this.strip.drawRectangle(x - 108, 370, 216, 16);
+    });
+    const recent = history.slice(-6);
+    this.readout.text = [`Update ${this.updates}   Draw ${this.draws}`, recent.slice(0, 3).join(' → '), recent.slice(3).join(' → ')].join(
+      '\n',
+    );
+    this.readout.setPosition(50, 485);
     context.render(this.root);
   }
 

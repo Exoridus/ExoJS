@@ -24,6 +24,7 @@ export interface MusicalBoundary {
   readonly absoluteBeat: number;
 }
 
+/** Selects a musical boundary after a requested time and reserves lead time for scheduling. */
 export interface MusicalQuantization {
   /** Quarter-note subdivision, or an authored notated bar. Default one quarter note. */
   readonly division?: number | 'beat' | 'bar';

@@ -148,31 +148,33 @@ export const Navigation = ({
 
   return (
     <section className={css(styles, 'root')}>
-      <div className={css(styles, 'catalog-summary')}>
-        {galleryHref ? (
-          <a
-            href={galleryHref}
-            className={css(styles, 'gallery-link')}
-            aria-current={galleryActive ? 'page' : undefined}
-            data-modal-initial-focus={galleryActive ? '' : undefined}
-            onClick={event => {
-              if (onOpenGallery && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-                event.preventDefault();
-                dismissPreview();
-                onOpenGallery();
-              }
-            }}
-          >
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
-              <path d="M2 2h4v4H2zM10 2h4v4h-4zM2 10h4v4H2zM10 10h4v4h-4z" stroke="currentColor" />
-            </svg>
-            Gallery
-          </a>
-        ) : (
-          <span>Examples</span>
-        )}
-        {headerAction}
-      </div>
+      {(galleryHref !== undefined || headerAction != null) && (
+        <div className={css(styles, 'catalog-summary')}>
+          {galleryHref ? (
+            <a
+              href={galleryHref}
+              className={css(styles, 'gallery-link')}
+              aria-current={galleryActive ? 'page' : undefined}
+              data-modal-initial-focus={galleryActive ? '' : undefined}
+              onClick={event => {
+                if (onOpenGallery && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                  event.preventDefault();
+                  dismissPreview();
+                  onOpenGallery();
+                }
+              }}
+            >
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+                <path d="M2 2h4v4H2zM10 2h4v4h-4zM2 10h4v4H2zM10 10h4v4h-4z" stroke="currentColor" />
+              </svg>
+              Gallery
+            </a>
+          ) : (
+            <span>Examples</span>
+          )}
+          {headerAction}
+        </div>
+      )}
       <nav ref={listRef} aria-label="Examples">
         {loadError && <p className={css(styles, 'error')}>{loadError}</p>}
         {loaded && !loadError && categories.length === 0 && (
@@ -188,14 +190,12 @@ export const Navigation = ({
         {!loadError &&
           loaded &&
           categories.map((category, index) => {
-            const unavailableCount = category.examples.filter(example => !getExampleAvailability(example).available).length;
             const selected = category.examples.find(example => isExampleRouteActive(example.path, activeExample?.path));
 
             return (
               <NavigationSection
                 key={category.slug}
                 headline={category.title}
-                unavailableCount={unavailableCount}
                 activePath={selected?.path}
                 initiallyOpen={!activeExample && index === 0}
               >

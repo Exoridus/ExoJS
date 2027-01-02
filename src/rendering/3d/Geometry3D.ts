@@ -6,12 +6,14 @@ import { geometryAttributes, geometryVertexCount, VERTEX3D_FLOATS, VERTEX3D_STRI
 
 export { VERTEX3D_FLOATS, VERTEX3D_STRIDE };
 
+/** Locates a vertex attribute within the vertex record by offset and specifies its shader location and component count. */
 export interface SpatialVertexAttribute {
   readonly location: number;
   readonly components: 1 | 2 | 3 | 4;
   readonly offset: number;
 }
 
+/** Defines the byte stride and additional attributes of a vertex. The first 48 bytes hold the standard attributes. */
 export interface SpatialGeometryLayout {
   /** Bytes per vertex. The first 48 bytes retain the standard attributes. */
   readonly stride?: number;
