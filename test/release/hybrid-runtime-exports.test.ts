@@ -151,6 +151,8 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
         './assets/formats',
         './gltf',
         './gltf/formats',
+        './fbx',
+        './fbx/formats',
         './spine',
         './ldtk',
         './ldtk/formats',

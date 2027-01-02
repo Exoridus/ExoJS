@@ -107,6 +107,7 @@ export {
 export { type AssetReloadPlugin, assetReloadPlugin, type AssetReloadPluginOptions } from './assetReloadPlugin.js';
 export { createDecoratorPlugin, type DecoratorPlugin } from './decoratorPlugin.js';
 export { exojs, type ExojsPlugin, type ExojsPluginOptions } from './exojs.js';
+export { FbxAssetProcessor, type FbxAssetProcessorOptions } from './FbxAssetProcessor.js';
 export { type AssetPackNonceSequence, FileNonceSequence } from './FileNonceSequence.js';
 export { type CookedGeometryLod, cookGeometryLods, type GeometryLodOptions } from './geometryLod.js';
 export { GltfAssetProcessor } from './GltfAssetProcessor.js';

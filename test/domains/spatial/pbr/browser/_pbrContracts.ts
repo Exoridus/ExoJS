@@ -685,6 +685,33 @@ export const pbrContracts = (name: string, create: (size: number) => Promise<Bac
         }
       }));
 
+    test('matches green-channel (+Y up) normal-map lighting between authored tangents and derivative fallback', async () =>
+      run(async backend => {
+        const upNormal = dataTexture([128, 218, 218, 255]);
+        const material = new PbrMaterial3D({ metallicFactor: 0, roughnessFactor: 1, normalTexture: { texture: upNormal } });
+        const authoredScene = fixture(backend, material, uvQuad(0.5, 0.5));
+        const derivativeScene = fixture(backend, material, createQuad3D(1.8, 1.8, { centeredY: true }));
+        authoredScene.environment.sunDirection.set(0, 1, 0);
+        authoredScene.environment.sunIntensity = 1;
+        derivativeScene.environment.sunDirection.set(0, 1, 0);
+        derivativeScene.environment.sunIntensity = 1;
+
+        try {
+          const authoredLit = await authoredScene.render();
+          const derivativeLit = await derivativeScene.render();
+          expect(authoredLit[0]).toBeGreaterThan(20);
+          expect(derivativeLit[0]).toBeGreaterThan(20);
+          expect(Math.abs(derivativeLit[0]! - authoredLit[0]!)).toBeLessThan(3);
+
+          derivativeScene.environment.sunDirection.set(0, -1, 0);
+          expect((await derivativeScene.render())[0]).toBeLessThan(2);
+        } finally {
+          authoredScene.destroy();
+          derivativeScene.destroy();
+          close(material, upNormal);
+        }
+      }));
+
     test('uses authored tangents with non-uniform transforms and zero UV derivatives', async () =>
       run(async backend => {
         const normal = dataTexture([218, 128, 218, 255]);

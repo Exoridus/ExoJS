@@ -22,6 +22,7 @@ import {
   Ktx2AssetProcessor,
   type ProcessedAsset,
 } from './assetProcessors.js';
+import { FbxAssetProcessor } from './FbxAssetProcessor.js';
 import { GltfAssetProcessor } from './GltfAssetProcessor.js';
 
 /** Changing these contracts invalidates only cook-cache metadata, not content-addressed output blobs. */
@@ -229,7 +230,13 @@ export class AssetPipeline {
     ];
     this._packOptions = options.packOptions ?? {};
 
-    for (const processor of [jsonAssetProcessor, new Ktx2AssetProcessor(), new GltfAssetProcessor(), ...(options.processors ?? [])]) {
+    for (const processor of [
+      jsonAssetProcessor,
+      new Ktx2AssetProcessor(),
+      new GltfAssetProcessor(),
+      new FbxAssetProcessor({ projectRoot: this.config.projectRoot }),
+      ...(options.processors ?? []),
+    ]) {
       if (processor.id === '' || processor.id === 'copy' || processor.version === '') {
         throw new TypeError('A custom processor needs a non-empty id other than copy and an explicit version.');
       }

@@ -35,8 +35,8 @@ export const DOMAINS = {
   skeleton: domain('skeleton', ['src/skeleton/', 'src/importers/spine/'], ['skeleton', 'skeleton/3d', 'spine'], { allocation: true }),
   spatial: domain(
     'spatial',
-    ['src/rendering/3d/', 'src/lighting/3d/', 'src/animation/3d/', 'src/importers/gltf/'],
-    ['rendering/3d', 'lighting/3d', 'gltf', 'gltf/formats'],
+    ['src/rendering/3d/', 'src/lighting/3d/', 'src/animation/3d/', 'src/importers/gltf/', 'src/importers/fbx/'],
+    ['rendering/3d', 'lighting/3d', 'gltf', 'gltf/formats', 'fbx', 'fbx/formats'],
     { graphics: true },
   ),
   tilemap: domain('tilemap', ['src/tilemap/'], ['tilemap'], { graphics: true, browser: 'tilemap' }),
