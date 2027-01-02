@@ -59,7 +59,7 @@ export const defineEditorTheme = (monaco: typeof Monaco): void => {
     ],
     colors: {
       ...bracketColors(color('code-text')),
-      'editor.background': color('color-stage'),
+      'editor.background': color('color-code-bg'),
       'editor.foreground': color('code-text'),
       'editorLineNumber.foreground': color('color-night-muted'),
       'editorCursor.foreground': color('color-sun'),

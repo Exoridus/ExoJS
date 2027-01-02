@@ -149,11 +149,10 @@ const parseIndexedLabel = (value: string) => {
     min-width: 0;
   }
 
-  /* Identifiers have no place to break. The title attribute carries the whole name. */
+  /* Titles wrap between words. A name too long for the column ends in an ellipsis, and the title attribute carries all of it. */
   .docs-sidebar:not(.docs-sidebar--guide) a > span {
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .docs-sidebar small {

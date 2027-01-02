@@ -324,11 +324,12 @@
   }
 }
 
-// The first example leads the page: one wide row with a larger picture.
+// The first example leads the page: one wide row with a larger picture. The clips are 640 pixels
+// wide and turn soft far beyond that.
 @media (width >= 1001px) {
   .card:first-child:nth-last-child(n + 5) {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 720px) minmax(320px, 1fr);
     grid-column: 1 / -1;
 
     .capture {

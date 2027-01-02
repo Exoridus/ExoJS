@@ -648,6 +648,11 @@ const isWideVariant = variant === 'wide';
     background: linear-gradient(var(--color-surface) 0 0) 0 0 / var(--docs-sidebar-width) 100% no-repeat;
   }
 
+  /* The longest names of the engine fit on one line. */
+  .docs-shell--api {
+    --docs-sidebar-width: calc(var(--page-gutter) + 268px);
+  }
+
   /* Wide pages carry data tables rather than prose, so they have no navigation beside them. */
   .docs-shell--wide {
     display: block;
@@ -883,9 +888,11 @@ const isWideVariant = variant === 'wide';
   }
 
   @media (width < 1200px) {
-    .docs-shell:not(.docs-shell--wide) {
+    .docs-shell--guide {
       --docs-sidebar-width: calc(var(--page-gutter) + 216px);
+    }
 
+    .docs-shell:not(.docs-shell--wide) {
       grid-template:
         'sidebar bar' auto
         'sidebar content' 1fr / var(--docs-sidebar-width) minmax(0, 1fr);

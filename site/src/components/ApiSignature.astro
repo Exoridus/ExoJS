@@ -46,7 +46,7 @@ const { tokens, links } = Astro.props;
 
       return (
         <>
-          <span class:list={`tok tok-${token.kind}`}>{token.text}</span>
+          <span class:list={['tok', `tok-${token.kind}`, { 'tok-whole': /^[^\s]*[-/][^\s]*$/.test(token.text) }]}>{token.text}</span>
           {token.kind === 'punctuation' && /[<([{,|]$/.test(token.text) && <wbr />}
         </>
       );
@@ -76,6 +76,11 @@ const { tokens, links } = Astro.props;
     overflow-x: auto;
     overflow-wrap: normal;
     scrollbar-width: thin;
+  }
+
+  /* A hyphen or a slash inside a literal is no place to break. */
+  .api-sig .tok-whole {
+    white-space: nowrap;
   }
 
   /* Colors come from the central API palette in styles/global.scss
