@@ -58,7 +58,7 @@ export const GALLERY_CAPTURE_RECIPES: readonly GalleryCaptureRecipe[] = [
   { path: 'getting-started/hello-world.js', settleMs: 1000, durationMs: 3000 },
   still('getting-started/resize-and-dpr.js'),
   motion('application-scenes/scene-less-app.js'),
-  motion('application-scenes/loading-transition.js', { key: 'Space' }),
+  motion('application-scenes/loading-transition.js', { key: 'Space', posterMs: 2000 }),
   { path: 'application-scenes/transition-gallery.js', settleMs: 1200, durationMs: 3000, key: 'Space' },
   {
     ...still('debug-layer/asset-browser.js', 2400, [
@@ -67,8 +67,17 @@ export const GALLERY_CAPTURE_RECIPES: readonly GalleryCaptureRecipe[] = [
     ]),
     viewport: { width: 1280, height: 720 },
   },
-  motion('input/keyboard.js', { prepare: [{ ms: 700, hold: 'd' }] }),
-  motion('input/mouse-and-pointer.js', { drag: sweep }),
+  motion('input/keyboard.js', {
+    during: [
+      { ms: 100, hold: 'd' },
+      { ms: 700, hold: 'w' },
+      { ms: 1100, keyUp: 'd' },
+      { ms: 1350, keyUp: 'w' },
+      { ms: 1750, hold: 'Escape' },
+      { ms: 1850, keyUp: 'Escape' },
+    ],
+  }),
+  motion('input/mouse-and-pointer.js', { drag: { ...sweep, from: { x: 0.5, y: 0.5 } } }),
   still('input/gamepad.js', 1000),
   motion('input/multitouch.js', { drag: sweep }),
   still('ui/settings-menu.js'),
@@ -123,7 +132,7 @@ export const GALLERY_CAPTURE_RECIPES: readonly GalleryCaptureRecipe[] = [
   motion('geometry-graphics/mesh-deformed-grid.js'),
   motion('filters/crt-scanlines.js'),
   { path: 'filters/custom-fragment-shader.js', settleMs: 1200, durationMs: 3000, pointer: { x: 0.62, y: 0.44 } },
-  motion('render-targets/trail-feedback.js', { drag: sweep }),
+  motion('render-targets/trail-feedback.js'),
   { ...still('custom-renderers/custom-triangle-renderer.js', 600), renderer: 'webgpu' },
   { path: 'vfx/arcane-portal.js', posterMs: 380, key: 'Space', settleMs: 1200, durationMs: 3000 },
   {

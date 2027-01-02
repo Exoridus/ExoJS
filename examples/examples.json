@@ -48,11 +48,11 @@
       "path": "application-scenes/loading-transition.js",
       "language": "typescript",
       "title": "Loading Transition",
-      "description": "Cover a scene change with a custom progress overlay while the incoming scene preloads. Space enters the level, Escape returns.",
+      "description": "Cover a scene change with a custom progress overlay while the incoming scene preloads. Tap to enter and return, or use Space and Escape.",
       "backend": "core",
       "tags": ["scene", "transition", "loading", "progress"],
       "level": "intermediate",
-      "capabilities": ["keyboard"]
+      "capabilities": ["keyboard", "pointer"]
     },
     {
       "slug": "transition-gallery",

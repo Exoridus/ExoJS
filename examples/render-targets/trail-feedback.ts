@@ -17,7 +17,7 @@ class TrailFeedbackScene extends Scene {
   // accumulation into the other, then swap.
   private rtA!: RenderTexture;
   private rtB!: RenderTexture;
-  private bunny!: Sprite;
+  private ship!: Sprite;
   private pipeAtoB!: RenderPipeline;
   private pipeBtoA!: RenderPipeline;
   private decayA!: Sprite;
@@ -34,7 +34,7 @@ class TrailFeedbackScene extends Scene {
     // format: eight bits of linear storage quantize the dark end of the fade coarsely.
     this.rtA = new RenderTexture(width, height, { format: TextureFormat.Rgba8Srgb });
     this.rtB = new RenderTexture(width, height, { format: TextureFormat.Rgba8Srgb });
-    this.bunny = new Sprite(this.loader.get(assets.textures.ship)).setAnchor(0.5);
+    this.ship = new Sprite(this.loader.get(assets.textures.spaceShipBlue)).setAnchor(0.5).setScale(1.15);
 
     this.decayA = new Sprite(this.rtA);
     this.decayB = new Sprite(this.rtB);
@@ -48,7 +48,7 @@ class TrailFeedbackScene extends Scene {
           context => {
             context.backend.clear();
             context.render(this.decayA);
-            context.render(this.bunny);
+            context.render(this.ship);
           },
           { target: this.rtB },
         ),
@@ -62,7 +62,7 @@ class TrailFeedbackScene extends Scene {
           context => {
             context.backend.clear();
             context.render(this.decayB);
-            context.render(this.bunny);
+            context.render(this.ship);
           },
           { target: this.rtA },
         ),
@@ -74,10 +74,10 @@ class TrailFeedbackScene extends Scene {
     const app = this.app;
     const { width, height } = app;
     this.time += delta;
-    this.decayTint.set(255, 255, 255, Math.pow(0.93, delta * 60));
+    this.decayTint.set(255, 255, 255, Math.pow(0.965, delta * 60));
     this.decayA.setTint(this.decayTint);
     this.decayB.setTint(this.decayTint);
-    this.bunny.setPosition(width / 2 + Math.cos(this.time * 2) * (width * 0.36), height / 2 + Math.sin(this.time * 2.7) * (height * 0.34));
+    this.ship.setPosition(width / 2 + Math.cos(this.time * 2) * (width * 0.36), height / 2 + Math.sin(this.time * 2.7) * (height * 0.34));
   }
 
   override draw(context: RenderingContext): void {
