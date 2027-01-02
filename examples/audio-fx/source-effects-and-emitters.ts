@@ -300,7 +300,8 @@ class SourceEffectsAndEmittersScene extends Scene {
 
   override draw(context: RenderingContext): void {
     const { scale, width, topWidth, height, contentHeight, compact } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
-    const worldWidth = (compact ? topWidth : Math.max(1, width - 324)) * scale;
+    const rail = this.panel.element.visible ? 324 : 0;
+    const worldWidth = (compact ? topWidth : Math.max(1, width - rail)) * scale;
     const worldHeight = (compact ? contentHeight : height) * scale;
     const resized = this.worldWidth !== worldWidth || this.worldHeight !== worldHeight;
 
@@ -333,11 +334,11 @@ class SourceEffectsAndEmittersScene extends Scene {
     this.rightLabel.setPosition(0, 52 * scale);
     this.title.style.fontSize = (compact ? 16 : 22) * scale;
 
-    if (compact) {
+    if (compact || w < 590 * scale) {
       this.leftLabel.text = 'HP 900 Hz';
       this.rightLabel.text = 'LP 650 Hz';
-      this.leftLabel.setPosition(0, 20 * scale);
-      this.rightLabel.setPosition(0, 20 * scale);
+      this.leftLabel.setPosition(0, (compact ? 20 : 32) * scale);
+      this.rightLabel.setPosition(0, (compact ? 20 : 32) * scale);
     }
 
     this.title.setPosition(w / 2, h * 0.16);
@@ -350,7 +351,7 @@ class SourceEffectsAndEmittersScene extends Scene {
 
     this.details.text = `${this.voices.size} live voices | source lowpass ${this.sourceDefault.frequency} Hz | shared room ${this.panel.values.room ? 'on' : 'off'}\n${selectedText}\nPrepared voice: ${this.prepared === null ? 'none' : this.preparedReady ? 'ready, silent' : 'preparing, silent'}`;
 
-    if (compact) {
+    if (compact || w < 420 * scale) {
       this.details.text = `${this.voices.size} voices   Room ${this.panel.values.room ? 'on' : 'off'}`;
     }
 

@@ -1520,7 +1520,9 @@ export const demoPanel = <const C extends Record<string, DemoControlSpec>>(
     }
 
     const bar = options.layout === 'bar' || viewport.compact;
-    const corner = disclosure || bar ? 'bottom-left' : (options.corner ?? 'bottom-left');
+    // The Guide button only conflicts with the top right. Preserve a
+    // bottom-right rail when the scene leaves space for it on wide canvases.
+    const corner = bar || (disclosure && options.corner === 'top-right') ? 'bottom-left' : (options.corner ?? 'bottom-left');
     const panelWidth = bar ? width : Math.min(300, Math.max(0, width - 24));
     const innerWidth = Math.max(1, panelWidth - 24);
     const columns = Math.max(1, Math.floor((innerWidth + 12) / 220));
