@@ -299,6 +299,7 @@ class PlazaScene extends Scene<PlazaOptions> {
 
     // Aim above the walker, keeping the group inside the exposed part of the frame
     // even while the camera and the walker are still moving to this chapter.
+    const [walkerX, feet, walkerZ] = this.walker.at;
     const screen = new Vector3();
     this.camera.worldToScreen(this.walker.figure.root.position, 1, 1, screen);
     const spread = Math.min(0.23, (0.9 - left) / 2);
@@ -318,7 +319,10 @@ class PlazaScene extends Scene<PlazaOptions> {
         const z = RING.depth + 0.8 + ((i + attempt) % 5) * (spacing + 0.05);
         const distance = (z - origin.z) / direction.z;
         const x = clamp(origin.x + distance * direction.x, -18, 18);
-        const y = Math.max(this.walker.at[1] + 2.6, origin.y + distance * direction.y);
+        // A tight portrait lens can crop the space above the head. Beside the
+        // capsule we can start lower while keeping the block in the picture.
+        const overhead = (x - walkerX) ** 2 + (z - walkerZ) ** 2 < 1;
+        const y = Math.max(feet + (overhead ? 2.6 : 2), origin.y + distance * direction.y);
         let height = y;
         let blocked = false;
 

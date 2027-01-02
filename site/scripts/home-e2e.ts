@@ -600,8 +600,7 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
     await wheel(120);
   });
 
-  await check('live code edits without a second block action', { locale: 'de-DE', reducedMotion: 'reduce' }, async page => {
-    await page.getByRole('button', { name: 'Run the scene' }).click();
+  await check('live code edits without a second block action', { locale: 'de-DE' }, async page => {
     await reach(page, 'live');
     const hour = page.getByRole('spinbutton', { name: 'Hour of the day' });
     await hour.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
@@ -633,6 +632,7 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
   });
 
   await check('the physics button drops blocks only on activation', { reducedMotion: 'reduce' }, async page => {
+    await page.locator('astro-island:not([ssr]) [data-status]').waitFor({ state: 'attached' });
     await page.getByRole('button', { name: 'Run the scene' }).click();
     await reach(page, 'live');
     const drop = page.getByRole('button', { name: 'Drop some blocks', exact: true });
