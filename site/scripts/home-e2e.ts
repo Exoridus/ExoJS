@@ -573,6 +573,86 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
     assert.equal(await page.evaluate(() => window.__home.canvases.length), 1);
   });
 
+  await check('wheel scrolling survives canvas focus and re-entry', {}, async page => {
+    await reach(page, 'live');
+    const canvas = page.locator('[data-status] canvas');
+
+    const wheel = async (delta: number): Promise<void> => {
+      const before = await page.evaluate(() => scrollY);
+      await page.mouse.wheel(0, delta);
+      await page.waitForFunction(y => scrollY > y, before);
+    };
+
+    await page.mouse.move(640, 450);
+    await wheel(120);
+    const other = await page.context().newPage();
+    await other.bringToFront();
+    await page.bringToFront();
+    await other.close();
+    await page.mouse.click(640, 450);
+    assert.ok(await canvas.evaluate(element => element === document.activeElement));
+    assert.ok(await page.evaluate(() => !document.pointerLockElement));
+    await wheel(120);
+    await wheel(5.5);
+    await page.keyboard.press('Tab');
+    assert.ok(await canvas.evaluate(element => element !== document.activeElement));
+    await page.mouse.move(640, 450);
+    await wheel(120);
+  });
+
+  await check('live code edits without a second block action', { locale: 'de-DE' }, async page => {
+    await reach(page, 'live');
+    const hour = page.getByRole('spinbutton', { name: 'Hour of the day' });
+    await hour.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await hour.click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type('16,5');
+    assert.equal(await hour.inputValue(), '16.5');
+    await page.keyboard.press('ArrowUp');
+    assert.equal(await hour.getAttribute('aria-valuenow'), '16.75');
+    const box = await hour.boundingBox();
+    assert.ok(box);
+    await page.mouse.move(box.x + 12, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 44, box.y + box.height / 2, { steps: 4 });
+    await page.mouse.up();
+    assert.equal(await hour.inputValue(), '17.75');
+    await page.keyboard.press('Tab');
+    const colour = page.getByLabel('Colour of the letters');
+    assert.ok(await colour.evaluate(element => element === document.activeElement));
+    await colour.fill('#439db5');
+    assert.equal(await colour.inputValue(), '#439db5');
+    await page.keyboard.press('Tab');
+    const lens = page.getByRole('spinbutton', { name: 'Lens factor' });
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await lens.inputValue(), '0.9');
+    const code = page.getByRole('group', { name: 'Live code' });
+    assert.equal(await code.getByRole('spinbutton').count(), 2);
+    assert.equal(await code.getByRole('button').count(), 0);
+  });
+
+  await check('the physics button drops blocks only on activation', { reducedMotion: 'reduce' }, async page => {
+    await page.locator('astro-island:not([ssr]) [data-status]').waitFor({ state: 'attached' });
+    await page.getByRole('button', { name: 'Run the scene' }).click();
+    await reach(page, 'live');
+    const drop = page.getByRole('button', { name: 'Drop some blocks', exact: true });
+    await drop.evaluate(element => element.closest('section')?.scrollIntoView({ behavior: 'instant' }));
+
+    // Sample the exposed scene beside the card with a stationary camera.
+    const scene = async (): Promise<string> =>
+      (await page.screenshot({ clip: { x: 600, y: 80, width: 650, height: 360 } })).toString('base64');
+
+    await rest(page);
+    const before = await scene();
+    await drop.focus();
+    await page.waitForTimeout(150);
+    assert.ok((await difference(page, before, await scene())) < 0.001, 'focus leaves the scene alone');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(150);
+    assert.ok((await difference(page, before, await scene())) > 0.005, 'the drop is visible beside the panel');
+    await drop.click();
+  });
+
   await check('an hour typed into the live code turns the page with the scene', { colorScheme: 'light' }, async page => {
     await reach(page, 'live');
     const typed = page.getByRole('spinbutton', { name: 'Hour of the day' });

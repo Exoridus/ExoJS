@@ -139,10 +139,8 @@ export class WebGpuTransformStorage {
       this._growBuffers(device, requiredCount);
     }
 
-    // A skipped flush (all three guards false) leaves the dirty range uncleared
-    // until the next begin(). Safe: every write() mixes its slot into _frameHash,
-    // so a non-empty dirty range always coincides with snapshot.changed = true -
-    // the upload branch is always taken before any dirty rows could be stale.
+    // The snapshot checks packed bytes as well as the hash. An unchanged
+    // flush can leave identical rows in the dirty range until the next upload.
     if (snapshot.changed || snapshot.hash !== this._storageHash || snapshot.count !== this._storageCount) {
       // Always consume the dirty range first to clear it - regardless of whether
       // the full-upload path (post-grow) or the delta path runs below. Both paths

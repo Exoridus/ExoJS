@@ -60,7 +60,6 @@ interface Solid {
 /** The letters as solid bodies, straight from the letterforms of the logo. */
 export class Level {
   readonly physics = new PhysicsWorld3D({ gravity: { x: 0, y: -9.81, z: 0 } });
-  readonly blocks: PhysicsBody3D[] = [];
   alpha = 0;
   private left = 0;
 
@@ -161,11 +160,12 @@ export class Level {
     );
   }
 
-  addBlock(position: Vec3, half: number, spin: number): PhysicsBody3D {
-    const body = this.physics.add(
+  addBlock(position: Vec3, half: number, spin: number, velocity: Vec3): PhysicsBody3D {
+    return this.physics.add(
       new PhysicsBody3D({
         shape: new BoxShape3D({ x: half, y: half, z: half }),
         mass: 14,
+        linearVelocity: { x: velocity[0], y: velocity[1], z: velocity[2] },
         position: { x: position[0], y: position[1], z: position[2] },
         rotation: {
           x: Math.sin(spin / 2) * 0.6,
@@ -179,9 +179,6 @@ export class Level {
         angularDamping: 0.2,
       }),
     );
-    this.blocks.push(body);
-
-    return body;
   }
 
   /** Runs whole steps and calls back once per step. */

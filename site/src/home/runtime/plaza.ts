@@ -1,7 +1,7 @@
 import { Application, ApplicationState, Color, ManualCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import { GltfAssetType, type GltfModel } from '@codexo/exojs/gltf';
 import { PointLight3D, SpatialEnvironment } from '@codexo/exojs/lighting/3d';
-import { Vector3 } from '@codexo/exojs/math';
+import { Ray3, Vector3 } from '@codexo/exojs/math';
 import type { PhysicsBody3D } from '@codexo/exojs/physics/3d';
 import { BloomFilter, type RenderingContext, RenderTexture, Texture, TextureFormat, View } from '@codexo/exojs/rendering';
 import {
@@ -19,9 +19,9 @@ import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { DAWN, daylight, MIDNIGHT, NIGHT_HOUR } from './daylight';
 import { type ClipInfo, Figure } from './figure';
 import { DUSK, Garden, type GardenState, STAGE } from './garden';
-import { type LetterId, LETTERS, Level, place, RING } from './level';
+import { type LetterId, LETTERS, Level, RING } from './level';
 import { clamp, ease, mix, smooth, toHex, toLinear, V, type Vec3, wrap } from './math';
-import { PALETTE } from './palette';
+import { BLOCK_COLOURS, PALETTE } from './palette';
 import { picture } from './picture';
 import { PagePlatform } from './platform';
 import { isPortrait, paths, type Shot, shotAt, START, stillShot } from './shots';
@@ -35,6 +35,7 @@ const LAMP_FULL = 14;
 /** How long the scene keeps the view of the still picture it replaces, in seconds. */
 const HOLD = 0.25;
 const BLOCK = 0.32;
+const MAX_BLOCKS = 36;
 
 /**
  * page: the camera follows the scroll position. plaza: the visitor walks among the letters.
@@ -266,8 +267,28 @@ class PlazaScene extends Scene<PlazaOptions> {
     return 'letter_E';
   }
 
-  addBlock(position: Vec3) {
-    if (this.blocks.length >= 36) {
+  private addBlock(position: Vec3) {
+    this.blockGeometry ??= this.track(createBox3D(BLOCK * 2, BLOCK * 2, BLOCK * 2));
+    this.blockMaterials ??= BLOCK_COLOURS.map(colour => {
+      const material = this.track(new PbrMaterial3D({ baseColorFactor: [...toLinear(colour), 1] }));
+      material.shader = surfaceShader('block');
+
+      return material;
+    });
+    const material = this.blockMaterials[Math.floor(Math.random() * this.blockMaterials.length)];
+    const node = new Mesh3D(this.blockGeometry, material);
+    this.world.addChild(node);
+    const [x, , z] = this.walker.at;
+    const velocity: Vec3 = [clamp(x - position[0], -1, 1), 0, clamp(z - position[2], -1, 1)];
+    const body = this.level.addBlock(position, BLOCK, Math.random() * 6, velocity);
+    this.blocks.push({ node, body });
+  }
+
+  dropBlocks(left: number, top: number, bottom: number) {
+    const count = 6 + Math.floor(Math.random() * 7);
+
+    // Bodies evicted by this drop must not push their replacements out of view.
+    while (this.blocks.length + count > MAX_BLOCKS) {
       const oldest = this.blocks.shift();
 
       if (oldest) {
@@ -276,23 +297,58 @@ class PlazaScene extends Scene<PlazaOptions> {
       }
     }
 
-    this.blockGeometry ??= this.track(createBox3D(BLOCK * 2, BLOCK * 2, BLOCK * 2));
-    this.blockMaterials ??= [PALETTE.block, PALETTE.ink, '#ffffff'].map(colour => {
-      const material = this.track(new PbrMaterial3D({ baseColorFactor: [...toLinear(colour), 1] }));
-      material.shader = surfaceShader('block');
+    // Aim above the walker, keeping the group inside the exposed part of the frame
+    // even while the camera and the walker are still moving to this chapter.
+    const [walkerX, feet, walkerZ] = this.walker.at;
+    const screen = new Vector3();
+    this.camera.worldToScreen(this.walker.figure.root.position, 1, 1, screen);
+    const spread = Math.min(0.23, (0.9 - left) / 2);
+    const centre = clamp(screen.x, left + spread, 0.9 - spread);
+    const ray = new Ray3();
+    const spacing = 2 * Math.sqrt(3) * BLOCK;
+    const position: Vec3 = [0, 0, 0];
 
-      return material;
-    });
-    const material = this.blockMaterials[this.blocks.length % this.blockMaterials.length];
-    const node = new Mesh3D(this.blockGeometry, material);
-    this.world.addChild(node);
-    const body = this.level.addBlock(position, BLOCK, Math.random() * 6);
-    this.blocks.push({ node, body });
-  }
-
-  dropBlocks(count: number) {
     for (let i = 0; i < count; i++) {
-      this.addBlock([place('E').left + 0.6 + Math.random() * 8, 7.5 + i * 0.75, (Math.random() - 0.5) * 2.2]);
+      // Try open spots in front of the letters before stacking in a crowded shot.
+      let lift = Infinity;
+
+      for (let attempt = 0; attempt < 48 && lift > 0; attempt++) {
+        const u = attempt < 12 ? centre + (2 * Math.random() - 1) * spread : mix(left, 0.92, Math.random());
+        const v = mix(top, attempt < 12 ? bottom : bottom + 0.06, Math.random());
+        const { origin, direction } = this.camera.screenToRay(u, v, 1, 1, ray);
+        const z = RING.depth + 0.8 + ((i + attempt) % 5) * (spacing + 0.05);
+        const distance = (z - origin.z) / direction.z;
+        const x = clamp(origin.x + distance * direction.x, -18, 18);
+        // A tight portrait lens can crop the space above the head. Beside the
+        // capsule we can start lower while keeping the block in the picture.
+        const overhead = (x - walkerX) ** 2 + (z - walkerZ) ** 2 < 1;
+        const y = Math.max(feet + (overhead ? 2.6 : 2), origin.y + distance * direction.y);
+        let height = y;
+        let blocked = false;
+
+        for (const { body } of this.blocks) {
+          const at = body.position;
+          const clearance = spacing * spacing - (x - at.x) ** 2 - (z - at.z) ** 2;
+
+          if (clearance > 0) {
+            blocked ||= (at.y - y) ** 2 < clearance;
+            height = Math.max(height, at.y + Math.sqrt(clearance));
+          }
+        }
+
+        if (!blocked) {
+          height = y;
+        }
+
+        if (height - y < lift) {
+          lift = height - y;
+          position[0] = x;
+          position[1] = height;
+          position[2] = z;
+        }
+      }
+
+      this.addBlock(position);
     }
   }
 
@@ -1177,9 +1233,17 @@ export class Plaza {
     this.scene.targetDepth = clamp(value, 0, 1);
   }
 
-  /** Lets blocks fall onto the letters. */
-  dropBlocks(count: number) {
-    this.scene.dropBlocks(clamp(Math.round(count), 0, 40));
+  /** Drop beside the physics card on wide screens or in the open space above it on phones. */
+  dropBlocks(panel: DOMRectReadOnly) {
+    const canvas = this.options.canvas.getBoundingClientRect();
+    const right = (panel.right - canvas.left) / canvas.width;
+
+    if (right < 0.6) {
+      this.scene.dropBlocks(right + 0.08, 0.21, 0.37);
+    } else {
+      const room = clamp((panel.top - canvas.top) / canvas.height, 0, 1);
+      this.scene.dropBlocks(0.1, room * 0.36, room * 0.69);
+    }
   }
 
   destroy() {

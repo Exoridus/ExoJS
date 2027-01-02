@@ -1,4 +1,9 @@
-import { BrowserPlatform } from '@codexo/exojs/platform';
+import {
+  BrowserPlatform,
+  type PlatformListenerOptions,
+  type PlatformSubscription,
+  type PlatformSurfaceEventMap,
+} from '@codexo/exojs/platform';
 
 interface Frame {
   readonly callback: (time: number) => void;
@@ -16,6 +21,20 @@ export class PagePlatform extends BrowserPlatform {
   /** Runs before each frame. What would clear the canvas belongs here, not between two frames. */
   public beforeFrame: (() => void) | null = null;
   private open = true;
+
+  // The page owns scrolling, even when a pointer press focuses the canvas.
+  // PlayLayer handles gestures separately while a game is open.
+  public override onSurfaceEvent<K extends keyof PlatformSurfaceEventMap>(
+    type: K,
+    listener: (event: PlatformSurfaceEventMap[K]) => void,
+    options?: PlatformListenerOptions,
+  ): PlatformSubscription {
+    return type === 'wheel' ? () => undefined : super.onSurfaceEvent(type, listener, options);
+  }
+
+  public override setTouchAction(): void {
+    super.setTouchAction('auto');
+  }
 
   public override requestFrame(callback: (time: number) => void): number {
     const handle = ++this.last;

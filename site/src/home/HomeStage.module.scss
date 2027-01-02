@@ -223,16 +223,17 @@
     box-shadow 120ms ease;
 }
 
-.block:hover:not([aria-disabled]) {
+.block:hover:not([aria-disabled], :disabled) {
   background: color-mix(in srgb, var(--color-sun) 88%, white);
 }
 
-.block:active:not([aria-disabled]) {
+.block:active:not([aria-disabled], :disabled) {
   translate: calc(var(--sun-x, 6px) * 0.6) calc(var(--sun-y, 6px) * 0.6);
   box-shadow: calc(var(--sun-x, 6px) * 0.4) calc(var(--sun-y, 6px) * 0.4) 0 var(--shade);
 }
 
 .block[aria-disabled],
+.block:disabled,
 .link:disabled {
   opacity: 0.55;
   cursor: default;
@@ -445,6 +446,19 @@
 
   .hero .block svg {
     display: none;
+  }
+}
+
+// Leave room for the scene above the card on a short phone.
+@media (width <= 760px) and (height <= 740px) {
+  .chapter:is([data-side='left'], [data-dense]) .copy {
+    gap: 10px;
+    padding-block: 14px;
+  }
+
+  .chapter:is([data-side='left'], [data-dense]) .copy > p {
+    font-size: 0.9375rem;
+    line-height: 1.35;
   }
 }
 
