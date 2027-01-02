@@ -1,4 +1,4 @@
-import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
+import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createWriteStream } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -7,9 +7,10 @@ import { dirname, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
-import { chromium, type Browser, type Page } from 'playwright';
+import { type Browser, chromium, type Page } from 'playwright';
 
-import { admitPhysicalAdapter, summarizeConsumer, type ConsumerSnapshot } from './comparison-metrics.ts';
+import { automatedBrowserOptions } from '../../../scripts/ci/browser-profiles.ts';
+import { admitPhysicalAdapter, type ConsumerSnapshot, summarizeConsumer } from './comparison-metrics.ts';
 import { sha256File } from './runtime-artifacts.ts';
 
 interface Host {
@@ -282,6 +283,10 @@ for (let repeat = 0; repeat < config.repetitions; repeat++) {
             ...baseArgs,
             ...debug,
             '--no-first-run',
+            '--no-default-browser-check',
+            '--disable-component-update',
+            '--disable-features=Translate',
+            ...(automatedBrowserOptions('chromium', {}, 'permission').args ?? []),
             `--user-data-dir=${join(output, 'profiles', host.name)}`,
             '--window-size=1280,900',
             `--app=${url.href}`,

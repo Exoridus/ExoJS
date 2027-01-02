@@ -5,6 +5,8 @@ import { build } from 'esbuild';
 import { unzipSync } from 'fflate';
 import { chromium, firefox, type Page } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
+
 const base = process.argv[2] ?? 'http://localhost:4321/ExoJS/tools/music-studio/';
 
 const monitor = async (page: Page) => {
@@ -62,7 +64,7 @@ const monitor = async (page: Page) => {
 };
 
 for (const type of [chromium, firefox]) {
-  const browser = await type.launch();
+  const browser = await type.launch(automatedBrowserOptions(type.name()));
 
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 940 } });

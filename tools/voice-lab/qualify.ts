@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import type { Page } from 'playwright';
-import { WebSocket } from 'ws';
-import { once } from 'node:events';
+
 import { socketWire } from '@codexo/exojs-server';
 import { SessionClient } from '@codexo/exojs-server/client';
-import { schema } from './session.ts';
+import type { Page } from 'playwright';
+import { WebSocket } from 'ws';
+
 import { launch } from './launch.ts';
 import { start } from './server.ts';
+import { schema } from './session.ts';
 
-let browser = await launch(true);
+let browser = await launch(true, 'permission');
 const errors: string[] = [];
 const output = join(import.meta.dirname, '../../.workspace/voice');
 mkdirSync(output, { recursive: true });
@@ -336,7 +338,7 @@ async function scene() {
 try {
   await media();
   await browser.close();
-  browser = await launch(true, true);
+  browser = await launch(true);
   await scene();
   assert.deepEqual(errors, []);
   receipt.passed = true;

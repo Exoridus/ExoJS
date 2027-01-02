@@ -1,11 +1,12 @@
 // @vitest-environment node
 import { chromium } from 'playwright';
 
+import { automatedBrowserOptions } from '../../../scripts/ci/browser-profiles.ts';
 import { renderUnifiedHtml } from '../src/unified/report';
 import { reportSession } from './unified-report.fixture';
 
 test('standalone report filters and resets after the browser applies form defaults', async () => {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch(automatedBrowserOptions('chromium', { headless: true }));
 
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });

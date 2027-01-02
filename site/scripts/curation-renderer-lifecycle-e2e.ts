@@ -5,6 +5,8 @@ import { parseArgs } from 'node:util';
 
 import { chromium } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
+
 const { values } = parseArgs({
   options: {
     host: { type: 'string', default: 'http://127.0.0.1:4321/ExoJS' },
@@ -13,7 +15,9 @@ const { values } = parseArgs({
 });
 const output = resolve(values.shots!);
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch({ channel: 'chromium', args: ['--enable-webgl', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch(
+  automatedBrowserOptions('chromium', { channel: 'chromium', args: ['--enable-webgl', '--ignore-gpu-blocklist'] }),
+);
 const records: Array<{ contract: string; status: string; phase?: string | null; error?: string; evidence?: unknown }> = [];
 
 try {

@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { unzipSync } from 'fflate';
 import { chromium, firefox } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
 import type { Command } from '../src/music/commands';
 import type { Project } from '../src/music/project';
 
@@ -13,7 +14,7 @@ const evidence = process.env.STUDIO_WORKFLOW;
 for (const type of [chromium, firefox]) {
   const mcp = type === chromium;
   const record = mcp && evidence;
-  const browser = await type.launch({ args: mcp ? ['--enable-blink-features=WebMCP'] : [] });
+  const browser = await type.launch(automatedBrowserOptions(type.name(), { args: mcp ? ['--enable-blink-features=WebMCP'] : [] }));
   const size = { width: 1440, height: 900 };
   const page = await browser.newPage({
     viewport: size,

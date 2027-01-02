@@ -75,7 +75,7 @@ jobs:
       unitCoverage: ${{ steps.plan.outputs.unitCoverage }}
       fullQualification: ${{ steps.plan.outputs.fullQualification }}
       guideMotion: ${{ steps.changed.outputs.guide_motion }}
-      prototypeLabs: ${{ steps.changed.outputs.prototype_labs }}
+      prototypeLabs: ${{ steps.changed.outputs.prototype_labs == 'true' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
@@ -548,30 +548,48 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        id: setup
         with:
           browser: chromium
           dist: 'true'
       - name: Check voice policy without provisioning a native SFU
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: |
           pnpm --filter exojs-voice-lab check
           pnpm --filter exojs-voice-lab test
       - name: Exercise dedicated sessions
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: |
           pnpm --filter @codexo/exojs-server handover
           pnpm --filter @codexo/exojs-server browser
       - name: Exercise the inspector and unpacked extension
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: |
           node --conditions=@codexo/exojs-source --import tsx --test scripts/devtools/checks.ts
           node --import tsx scripts/devtools/browser-check.ts --extension
       - name: Exercise the WebGPU inspector
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: >-
           EXOJS_WEBGPU_CI_HEADED=1 xvfb-run -a pnpm qualify
           --row 'Chromium / WebGPU Inspector' --preflight chromium-webgpu --requires webgpu-device --timeout 3
           -- node --import tsx scripts/devtools/browser-check.ts --webgpu
       - name: Exercise the offline sequence demo
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: |
           node --import tsx scripts/flow-lab/build.ts
           EXOJS_WEBGPU_CI_HEADED=1 xvfb-run -a node --import tsx scripts/flow-lab/check.ts
+      - name: Require evidence from successful labs
+        shell: bash
+        run: |
+          for file in .workspace/server/{desktop,compact,board}.png \
+            .workspace/devtools/{relay,webgl2-desktop,webgl2-compact,webgpu-desktop,webgpu-compact}.png \
+            .workspace/devtools/{webgl2,webgpu}.json \
+            .workspace/visual-review/current/{webgl2,webgpu}-{home,portrait,choice,stars,offer,harbor,return,reset}.png; do
+            if [ ! -s "$file" ]; then
+              echo "::error::Missing prototype lab evidence $file"
+              exit 1
+            fi
+          done
       - name: Keep desktop and compact evidence
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -584,7 +602,7 @@ jobs:
             .workspace/visual-review/current/*.png
           retention-days: 7
           include-hidden-files: true
-          if-no-files-found: error
+          if-no-files-found: ${{ job.status == 'success' && 'error' || 'ignore' }}
 
   import-map:
     needs: build
@@ -812,7 +830,7 @@ jobs:
   # did not succeed - a skipped one included.
   verdict:
     if: always()
-    needs: [plan, gates, test, skip-budget, coverage, build, import-map, verify, site, smoke]
+    needs: [plan, gates, test, skip-budget, coverage, build, prototype-labs, import-map, verify, site, smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -8,10 +8,12 @@ import { resolve } from 'node:path';
 
 import { chromium } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
+
 const PUBLIC = resolve(import.meta.dirname, '../public');
 const small = readFileSync(resolve(PUBLIC, 'favicon.svg'), 'utf8');
 const large = readFileSync(resolve(PUBLIC, 'brand/icon.svg'), 'utf8');
-const browser = await chromium.launch();
+const browser = await chromium.launch(automatedBrowserOptions('chromium'));
 
 try {
   const page = await browser.newPage({ viewport: { width: 600, height: 600 } });

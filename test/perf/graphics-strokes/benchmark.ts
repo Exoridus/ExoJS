@@ -9,7 +9,7 @@ import { createShaderPlugin } from '@codexo/exojs-build';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
-import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../../../scripts/ci/browser-profiles.ts';
+import { automatedBrowserOptions, CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../../../scripts/ci/browser-profiles.ts';
 
 const args = process.argv.slice(2);
 
@@ -171,7 +171,7 @@ try {
 
   for (const [ordinal, { workload, mode, count, repeat }] of cases.entries()) {
     const id = `${kind}-${workload}-${mode}-${count ?? 'default'}-${repeat}`;
-    const browser = await chromium.launch({ headless, executablePath, args: browserArguments });
+    const browser = await chromium.launch(automatedBrowserOptions('chromium', { headless, executablePath, args: browserArguments }));
 
     try {
       const version = browser.version();

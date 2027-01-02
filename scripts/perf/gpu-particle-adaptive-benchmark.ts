@@ -16,6 +16,8 @@ import { parseArgs } from 'node:util';
 
 import { chromium } from 'playwright';
 
+import { automatedBrowserOptions } from '../ci/browser-profiles.ts';
+
 const { values } = parseArgs({
   options: {
     candidate: { type: 'string', default: 'dist' },
@@ -58,11 +60,13 @@ const server = createServer(async (request, response) => {
   }
 });
 await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
-const browser = await chromium.launch({
-  headless: true,
-  channel: 'chromium',
-  args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', ...(JSON.parse(values['browser-args']) as string[])],
-});
+const browser = await chromium.launch(
+  automatedBrowserOptions('chromium', {
+    headless: true,
+    channel: 'chromium',
+    args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', ...(JSON.parse(values['browser-args']) as string[])],
+  }),
+);
 const cells: unknown[] = [];
 
 try {

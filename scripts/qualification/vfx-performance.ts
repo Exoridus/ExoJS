@@ -12,6 +12,7 @@ import { parseArgs } from 'node:util';
 import { buildSync } from 'esbuild';
 import { type Browser, chromium, type Page } from 'playwright';
 
+import { automatedBrowserOptions } from '../ci/browser-profiles.ts';
 import { runtimeImportMap } from '../lib/runtime-entries.ts';
 import { coreSourceRoots, hashSourceTree, readSourceStamp } from '../source-hash.ts';
 import type { VfxBrowserObservation } from './vfx-performance-browser.ts';
@@ -403,12 +404,14 @@ export const runVfxPerformance = async (args: readonly string[]): Promise<void> 
           : 'hardware',
         args: launchArgs,
       };
-      browser = await chromium.launch({
-        headless: settings.headless,
-        // The bundled headless shell has no WebGPU; the full Chromium channel does, headed or not.
-        ...(settings.executablePath === undefined ? { channel: 'chromium' } : { executablePath: settings.executablePath }),
-        args: launchArgs,
-      });
+      browser = await chromium.launch(
+        automatedBrowserOptions('chromium', {
+          headless: settings.headless,
+          // The bundled headless shell has no WebGPU; the full Chromium channel does, headed or not.
+          ...(settings.executablePath === undefined ? { channel: 'chromium' } : { executablePath: settings.executablePath }),
+          args: launchArgs,
+        }),
+      );
 
       for (let repeat = 1; repeat <= settings.repeats; repeat++) {
         // Rotate quality order across repetitions to expose simple warm-cache/thermal order bias.

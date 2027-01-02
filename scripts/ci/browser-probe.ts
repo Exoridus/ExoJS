@@ -177,15 +177,8 @@ export const probeBrowser = async (
 
   try {
     const playwright = await import('playwright');
-    const { channel, args, firefoxUserPrefs } = profile.launchOptions;
-
     browser = await settle(
-      playwright[profile.browser].launch({
-        headless: profile.headless,
-        ...(channel === undefined ? {} : { channel }),
-        ...(args === undefined ? {} : { args: [...args] }),
-        ...(firefoxUserPrefs === undefined ? {} : { firefoxUserPrefs: { ...firefoxUserPrefs } }),
-      }),
+      playwright[profile.browser].launch({ ...profile.launchOptions, headless: profile.headless }),
       PROBE_DEADLINE_MS,
       'browser launch',
     );

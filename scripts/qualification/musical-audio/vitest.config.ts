@@ -3,6 +3,7 @@ import { playwright } from '@vitest/browser-playwright';
 import { defineConfig, type ViteUserConfig as UserConfig } from 'vitest/config';
 
 import configuration from '../../../vitest.config.ts';
+import { automatedBrowserOptions } from '../../ci/browser-profiles.ts';
 
 const root = configuration as UserConfig;
 const audio = root.test?.projects?.find(
@@ -36,7 +37,10 @@ export default defineConfig({
             enabled: true,
             headless: true,
             provider: playwright({
-              launchOptions: executablePath ? { executablePath } : browser === 'chromium' ? { channel: 'chromium' } : {},
+              launchOptions: automatedBrowserOptions(
+                browser,
+                executablePath ? { executablePath } : browser === 'chromium' ? { channel: 'chromium' } : {},
+              ),
             }),
             instances: [{ browser }],
           },

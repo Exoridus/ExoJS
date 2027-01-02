@@ -4,12 +4,15 @@ import { createServer } from 'node:http';
 
 import { chromium, type Page } from 'playwright';
 
+import { automatedBrowserOptions } from '../../../../scripts/ci/browser-profiles.ts';
 import { stars } from './schema.ts';
 import { serve } from './serve.ts';
 
 const dir = '../../.workspace/server';
 mkdirSync(dir, { recursive: true });
-const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const browser = await chromium.launch(
+  automatedBrowserOptions('chromium', process.env.CHROME ? { executablePath: process.env.CHROME } : {}),
+);
 const lab = await serve(Number(process.env.PORT ?? 8795), true);
 const issues: string[] = [];
 

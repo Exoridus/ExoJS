@@ -59,6 +59,7 @@ import { parseArgs } from 'node:util';
 
 import { type Browser, type BrowserContext, chromium, firefox, type Frame, type Page } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
 import { PRESERVED_EXAMPLES } from '../src/lib/preserved-examples.ts';
 import { changedExamples } from './gallery-capture-recipes.ts';
@@ -1228,16 +1229,18 @@ const main = async (): Promise<void> => {
 
   const launchBrowser = (): Promise<Browser> => {
     if (browserName === 'firefox') {
-      return firefox.launch({
-        headless,
-        firefoxUserPrefs: {
-          // Enable WebGPU (off by default in most Firefox builds).
-          'dom.webgpu.enabled': true,
-          'dom.webgpu.workers-enabled': true,
-          // Ensure WebGL is available.
-          'webgl.disabled': false,
-        },
-      });
+      return firefox.launch(
+        automatedBrowserOptions('firefox', {
+          headless,
+          firefoxUserPrefs: {
+            // Enable WebGPU (off by default in most Firefox builds).
+            'dom.webgpu.enabled': true,
+            'dom.webgpu.workers-enabled': true,
+            // Ensure WebGL is available.
+            'webgl.disabled': false,
+          },
+        }),
+      );
     }
 
     // channel:'chromium' is required for the WebGPU adapter to be
@@ -1248,11 +1251,13 @@ const main = async (): Promise<void> => {
     // --use-angle=swiftshader is deliberately omitted: it forces ANGLE's
     // WebGL backend to SwiftShader, which conflicts with Dawn's own
     // SwiftShader path for WebGPU and prevents adapter acquisition.
-    return chromium.launch({
-      channel: 'chromium',
-      headless,
-      args: ['--enable-webgl', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
-    });
+    return chromium.launch(
+      automatedBrowserOptions('chromium', {
+        channel: 'chromium',
+        headless,
+        args: ['--enable-webgl', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
+      }),
+    );
   };
 
   const browser = await launchBrowser();

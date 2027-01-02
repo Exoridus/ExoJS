@@ -1,23 +1,31 @@
 import { chromium } from 'playwright';
+
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
 import { start } from './server.ts';
 
-export const launch = (headless: boolean, fakeCapture = false) =>
-  chromium.launch({
-    headless,
-    ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}),
-    // Dedicated ephemeral loopback profile. Never use these local ICE settings for a browsing session.
-    args: [
-      '--allow-loopback-in-peer-connection',
-      '--disable-features=WebRtcHideLocalIpsWithMdns',
-      '--disable-background-timer-throttling',
-      '--disable-renderer-backgrounding',
-      '--disable-backgrounding-occluded-windows',
-      ...(fakeCapture ? ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] : []),
-    ],
-  });
+const launchOptions = (headless: boolean, capture: 'fake' | 'permission' | 'real') =>
+  automatedBrowserOptions(
+    'chromium',
+    {
+      headless,
+      ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}),
+      // Dedicated ephemeral loopback profile. Never use these local ICE settings for a browsing session.
+      args: [
+        '--allow-loopback-in-peer-connection',
+        '--disable-features=WebRtcHideLocalIpsWithMdns',
+        '--disable-background-timer-throttling',
+        '--disable-renderer-backgrounding',
+        '--disable-backgrounding-occluded-windows',
+      ],
+    },
+    capture,
+  );
+
+export const launch = (headless: boolean, capture: 'fake' | 'permission' = 'fake') => chromium.launch(launchOptions(headless, capture));
 
 if (import.meta.main) {
-  const browser = await launch(false);
+  const options = launchOptions(false, 'real');
+  const browser = await chromium.launch({ ...options, args: (options.args ?? []).filter(arg => arg !== '--mute-audio') });
   try {
     const lab = await start();
     browser.once('disconnected', lab.close);

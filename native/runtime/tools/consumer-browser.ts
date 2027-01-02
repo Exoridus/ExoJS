@@ -1,12 +1,14 @@
-import { chromium, type CDPSession, type Browser, type ConsoleMessage } from 'playwright';
 import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
+import { type Browser, type CDPSession, chromium, type ConsoleMessage } from 'playwright';
+
+import { automatedBrowserOptions } from '../../../scripts/ci/browser-profiles.ts';
 import type { DesktopEnvironment } from '../typescript/src/desktopTypes.ts';
 
 interface FeatureCheck {
@@ -377,13 +379,15 @@ export const runConsumers = async (options: RunOptions = {}) => {
     browser =
       options.cdp !== undefined
         ? await chromium.connectOverCDP(options.cdp, { noDefaults: true })
-        : await chromium.launch({
-            ...(options.browser === undefined ? {} : { executablePath: path.resolve(options.browser) }),
-            headless: options.headed !== true,
-            chromiumSandbox: true,
-            ignoreDefaultArgs: preservedDefaults,
-            args,
-          });
+        : await chromium.launch(
+            automatedBrowserOptions('chromium', {
+              ...(options.browser === undefined ? {} : { executablePath: path.resolve(options.browser) }),
+              headless: options.headed !== true,
+              chromiumSandbox: true,
+              ignoreDefaultArgs: preservedDefaults,
+              args,
+            }),
+          );
     record.browserVersion = browser.version();
     session = await browser.newBrowserCDPSession();
     record.browserCommandLine = await session.send('Browser.getBrowserCommandLine').catch(() => null);

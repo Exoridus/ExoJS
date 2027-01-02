@@ -16,6 +16,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import ts from 'typescript';
 
+import { automatedBrowserOptions } from '../ci/browser-profiles.ts';
 import type { FluidPressureCellOptions } from './fluidPressureCell.ts';
 
 const { values } = parseArgs({
@@ -81,11 +82,13 @@ const server = createServer(async (request, response) => {
 
 await new Promise<void>(listening => server.listen(0, '127.0.0.1', listening));
 const args = ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', ...(extraArgs as string[])];
-const browser = await chromium.launch({
-  headless: true,
-  ...(values.browser ? { executablePath: resolve(values.browser) } : { channel: 'chromium' }),
-  args,
-});
+const browser = await chromium.launch(
+  automatedBrowserOptions('chromium', {
+    headless: true,
+    ...(values.browser ? { executablePath: resolve(values.browser) } : { channel: 'chromium' }),
+    args,
+  }),
+);
 const strategies: Array<Omit<FluidPressureCellOptions, 'size' | 'projections' | 'repetitions'>> = [
   { strategy: 'fragment-jacobi', iterations: 32 },
   { strategy: 'fragment-jacobi', iterations: 64 },

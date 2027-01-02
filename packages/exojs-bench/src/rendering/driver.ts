@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { Browser } from 'playwright';
 import { chromium, webkit } from 'playwright';
 
+import { automatedBrowserOptions } from '../../../../scripts/ci/browser-profiles.ts';
 import type { ClockReport } from '../shared/clock';
 import { usesReleaseBuild } from '../shared/execution';
 import type { PlatformDeclaration, RenderingBrowser } from '../shared/provenance';
@@ -132,7 +133,9 @@ export const resolveLaunchFlags = (browser: RenderingBrowser, backend: Backend, 
  * WebKit is launched from Playwright's own build with no arguments at all.
  */
 const launchBrowser = async (browser: RenderingBrowser, flags: readonly string[]): Promise<Browser> =>
-  browser === 'webkit' ? webkit.launch({ headless: true }) : chromium.launch({ channel: 'chromium', headless: true, args: [...flags] });
+  browser === 'webkit'
+    ? webkit.launch({ headless: true })
+    : chromium.launch(automatedBrowserOptions('chromium', { channel: 'chromium', headless: true, args: [...flags] }));
 
 /** Adapter identity substrings that name a software WebGPU implementation rather than a real GPU. */
 const SOFTWARE_WEBGPU_PATTERN = /swiftshader|lavapipe|llvmpipe|warp|software|basic render/i;

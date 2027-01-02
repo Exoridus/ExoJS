@@ -165,7 +165,7 @@ describe('the required smoke verdict', () => {
     plan: Record<string, string> = {},
   ) => {
     const needs: Record<string, { result: string }> = Object.fromEntries(
-      ['plan', 'gates', 'test', 'skip-budget', 'coverage', 'build', 'import-map', 'verify', 'site'].map(job => [
+      ['plan', 'gates', 'test', 'skip-budget', 'coverage', 'build', 'prototype-labs', 'import-map', 'verify', 'site'].map(job => [
         job,
         { result: 'success' },
       ]),
@@ -189,6 +189,7 @@ describe('the required smoke verdict', () => {
           skipBudget: 'true',
           unitCoverage: 'true',
           build: 'true',
+          prototypeLabs: 'false',
           hasVerify: 'true',
           site: 'true',
           smoke: String(required),
@@ -225,6 +226,17 @@ describe('the required smoke verdict', () => {
 
   it('allows smoke to be skipped only when the plan did not require it', () => {
     expect(verdictResult('skipped', false).status).toBe(0);
+  });
+
+  it.each(['failure', 'cancelled', 'skipped'])('rejects a selected prototype lab job that is %s', result => {
+    expect(verdict).toMatch(/needs: \[[^\]\n]*\bprototype-labs\b[^\]\n]*\]/);
+    const actual = verdictResult('success', true, { 'prototype-labs': result }, { prototypeLabs: 'true' });
+    expect(actual.status).toBe(1);
+    expect(actual.stdout).toContain(`FAIL prototype-labs ${result}`);
+  });
+
+  it('allows the prototype labs to be skipped when the plan did not select them', () => {
+    expect(verdictResult('success', true, { 'prototype-labs': 'skipped' }).status).toBe(0);
   });
 
   it('rejects a merged coverage that failed, or was skipped although the plan collected it', () => {

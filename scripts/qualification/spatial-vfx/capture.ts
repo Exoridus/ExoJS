@@ -15,6 +15,7 @@ import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 import { chromium } from 'playwright';
 
+import { automatedBrowserOptions } from '../../ci/browser-profiles.ts';
 import { coreSourceRoots, hashSourceTree } from '../../source-hash.ts';
 import { qualificationAliases } from '../runtime-aliases.ts';
 import { getVfxLaunchArgs } from '../vfx-performance-report.ts';
@@ -189,11 +190,13 @@ try {
     ];
 
     for (const example of selected) {
-      const browser = await chromium.launch({
-        headless: values.software || values.headless,
-        args,
-        ...(values['executable-path'] === undefined ? { channel: 'chromium' } : { executablePath: values['executable-path'] }),
-      });
+      const browser = await chromium.launch(
+        automatedBrowserOptions('chromium', {
+          headless: values.software || values.headless,
+          args,
+          ...(values['executable-path'] === undefined ? { channel: 'chromium' } : { executablePath: values['executable-path'] }),
+        }),
+      );
 
       try {
         const id = `${example}-${backend}`;

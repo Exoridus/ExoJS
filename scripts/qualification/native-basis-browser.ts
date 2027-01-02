@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 
 import { type Browser, type BrowserContext, chromium, type Page } from 'playwright';
 
-import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../ci/browser-profiles.ts';
+import { automatedBrowserOptions, CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../ci/browser-profiles.ts';
 
 interface Selection {
   asset: string;
@@ -321,11 +321,13 @@ const select = async (page: Page, selection: Selection): Promise<LabState> => {
 };
 
 try {
-  browser = await chromium.launch({
-    headless: !values.headed,
-    args,
-    ...(values.chromium === undefined ? {} : { executablePath: values.chromium }),
-  });
+  browser = await chromium.launch(
+    automatedBrowserOptions('chromium', {
+      headless: !values.headed,
+      args,
+      ...(values.chromium === undefined ? {} : { executablePath: values.chromium }),
+    }),
+  );
   context = await browser.newContext({ viewport: { width: 1440, height: 1100 }, deviceScaleFactor: 1 });
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));

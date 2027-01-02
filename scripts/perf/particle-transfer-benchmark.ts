@@ -16,6 +16,7 @@ import { parseArgs } from 'node:util';
 
 import { chromium } from 'playwright';
 
+import { automatedBrowserOptions } from '../ci/browser-profiles.ts';
 import type { ParticleTransferCellOptions } from './particleTransferCell.ts';
 import { runParticleTransferCell } from './particleTransferCell.ts';
 
@@ -126,7 +127,9 @@ const server = createServer(async (request, response) => {
 await new Promise<void>(resolveListening => server.listen(0, '127.0.0.1', resolveListening));
 const args = ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist'];
 const browser = await chromium
-  .launch({ headless: true, ...(values.browser ? { executablePath: resolve(values.browser) } : {}), args })
+  .launch(
+    automatedBrowserOptions('chromium', { headless: true, ...(values.browser ? { executablePath: resolve(values.browser) } : {}), args }),
+  )
   .catch(async (error: unknown) => {
     await new Promise<void>(resolveClosed => server.close(() => resolveClosed()));
 

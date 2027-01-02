@@ -8,6 +8,7 @@ import type { AnimatedSprite, Text } from '@codexo/exojs/rendering';
 import { chromium, firefox, type Frame, type Page } from 'playwright';
 
 import type { ExampleRendererStatus } from '../../examples/shared/runtime';
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
 
 const { values } = parseArgs({
   options: {
@@ -24,8 +25,13 @@ const output = resolve(values.shots!);
 const backend = values.backend!;
 const browser =
   values.browser === 'firefox'
-    ? await firefox.launch({ firefoxUserPrefs: { 'dom.webgpu.enabled': true } })
-    : await chromium.launch({ channel: 'chromium', args: ['--enable-webgl', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'] });
+    ? await firefox.launch(automatedBrowserOptions('firefox', { firefoxUserPrefs: { 'dom.webgpu.enabled': true } }))
+    : await chromium.launch(
+        automatedBrowserOptions('chromium', {
+          channel: 'chromium',
+          args: ['--enable-webgl', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
+        }),
+      );
 const records: Array<{ example: string; size: string; status: string; checks?: string[]; error?: string }> = [];
 
 interface ProbeScene {

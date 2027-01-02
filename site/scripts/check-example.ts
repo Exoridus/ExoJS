@@ -32,6 +32,7 @@ import { parseArgs } from 'node:util';
 
 import { chromium, firefox, type Frame } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
 import { resolveSiteChannel } from '../../scripts/pages/site-channel.ts';
 
 // The base `astro.config.ts` resolves from the same environment - every URL in
@@ -124,7 +125,13 @@ const main = async (): Promise<void> => {
 
   await mkdir(outDir, { recursive: true });
 
-  const browser = await (values.browser === 'firefox' ? firefox : chromium).launch({ headless: !values.headed });
+  const browser = await (values.browser === 'firefox' ? firefox : chromium).launch(
+    automatedBrowserOptions(
+      values.browser === 'firefox' ? 'firefox' : 'chromium',
+      { headless: !values.headed },
+      process.env.CHECK_EXAMPLE_HOST ? 'permission' : 'fake',
+    ),
+  );
   const page = await browser.newPage({ viewport, deviceScaleFactor: dpr });
   const consoleLines: string[] = [];
   const captures: Array<{ name: string; elapsedMs: number; renderer: unknown }> = [];

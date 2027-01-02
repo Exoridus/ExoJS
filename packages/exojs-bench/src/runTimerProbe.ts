@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url';
 
 import { chromium } from 'playwright';
 
+import { automatedBrowserOptions } from '../../../scripts/ci/browser-profiles.ts';
 import { LAUNCH_FLAGS, readEngineVersion, readWebGpuAdapter, startViteServer, WEBGPU_LAUNCH_FLAGS } from './rendering/driver';
 import type { Backend } from './rendering/EngineAdapter';
 import type { TimerFrameRecord, TimerProbeMode, TimerProbeResult, TimerProbeSpec } from './rendering/page/timerProbe';
@@ -204,7 +205,7 @@ const runCell = async (spec: TimerProbeSpec, baseUrl: string): Promise<{ result:
     spec.backend === 'webgpu'
       ? [...WEBGPU_LAUNCH_FLAGS, ...(spec.timestampQueries && !args.includes('--quantized') ? TIMESTAMP_FLAGS : [])]
       : LAUNCH_FLAGS;
-  const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [...flags] });
+  const browser = await chromium.launch(automatedBrowserOptions('chromium', { channel: 'chromium', headless: true, args: [...flags] }));
 
   try {
     const page = await browser.newPage();

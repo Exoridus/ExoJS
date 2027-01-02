@@ -27,6 +27,7 @@ import { chromium, type Page, type Request } from 'playwright';
 
 import { verifyNativeBasisArtifacts } from '../lib/native-basis-artifacts.ts';
 import { runtimeImportMap } from '../lib/runtime-entries.ts';
+import { automatedBrowserOptions } from './browser-profiles.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '..', '..');
@@ -284,7 +285,7 @@ const readResult = async (page: Page): Promise<ProbeResult> => {
 
 const main = async (): Promise<void> => {
   const { server, base } = await startServer();
-  const browser = await chromium.launch({ headless: true }).catch(error => {
+  const browser = await chromium.launch(automatedBrowserOptions('chromium', { headless: true })).catch(error => {
     server.close();
 
     throw error;

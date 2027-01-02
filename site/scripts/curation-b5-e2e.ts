@@ -8,6 +8,8 @@ import type { AudioBus, Pausable, Sound, Voice } from '@codexo/exojs/audio';
 import type { AudioAnalyser, DelayEffect, DuckingEffect, ReverbEffect } from '@codexo/exojs/audio/dsp';
 import { chromium, firefox, type Frame, type Page } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
+
 const { values } = parseArgs({
   options: {
     host: { type: 'string', default: 'http://127.0.0.1:4327/ExoJS' },
@@ -23,8 +25,13 @@ const output = resolve(values.shots!),
   backend = values.backend!;
 const browser =
   values.browser === 'firefox'
-    ? await firefox.launch({ firefoxUserPrefs: { 'dom.webgpu.enabled': true } })
-    : await chromium.launch({ channel: 'chromium', args: ['--enable-webgl', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'] });
+    ? await firefox.launch(automatedBrowserOptions('firefox', { firefoxUserPrefs: { 'dom.webgpu.enabled': true } }))
+    : await chromium.launch(
+        automatedBrowserOptions('chromium', {
+          channel: 'chromium',
+          args: ['--enable-webgl', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
+        }),
+      );
 interface ProbeScene {
   panel: { values: Record<string, string | number | boolean> };
   sounds?: Sound[];

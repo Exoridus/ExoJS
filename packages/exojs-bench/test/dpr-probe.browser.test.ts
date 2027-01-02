@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { type Browser, chromium } from 'playwright';
 import { expect, test } from 'vitest';
 
+import { automatedBrowserOptions } from '../../../scripts/ci/browser-profiles.ts';
 import type { ProbeResult } from '../src/rendering/dpr-probe/matrix';
 import { PROBE_SCHEMA_VERSION } from '../src/rendering/dpr-probe/matrix';
 import { submitPlugin } from '../src/rendering/dpr-probe/submit';
@@ -30,7 +31,9 @@ test('measures a DPR cell in Chromium and submits the collected capture as valid
   let browser: Browser | undefined;
 
   try {
-    browser = await chromium.launch({ channel: 'chromium', headless: true, args: ['--enable-webgl', '--use-angle=swiftshader'] });
+    browser = await chromium.launch(
+      automatedBrowserOptions('chromium', { channel: 'chromium', headless: true, args: ['--enable-webgl', '--use-angle=swiftshader'] }),
+    );
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
     await page.goto(`${server.resolvedUrls!.local[0]!}?backend=webgl2`);
     await page.waitForFunction(() => globalThis.__dprProbe?.buildResult().backendSelected === 'webgl2');

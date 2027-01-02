@@ -7,6 +7,7 @@ import { extname, join, relative, resolve } from 'node:path';
 
 import { chromium, firefox, type Page } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
 import { ContentStore } from '../../scripts/pages/versioned/store.ts';
 
 const [tree, evidence, browserName = 'chromium', executablePath] = process.argv.slice(2);
@@ -75,11 +76,14 @@ await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
 const address = server.address();
 assert(address && typeof address !== 'string');
 const origin = `http://127.0.0.1:${address.port}`;
-const browser = await (browserName === 'firefox' ? firefox : chromium).launch({
-  executablePath,
-  headless: true,
-  args: browserName === 'chromium' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-webgpu'] : [],
-});
+const browser = await (browserName === 'firefox' ? firefox : chromium).launch(
+  automatedBrowserOptions(browserName, {
+    executablePath,
+    headless: true,
+    args:
+      browserName === 'chromium' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-webgpu'] : [],
+  }),
+);
 const reports: Array<{ scenario: string; requests: number; responseBytes: number }> = [];
 
 try {

@@ -26,6 +26,8 @@ import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
 import { extname, join, resolve } from 'node:path';
 
+import { automatedBrowserOptions } from './ci/browser-profiles.ts';
+
 const REPO = resolve(import.meta.dirname, '..');
 const PUBLIC = resolve(REPO, 'site/public');
 const OUT = resolve(REPO, '.webgpu-probe');
@@ -116,11 +118,13 @@ const { port, server } = await startServer();
 const baseUrl = `http://127.0.0.1:${port}`;
 
 // THE CORRECT WEBGPU HEADLESS CONFIG - see the file header for the two traps.
-const browser = await chromium.launch({
-  headless: true,
-  channel: 'chromium',
-  args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
-});
+const browser = await chromium.launch(
+  automatedBrowserOptions('chromium', {
+    headless: true,
+    channel: 'chromium',
+    args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
+  }),
+);
 const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, colorScheme: 'dark', deviceScaleFactor: 1 });
 const page = await context.newPage();
 const errors: string[] = [];

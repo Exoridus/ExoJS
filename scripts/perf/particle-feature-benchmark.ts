@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util';
 
 import { chromium } from 'playwright';
 
+import { automatedBrowserOptions } from '../ci/browser-profiles.ts';
 import { type ParticleFeature, runParticleFeatureCell } from './particleFeatureCell.ts';
 
 const { values } = parseArgs({
@@ -90,7 +91,7 @@ const server = createServer(async (request, response) => {
 });
 await new Promise<void>(ready => server.listen(0, '127.0.0.1', ready));
 const browser = await chromium
-  .launch({ headless: true, ...(values.browser ? { executablePath: resolve(values.browser) } : {}) })
+  .launch(automatedBrowserOptions('chromium', { headless: true, ...(values.browser ? { executablePath: resolve(values.browser) } : {}) }))
   .catch(async (error: unknown) => {
     await new Promise<void>(closed => server.close(() => closed()));
 

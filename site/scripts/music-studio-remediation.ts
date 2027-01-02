@@ -3,12 +3,14 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 import { chromium, firefox } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
+
 const url = process.argv[2] ?? 'http://127.0.0.1:4389/ExoJS/tools/music-studio/';
 const evidenceDir = process.env.STUDIO_REMEDIATION;
 
 for (const type of [chromium, firefox]) {
   const isChromium = type === chromium;
-  const browser = await type.launch();
+  const browser = await type.launch(automatedBrowserOptions(type.name()));
 
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });

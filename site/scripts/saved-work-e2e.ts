@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import type * as Monaco from 'monaco-editor';
 import type { Browser, BrowserContext, Locator, Page } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
+
 type MonacoWindow = Window & { monaco?: typeof Monaco };
 
 interface StoredProject {
@@ -145,7 +147,7 @@ export const runSavedWorkChecks = async (browser: Browser, baseUrl: string): Pro
   const profile = browser.browserType().name() === 'webkit' ? await mkdtemp(join(tmpdir(), 'exojs-saved-work-')) : null;
   const viewport = { width: 1440, height: 1000 };
   const context: BrowserContext = profile
-    ? await browser.browserType().launchPersistentContext(profile, { viewport })
+    ? await browser.browserType().launchPersistentContext(profile, automatedBrowserOptions(browser.browserType().name(), { viewport }))
     : await browser.newContext({ viewport });
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);

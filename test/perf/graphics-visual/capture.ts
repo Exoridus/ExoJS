@@ -9,7 +9,7 @@ import { createShaderPlugin } from '@codexo/exojs-build';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
-import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../../../scripts/ci/browser-profiles.ts';
+import { automatedBrowserOptions, CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../../../scripts/ci/browser-profiles.ts';
 
 const args = process.argv.slice(2);
 
@@ -85,11 +85,13 @@ const server = await createServer({
   logLevel: 'error',
 });
 await server.listen();
-const browser = await chromium.launch({
-  headless: true,
-  ...(executablePath === '' ? {} : { executablePath }),
-  args: [...(backend === 'webgpu' ? CHROMIUM_WEBGPU_ARGS : CHROMIUM_WEBGL2_ARGS)],
-});
+const browser = await chromium.launch(
+  automatedBrowserOptions('chromium', {
+    headless: true,
+    ...(executablePath === '' ? {} : { executablePath }),
+    args: [...(backend === 'webgpu' ? CHROMIUM_WEBGPU_ARGS : CHROMIUM_WEBGL2_ARGS)],
+  }),
+);
 const page = await browser.newPage({ viewport: { width: 768, height: 432 }, deviceScaleFactor: 1 });
 const errors: string[] = [];
 

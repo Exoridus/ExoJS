@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 
 import { chromium } from 'playwright';
 
-import { browserProfile, CHROMIUM_WEBGL2_ARGS } from '../ci/browser-profiles.ts';
+import { automatedBrowserOptions, browserProfile, CHROMIUM_WEBGL2_ARGS } from '../ci/browser-profiles.ts';
 import type { evidence } from './decode.ts';
 import { channel } from './protocol.ts';
 
@@ -28,16 +28,19 @@ if (process.env['EXOJS_SINGLE_PROCESS'] === '1') {
 // host's inspected tab ID and visibility event are supplied by the harness.
 const checkRelay = async () => {
   const dir = resolve(output, 'chrome');
-  const context = await chromium.launchPersistentContext('', {
-    channel: 'chromium',
-    args: [
-      ...CHROMIUM_WEBGL2_ARGS,
-      '--disable-background-timer-throttling',
-      '--disable-renderer-backgrounding',
-      `--disable-extensions-except=${dir}`,
-      `--load-extension=${dir}`,
-    ],
-  });
+  const context = await chromium.launchPersistentContext(
+    '',
+    automatedBrowserOptions('chromium', {
+      channel: 'chromium',
+      args: [
+        ...CHROMIUM_WEBGL2_ARGS,
+        '--disable-background-timer-throttling',
+        '--disable-renderer-backgrounding',
+        `--disable-extensions-except=${dir}`,
+        `--load-extension=${dir}`,
+      ],
+    }),
+  );
 
   try {
     context.setDefaultTimeout(10000);
@@ -115,12 +118,14 @@ try {
     await checkRelay();
   }
 
-  const browser = await chromium.launch({
-    ...profile.launchOptions,
-    ...(executablePath ? { executablePath } : {}),
-    headless: profile.headless,
-    args,
-  });
+  const browser = await chromium.launch(
+    automatedBrowserOptions('chromium', {
+      ...profile.launchOptions,
+      ...(executablePath ? { executablePath } : {}),
+      headless: profile.headless,
+      args,
+    }),
+  );
 
   try {
     const page = await browser.newPage({ viewport: { width: 1380, height: 912 } });
