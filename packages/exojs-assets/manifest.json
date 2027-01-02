@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "package": "@codexo/exojs-assets",
   "version": "0.1.1",
-  "bytes": 157917677,
+  "bytes": 157885042,
   "entries": [
     {
       "key": "foundryRing",
@@ -701,8 +701,8 @@
       "title": "Alpha Gradient Rings",
       "format": "png",
       "path": "images/alpha-gradient-rings.png",
-      "bytes": 64151,
-      "sha256": "fd8253b94d5d451c9ae92c5adc95b4b1c2a9b1081f5650d6eea53c6d253ff8f4",
+      "bytes": 31516,
+      "sha256": "68a12d9fd4509066aec509f98d22ccd1a27a66c0eea4fab9af019e9817f54636",
       "provenance": "exojs"
     },
     {
@@ -4107,8 +4107,8 @@
     },
     {
       "path": "images/alpha-gradient-rings.png",
-      "bytes": 64151,
-      "sha256": "fd8253b94d5d451c9ae92c5adc95b4b1c2a9b1081f5650d6eea53c6d253ff8f4",
+      "bytes": 31516,
+      "sha256": "68a12d9fd4509066aec509f98d22ccd1a27a66c0eea4fab9af019e9817f54636",
       "role": "entry",
       "provenance": "exojs"
     },
