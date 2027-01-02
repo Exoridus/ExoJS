@@ -10,6 +10,8 @@ describe('public reference', () => {
     expect(apiPages.extension).toMatchObject({ subsystem: 'extensions', importPath: '@codexo/exojs' });
     expect(apiPages['particle-system']).toMatchObject({ subsystem: 'particles', importPath: '@codexo/exojs/vfx' });
     expect(apiPages['exo-canvas-props'].importPath).toBe('@codexo/exojs-react');
+    expect(apiPages['fbx-model']).toMatchObject({ subsystem: 'spatial', importPath: '@codexo/exojs/fbx' });
+    expect(apiPages['fbx-document'].sections[0].importLine).toContain("import type { FbxDocument } from '@codexo/exojs/fbx/formats'");
   });
 
   it('distinguishes authoring types, compiler helpers, static methods and inheritance', () => {
@@ -28,6 +30,7 @@ describe('public reference', () => {
     expect(apiPages['jsx-development-runtime-functions'].sections[0].importLine).toContain('jsxDEV');
     const signatures = (slug: string) => apiPages[slug].sections.flatMap(section => section.members.map(member => member.signature));
     expect(signatures('sprite')).toContain('class Sprite extends Drawable');
+    expect(signatures('spatial-fbx-formats-functions')).toContain('FBX_KTIME_PER_SECOND: 46186158000n');
     expect(signatures('vector').filter(signature => /^(?:static )?add\(/u.test(signature))).toHaveLength(2);
     expect(signatures('vector').some(signature => signature.startsWith('static add('))).toBe(true);
     expect(signatures('application').some(signature => signature.startsWith('class Application<Registry extends'))).toBe(true);

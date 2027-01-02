@@ -124,6 +124,8 @@ const SURFACES: readonly ApiSurface[] = [
   engineEntry('rendering/3d', 'spatial'),
   engineEntry('gltf', 'spatial', 'Spatial glTF Functions'),
   engineEntry('gltf/formats', 'spatial', 'Spatial glTF Formats Functions'),
+  engineEntry('fbx', 'spatial', 'Spatial FBX Functions'),
+  engineEntry('fbx/formats', 'spatial', 'Spatial FBX Formats Functions'),
   engineEntry('lighting/3d', 'lighting', 'Spatial Lighting Functions'),
   engineEntry('vfx', 'vfx'),
   engineEntry('vfx/3d', 'vfx', 'VFX 3D Functions'),
@@ -325,7 +327,7 @@ const tokenizeType = (type: SomeType | undefined): ApiToken[] => {
     case 'rest':
       return [punct('...'), ...tokenizeType(type.elementType)];
     case 'literal':
-      return [keyword(JSON.stringify(type.value))];
+      return [keyword(typeof type.value === 'bigint' ? `${type.value}n` : JSON.stringify(type.value))];
     case 'reflection': {
       // An inline function type - `(a: T) => R` - or object-literal type
       // - `{ a: T; b?: U }`. Without this both collapse to a useless
