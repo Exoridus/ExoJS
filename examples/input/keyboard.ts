@@ -68,7 +68,7 @@ class KeyboardScene extends Scene {
     if (label !== this.held) {
       this.held = label;
       this.hud.setStatus(label ? `Held: ${label}` : 'WASD or arrows to fly');
-      console.log(`Held: ${label}`);
+      console.log(`Held: ${label || 'none'}`);
     }
   }
 
