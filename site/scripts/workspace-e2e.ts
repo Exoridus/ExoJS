@@ -543,7 +543,9 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
       editor.revealLineInCenter(7);
     });
     await page.locator('[data-example-header] [data-status="saved"]').waitFor();
-    await page.reload({ waitUntil: 'networkidle' });
+    // Language workers can keep fetching declarations after the document is ready.
+    // Wait for the restored editor model and typings below.
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await waitForEditor(page);
     await page.getByRole('heading', { name: 'Workspace regression project', exact: true }).waitFor();
     assert((await activePath(page)).endsWith('/src/widgets/Counter.tsx'));
