@@ -545,7 +545,7 @@ describe('actual guide workflows on WebGL2', { concurrent: false }, () => {
   test('parallax moves and picks through its actual camera, including after resize', async () => {
     const app = await boot(() => import('../../../examples/guide-fixtures/parallax-scene'), 'ScrollParallaxScene');
     // Read the authored scene's state; no export or hook is added to the recipe.
-    const scene = currentScene(app) as Scene & { camera: View; player: Container; sky: Graphics; hills: Graphics; marker: Graphics };
+    const scene = currentScene(app) as Scene & { camera: View; player: Container; sky: Container; hills: Container; marker: Graphics };
 
     await rendered(app, 'parallax-scene', [
       { x: 350, y: 270, width: 100, height: 80 },

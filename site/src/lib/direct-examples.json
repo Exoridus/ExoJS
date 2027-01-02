@@ -16,10 +16,10 @@
       "path": "showcase/collect-survive.js",
       "language": "typescript",
       "title": "Collect & Survive from Scratch",
-      "description": "Follow the guide to build a complete game from circles, collisions, a timer and a scene change. Move with WASD or the arrow keys.",
+      "description": "Steer by tapping a destination, using WASD or moving the left stick. Catch green bolts and avoid red stars.",
       "backend": "core",
       "tags": ["game", "input", "collision", "guide"],
-      "capabilities": ["keyboard"],
+      "capabilities": ["keyboard", "pointer", "gamepad"],
       "level": "intro"
     }
   ],

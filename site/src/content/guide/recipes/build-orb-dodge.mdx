@@ -1,6 +1,6 @@
 ---
 title: 'Build Collect & Survive'
-description: 'Build a complete small game from scratch: player movement, spawning orbs, collision, scoring, a HUD, and a game-over screen - all without external assets.'
+description: 'Fly a ship, collect charges and avoid hazards. Track the score and pass it to the next scene when the round ends.'
 ---
 
 import ExamplePreview from '../../../components/ExamplePreview.astro';
@@ -10,7 +10,7 @@ import Callout from '../../../components/Callout.astro';
 
 # Build Collect & Survive
 
-Move the blue player by tapping a destination or using WASD, the arrow keys or the left stick. Catch green circles to score and dodge the red stars. One hit ends the round. A tap, Space or R starts another with an empty arena, a zero score, and a fresh clock. The finished game draws every shape in code.
+Tap a destination or steer the blue ship with WASD, the arrow keys or the left stick. Collect green bolts and avoid red stars. One hit ends the round. Tap or press Space or R to restart.
 
 ## What you need
 
@@ -29,7 +29,7 @@ The finished game registers both scene constructors and mounts a fixed 1280 x 72
   title="Application setup"
 />
 
-`clearColor` sets the background the engine paints at the start of each frame, before `draw` runs. A dark near-black makes the colored orbs stand out clearly.
+The play scene draws a star field behind the ship. The game-over scene uses the dark canvas color from `clearColor`.
 
 ## Scene structure
 
@@ -44,11 +44,11 @@ Define a constant set for canvas dimensions and game parameters at the top so bo
   title="Constants"
 />
 
-For each new round, `init()` creates the player and HUD, `update(delta)` advances the game in seconds, and `draw(context)` renders the world followed by the labels. A separate `load()` hook can prepare assets before `init` needs them, as in the [pickup feedback experiment](#add-a-pickup-sound-and-score-animation).
+Each round starts with four objects in view. Leave the ship still to catch the first green bolt. The other objects cross its path at different angles. The score and timer are drawn last so you can read them over the star field.
 
 ## Player movement
 
-The player is a filled circle drawn with `Graphics`. A `VectorAction` combines keyboard and controller movement into one value, which the scene uses without checking the active device:
+The earlier checkpoints used circles so you could see the contact distance. Here the same test works with sprites. Download the project from the scene options to get the Kenney textures and their attribution. `load()` waits for the scene catalog before `init()` reads its textures. A `VectorAction` combines the keyboard and controller.
 
 <SourceSnippet
   source="examples/showcase/collect-survive.ts"
@@ -61,7 +61,7 @@ The player is a filled circle drawn with `Graphics`. A `VectorAction` combines k
 Bindings registered through `this.inputs` auto-dispose when the scene is destroyed, and `init` runs again on every restart. Re-bind there each time rather than once at module load, and input survives restarts with no leaks or manual cleanup.
 </Callout>
 
-In `update`, multiply the action vector by speed in pixels per second and elapsed seconds. `VectorAction` already limits its vector to unit length. The extra magnitude guard in this example preserves a partially tilted stick. Clamping each coordinate to the radius inside the edge keeps the circle on screen:
+In `update`, multiply the action vector by speed in pixels per second and elapsed seconds. `VectorAction` already limits its vector to unit length. The extra magnitude guard in this example preserves a partially tilted stick. Clamping each coordinate to the radius inside the edge keeps the ship inside the arena:
 
 <SourceSnippet
   source="examples/showcase/collect-survive.ts"
@@ -74,7 +74,7 @@ Change `PLAYER_SPEED` from 260 to 130 and run again. Crossing the same stretch o
 
 ## Spawning orbs
 
-Orbs are created dynamically during `update` on a timer. Each orb spawns just outside one of the four edges and moves toward the center area with a small random offset:
+After the opening formation, the timer adds one object at a time. Choose a horizontal or vertical edge, then one of its two sides. Aim at a point in the middle 60% of the field. Scaling that direction by speed divided by distance gives a velocity in pixels per second.
 
 <SourceSnippet
   source="examples/showcase/collect-survive.ts"
@@ -83,7 +83,7 @@ Orbs are created dynamically during `update` on a timer. Each orb spawns just ou
   title="Spawn orb"
 />
 
-Orbs are stored in an array of `{ gfx, vx, vy, danger }` objects. Danger orbs are red stars and collectible orbs are green circles. Halve `SPAWN_INTERVAL` from 0.9 to 0.45 seconds. A new orb enters about twice as often, but an individual orb still travels at its original speed.
+Each entry stores a sprite, two velocity components and a danger flag. Halve `SPAWN_INTERVAL` from 0.9 to 0.45 seconds. The field fills faster without changing how fast a single object moves.
 
 ## Collision and scoring
 
@@ -96,7 +96,7 @@ Each frame, move every orb and check its distance to the player. Use the sum of 
   title="Collision loop"
 />
 
-Orbs that leave the canvas are also removed. After the loop, if `gameEnded` is true, call `change` to switch to the game-over screen. The flag prevents a second score or scene change after the fatal hit. Touch a green orb and stay where it was: the score increases just once because the collected orb leaves both the world and the array. At much higher speeds a single-frame overlap can miss a crossing. The [sweep examples](/ExoJS/guide/recipes/gameplay-collision/#swept-continuous-collision-detection) cover that case.
+Walk backwards through the list, as in the moving pickups checkpoint. Remove a collected or offscreen sprite immediately. On a fatal hit, hand the score and elapsed time to the next scene and return before another hit can change either value. At higher speeds, consider a [swept collision test](/ExoJS/guide/recipes/gameplay-collision/#swept-continuous-collision-detection).
 
 ## HUD text
 
@@ -109,12 +109,7 @@ Score and elapsed time sit on top of the world as plain `Text` nodes - rendered 
   title="Play draw"
 />
 
-`Text` content is updated by assigning to `.text`:
-
-```ts
-this.scoreText.text = `Score: ${this.score}`;
-this.timeText.text  = `${this.elapsed.toFixed(1)} s`;
-```
+Watch when each label changes. The timer advances on every update. The score changes only on a pickup.
 
 ## Game-over scene and restart
 
@@ -127,7 +122,7 @@ this.timeText.text  = `${this.elapsed.toFixed(1)} s`;
   title="Game over scene"
 />
 
-Collect a green orb, hit a red star, and read the result before pressing Space. The result should match the last score. Hold a movement key during restart and check that a fresh round has only one player. When the player restarts, `change(PlayScene)` switches back. `SceneDirector` always constructs a fresh `PlayScene` instance and calls its `init()` - the scene starts from scratch, so no manual reset is needed. Input bindings registered in `init` via `this.inputs` are disposed and recreated automatically with each scene activation.
+Collect a green bolt, hit a red star, and read the result before pressing Space. The result should match the last score. Hold a movement key during restart and check that a fresh round has only one player. When the player restarts, `change(PlayScene)` switches back. `SceneDirector` always constructs a fresh `PlayScene` instance and calls its `init()` - the scene starts from scratch, so no manual reset is needed. Input bindings registered in `init` via `this.inputs` are disposed and recreated automatically with each scene activation.
 
 ## How scenes reference each other
 
@@ -137,7 +132,7 @@ Both scenes are registered by constructor in the [application setup](#applicatio
 
 ## Cleanup in destroy
 
-When `SceneDirector` switches scenes it calls `destroy()` on the outgoing scene. For `PlayScene`, override it to release orb graphics that were created dynamically:
+When `SceneDirector` switches scenes it calls `destroy()` on the outgoing scene. For `PlayScene`, override it to release the sprites that remain when a round ends:
 
 <SourceSnippet
   source="examples/showcase/collect-survive.ts"
@@ -163,9 +158,9 @@ To give a successful pickup a distinct sound and a short pulse on the score, pla
 
 <SourceSnippet source="examples/guides/build-orb-dodge/pickup-feedback.ts" region="pickup-feedback" language="ts" title="One sound and one score pulse per pickup" />
 
-In `src/main.ts`, import `loadPickupFeedback` from `'./pickup-feedback'`. Add a field `private pickup!: (label: Text) => void;` to `PlayScene` and a load hook `override async load(): Promise<void> { this.pickup = await loadPickupFeedback(this); }`. Call `this.pickup(this.scoreText)` immediately after assigning the new score text in the green-orb branch.
+In `src/main.ts`, import `loadPickupFeedback` from `'./pickup-feedback'`. Add a field `private pickup!: (label: Text) => void;` to `PlayScene` and append `this.pickup = await loadPickupFeedback(this);` to the existing `load()` method. Call `this.pickup(this.scoreText)` immediately after assigning the new score text in the pickup branch.
 
-Click the canvas to allow browser audio, then collect two green orbs in quick succession. Each scores and plays a coin sound. The second pickup cancels the previous `TweenRun` before playing its own pulse and the score returns to its normal size. Ending the round releases the scene's sound claim and stops its tweens and voices. For sprite-frame animation, use the [named clips and registration example](/ExoJS/guide/rendering/animation/#a-complete-sprite-and-animation-scene) to replace the player's drawing while preserving its position and circular hit test.
+Click the canvas to allow browser audio, then collect two green bolts in quick succession. Each scores and plays a coin sound. The second pickup cancels the previous `TweenRun` before playing its own pulse and the score returns to its normal size. Ending the round releases the scene's sound claim and stops its tweens and voices. For sprite-frame animation, use the [named clips and registration example](/ExoJS/guide/rendering/animation/#a-complete-sprite-and-animation-scene) to replace the player's drawing while preserving its position and circular hit test.
 
 ## Design the hit response
 

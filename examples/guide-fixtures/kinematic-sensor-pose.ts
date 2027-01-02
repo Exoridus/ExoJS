@@ -37,7 +37,7 @@ class SensorPoseScene extends Scene {
     const sensorNode = new Container();
     const sensorOutline = new Graphics();
     const contactFill = new Graphics();
-    const status = new Text('Sensor clear', { fontSize: 20 });
+    const status = new Text('Sensor clear', { fontSize: 30 });
 
     arm.fillColor = new Color(232, 217, 176);
     arm.drawRectangle(0, -4, 100, 8);
@@ -107,10 +107,14 @@ class SensorPoseScene extends Scene {
       status.text = 'Sensor clear';
     });
     let mirrored = false;
-    this.inputs.onStart(Keyboard.M, () => {
+
+    const mirror = () => {
       mirrored = !mirrored;
       rig.setScale(mirrored ? -1 : 1, 1);
-    });
+    };
+
+    this.inputs.onStart(Keyboard.M, mirror);
+    this.track(this.app.input.onPointerTap.subscribe(mirror));
     this.inputs.onStart(Keyboard.T, () => {
       actorBody.setTransform({ x: 180, y: 240 });
     });
@@ -126,8 +130,8 @@ class SensorPoseScene extends Scene {
       { when: SceneAvailability.Always },
     );
     this.ui.addChild(status.setPosition(24, 24));
-    this.ui.addChild(new Text('Amber outline: sensor. Red fill: contact.', { fontSize: 16 }).setPosition(24, 58));
-    this.ui.addChild(new Text('Click canvas: M = mirror, T = teleport, P = pause', { fontSize: 16 }).setPosition(24, 400));
+    this.ui.addChild(new Text('Amber outline: sensor. Red fill: contact.', { fontSize: 26 }).setPosition(24, 68));
+    this.ui.addChild(new Text('Tap / M: mirror    T: reset    P: pause', { fontSize: 26 }).setPosition(24, 400));
   }
 }
 

@@ -11,22 +11,25 @@ import {
   PhysicsBodyComponent,
   PhysicsWorld,
 } from '@codexo/exojs/physics/2d';
-import { Graphics } from '@codexo/exojs/rendering';
+import { Graphics, Sprite } from '@codexo/exojs/rendering';
+import { backgroundForest, jumperLedge, jumperRabbit } from '@codexo/exojs-assets/textures';
 
 class PlatformScene extends Scene {
   override init(): void {
     const world = this.systems.add(new PhysicsWorld(), { order: SystemOrder.Physics });
-    const hero = new Graphics().setPosition(400, 60);
-    hero.fillColor = new Color(102, 210, 252);
-    hero.drawRectangle(-8, -20, 16, 40);
+    const hero = new Sprite(this.loader.get(jumperRabbit)).setAnchor(0.5).setScale(0.25).setPosition(400, 60);
+    const forest = new Sprite(this.loader.get(backgroundForest)).setScale(0.8).setPosition(0, -246);
     const floor = new Graphics();
-    floor.fillColor = new Color(110, 125, 172);
+    floor.fillColor = new Color(63, 117, 92);
     floor.drawRectangle(-400, -10, 800, 20);
     world.attach(floor, { type: 'static', position: { x: 400, y: 440 }, shape: new BoxShape(800, 20) });
-    const ledge = new Graphics();
-    ledge.fillColor = new Color(140, 212, 150);
-    ledge.drawRectangle(320, 300, 160, 6);
-    this.root.addChild(floor, ledge);
+
+    for (const x of [-8, 808]) {
+      world.add(new PhysicsBody({ type: 'static', position: { x, y: 225 }, colliders: [{ shape: new BoxShape(16, 900) }] }));
+    }
+
+    const ledge = new Sprite(this.loader.get(jumperLedge)).setScale(160 / 380).setPosition(320, 300);
+    this.root.addChild(forest, floor, ledge);
     this.addChild(hero);
     const actions = new ActionMap({
       walk: new AxisAction({ negative: Keyboard.A, positive: Keyboard.D }),

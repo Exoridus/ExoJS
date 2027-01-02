@@ -9,7 +9,7 @@ class CollectScene extends Scene {
   private readonly orbs: Graphics[] = [];
   private countdown = 0;
   private lane = 0;
-  private readonly counter = new Text('Score: 0', { fillColor: Color.white, fontSize: 24 });
+  private readonly counter = new Text('Score: 0', { fillColor: Color.white, fontSize: 32 });
   private score = 0;
   private target?: { x: number; y: number };
   private readonly controls = new ActionMap({

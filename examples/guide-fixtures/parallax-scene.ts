@@ -1,8 +1,10 @@
 // #region guide:parallax-scene
 import { Application, Color, Scene, type Seconds } from '@codexo/exojs';
+import { Assets } from '@codexo/exojs/assets';
 import { ActionMap, AxisAction, Keyboard, type Pointer } from '@codexo/exojs/input';
-import { Container, Graphics, type RenderingContext, View } from '@codexo/exojs/rendering';
+import { Container, Graphics, type RenderingContext, Sprite, View } from '@codexo/exojs/rendering';
 import { Label } from '@codexo/exojs/ui';
+import { flightBiplane, flightCrag, flightGround, flightRange } from '@codexo/exojs-assets/textures';
 
 interface ParallaxLayer {
   graphics: Graphics;
@@ -46,10 +48,12 @@ class MouseParallaxScene extends Scene {
 class ScrollParallaxScene extends Scene {
   private readonly controls = new ActionMap({ walk: new AxisAction({ negative: Keyboard.A, positive: Keyboard.D }) });
   private readonly player = new Container();
-  private readonly sky = this.track(new Graphics());
-  private readonly hills = this.track(new Graphics());
+  private readonly sky = this.track(new Container());
+  private readonly hills = this.track(new Container());
   private readonly marker = new Graphics();
-  private readonly readout = new Label('Click the canvas, then A/D to move. Move the pointer to pick a world point.');
+  private readonly readout = new Label('Hold either side or use A/D to fly', { fontSize: 28, fillColor: new Color(24, 49, 72) });
+  private readonly art = Assets.from({ range: flightRange, crag: flightCrag, plane: flightBiplane, ground: flightGround });
+  private steering = 0;
   private camera!: View;
   private initialCenterX = 0;
   private readonly onResize = (): void => {
@@ -61,34 +65,48 @@ class ScrollParallaxScene extends Scene {
     const world = this.camera.screenToWorld(pointer.x, pointer.y, this.app.width, this.app.height);
 
     this.marker.setPosition(world.x, world.y);
-    this.readout.text = `Canvas (${pointer.x.toFixed(0)}, ${pointer.y.toFixed(0)}) -> world (${world.x.toFixed(0)}, ${world.y.toFixed(0)})`;
+    this.readout.text = `Canvas ${Math.round(pointer.x)}, ${Math.round(pointer.y)}    World ${Math.round(world.x)}, ${Math.round(world.y)}`;
     // #endregion guide:parallax-picking
   };
+
+  override async load(): Promise<void> {
+    await this.loader.load(this.art);
+  }
 
   override init(): void {
     this.initialCenterX = this.app.width / 2;
     this.camera = this.track(new View(this.initialCenterX, this.app.height / 2, this.app.width, this.app.height));
     this.inputs.attach(this.controls);
-    this.player.setPosition(400, 310);
+    this.player.setPosition(400, 270);
+    this.player.addChild(new Sprite(this.art.plane).setAnchor(0.5).setScale(1.25));
+    this.marker.fillColor = new Color(182, 38, 72);
+    this.marker.drawCircle(0, 0, 8);
+    this.marker.setPosition(-20, -20);
 
-    const body = new Graphics();
-    const floor = new Graphics();
-
-    body.fillColor = new Color(255, 213, 112);
-    body.drawRectangle(-20, -40, 40, 80);
-    this.player.addChild(body);
-    floor.fillColor = new Color(65, 95, 100);
-    floor.drawRectangle(-500, 350, 3000, 100);
-    this.marker.fillColor = new Color(255, 120, 110);
-    this.marker.drawCircle(0, 0, 5);
-    this.root.addChild(floor, this.player, this.marker);
-    this.sky.fillColor = new Color(135, 175, 205);
-    this.hills.fillColor = new Color(55, 105, 130);
-
-    for (let x = -500; x < 2500; x += 260) {
-      this.sky.drawCircle(x, 95, 48);
-      this.hills.drawCircle(x + 80, 360, 140);
+    for (let x = -800; x <= 1600; x += 800) {
+      this.sky.addChild(new Sprite(this.art.range).setPosition(x, -30));
+      this.hills.addChild(
+        new Sprite(this.art.crag).setPosition(x + 80, 175),
+        new Sprite(this.art.crag).setScale(0.65).setPosition(x + 560, 250),
+      );
+      this.root.addChild(new Sprite(this.art.ground).setPosition(x, 380));
     }
+
+    this.root.addChild(this.player, this.marker);
+
+    const stop = () => {
+      this.steering = 0;
+    };
+
+    this.track(
+      this.app.input.onPointerDown.subscribe(pointer => {
+        this.onPointerMove(pointer);
+        this.steering = pointer.x < this.app.width / 2 ? -1 : 1;
+      }),
+    );
+    this.track(this.app.input.onPointerUp.subscribe(stop));
+    this.track(this.app.input.onPointerCancel.subscribe(stop));
+    this.track(this.app.input.onPointerLeave.subscribe(stop));
 
     this.readout.anchorIn(this.ui, 'top-left', 24, 20);
     this.ui.addChild(this.readout);
@@ -97,7 +115,7 @@ class ScrollParallaxScene extends Scene {
   }
 
   override update(delta: Seconds): void {
-    this.player.x = Math.max(100, Math.min(1500, this.player.x + this.controls.walk.value * 240 * delta));
+    this.player.x = Math.max(100, Math.min(1500, this.player.x + (this.controls.walk.value || this.steering) * 240 * delta));
     // The Container has origin (0,0); its world origin is the desired camera target.
     const target = this.player.getWorldTransform();
     const weight = 1 - Math.exp(-5 * delta);

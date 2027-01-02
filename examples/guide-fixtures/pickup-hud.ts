@@ -7,7 +7,7 @@ const radius = 18;
 class CollectScene extends Scene {
   private readonly player = new Graphics();
   private readonly orb = new Graphics();
-  private readonly counter = new Text('Score: 0', { fillColor: Color.white, fontSize: 24 });
+  private readonly counter = new Text('Score: 0', { fillColor: Color.white, fontSize: 32 });
   private score = 0;
   private target?: { x: number; y: number };
   private readonly controls = new ActionMap({

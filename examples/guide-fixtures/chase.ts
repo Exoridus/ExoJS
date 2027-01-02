@@ -10,17 +10,25 @@ import {
   TileNavigationSpace,
   WaypointGraph,
 } from '@codexo/exojs/navigation';
-import { BoxShape, CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics/2d';
-import { Container, Graphics } from '@codexo/exojs/rendering';
+import {
+  BoxShape,
+  CircleShape,
+  KinematicMovementComponent,
+  PhysicsBody,
+  PhysicsBodyComponent,
+  PhysicsWorld,
+} from '@codexo/exojs/physics/2d';
+import { Container, Graphics, Sprite } from '@codexo/exojs/rendering';
 import { type ResolvedTile, type TileLayer } from '@codexo/exojs/tilemap';
 import { Label } from '@codexo/exojs/ui';
+import { blueFish, redFish, reefFish } from '@codexo/exojs-assets/textures';
 
 const world = new PhysicsWorld({ gravity: { x: 0, y: 0 } });
 const navigation = new GridSpace(25, 14, { cellSize: 32 });
 const hero = new Container().setPosition(120, 120);
 const hunter = new Container().setPosition(320, 120);
 const courier = new Container().setPosition(80, 80);
-const statusLabel = new Label('Waiting');
+const statusLabel = new Label('Waiting', { fontSize: 28 });
 let target: PointLike | undefined;
 const moveAction = new VectorAction({ left: Keyboard.A, right: Keyboard.D, up: Keyboard.W, down: Keyboard.S });
 
@@ -101,7 +109,7 @@ const agent = hunter.addComponent(
 );
 
 agent.onStatusChange.add(status => {
-  statusLabel.text = status;
+  statusLabel.text = `Hunter: ${status}`;
 });
 agent.follow(heroPhysics.body);
 // #endregion guide:navigation-agent
@@ -172,6 +180,7 @@ class ChaseScene extends Scene {
   override init(): void {
     this.systems.add(world, { order: SystemOrder.Physics });
     this.inputs.attach(new ActionMap({ move: moveAction }));
+    statusLabel.anchorIn(this.ui, 'top-left', 18, 8);
     this.ui.addChild(statusLabel);
     this.track(
       this.app.input.onPointerDown.subscribe(({ x, y }) => {
@@ -179,12 +188,22 @@ class ChaseScene extends Scene {
       }),
     );
 
+    // Keep both the target and its route inside the navigation grid.
+    for (const [x, y, width, height] of [
+      [-8, 224, 16, 448],
+      [808, 224, 16, 448],
+      [400, -8, 800, 16],
+      [400, 456, 800, 16],
+    ]) {
+      world.add(new PhysicsBody({ type: 'static', position: { x, y }, colliders: [{ shape: new BoxShape(width, height) }] }));
+    }
+
     for (const [column, start] of [
       [6, 3],
       [15, 6],
     ] as const) {
       const wall = new Graphics();
-      wall.fillColor = new Color(78, 105, 150);
+      wall.fillColor = new Color(56, 121, 145);
       wall.drawRectangle(-16, -80, 32, 160);
       this.root.addChild(wall);
       world.attach(wall, { type: 'static', position: { x: (column + 0.5) * 32, y: (start + 2.5) * 32 }, shape: new BoxShape(32, 160) });
@@ -194,20 +213,21 @@ class ChaseScene extends Scene {
       }
     }
 
-    for (const [node, color] of [
-      [hero, new Color(90, 220, 245)],
-      [hunter, new Color(255, 100, 100)],
-      [courier, new Color(255, 202, 70)],
+    for (const [node, fish] of [
+      [hero, blueFish],
+      [hunter, redFish],
+      [courier, reefFish],
     ] as const) {
-      const disk = new Graphics();
-      disk.fillColor = color;
-      disk.drawCircle(0, 0, 14);
-      node.addChild(disk);
+      node.addChild(new Sprite(this.loader.get(fish)).setAnchor(0.5).setScale(0.38));
       this.addChild(node);
     }
   }
 }
-const app = new Application({ scenes: { ChaseScene }, canvas: { mount: document.body, width: 800, height: 450, tabIndex: 0 } });
+const app = new Application({
+  scenes: { ChaseScene },
+  clearColor: new Color(13, 46, 67),
+  canvas: { mount: document.body, width: 800, height: 450, tabIndex: 0 },
+});
 await app.start(ChaseScene);
 
 export { CrowdScene };

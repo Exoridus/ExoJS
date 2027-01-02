@@ -77,7 +77,7 @@ class TypedEventsScene extends Scene {
     const body = new Graphics();
     const arm = new Graphics();
     const hitWindow = new Graphics();
-    const status = new Text('Ready', { fontSize: 20 });
+    const status = new Text('Tap or press Space to attack', { fontSize: 30 });
 
     body.fillColor = new Color(88, 158, 180);
     body.drawRectangle(-18, -45, 36, 90);
@@ -91,8 +91,8 @@ class TypedEventsScene extends Scene {
     rig.attach('hand', hitWindow);
     this.root.addChild(rig);
     this.ui.addChild(status.setPosition(24, 24));
-    this.ui.addChild(new Text('Click canvas: Space = attack, Escape = cancel, P = pause', { fontSize: 16 }).setPosition(24, 364));
-    this.ui.addChild(new Text('W = walk, I = idle (after the attack finishes)', { fontSize: 16 }).setPosition(24, 390));
+    this.ui.addChild(new Text('Tap / Space: attack    Esc: cancel', { fontSize: 26 }).setPosition(24, 346));
+    this.ui.addChild(new Text('W: walk    I: idle    P: pause', { fontSize: 26 }).setPosition(24, 386));
 
     this.animator = rig.animate<TrainingParameters, TrainingAction, TrainingEvent>({
       clock: 'fixed',
@@ -132,9 +132,12 @@ class TypedEventsScene extends Scene {
       }
     });
 
-    this.inputs.onStart(Keyboard.Space, () => {
+    const attack = () => {
       this.attackPlayback = this.animator.play('attack');
-    });
+    };
+
+    this.inputs.onStart(Keyboard.Space, attack);
+    this.track(this.app.input.onPointerTap.subscribe(attack));
     this.inputs.onStart(Keyboard.Escape, () => {
       this.attackPlayback?.cancel();
     });

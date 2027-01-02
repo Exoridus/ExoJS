@@ -4,12 +4,12 @@ import { Button, Label, ProgressBar } from '@codexo/exojs/ui';
 
 class HudScene extends Scene {
   override init(): void {
-    const score = new Label('Score: 0', { fontSize: 24 });
+    const score = new Label('Score: 0', { fontSize: 30 });
     const health = new ProgressBar({ width: 310, height: 28, value: 1 });
-    const damage = new Button({ label: 'Take damage', width: 240, height: 88, fontSize: 28 });
+    const damage = new Button({ label: 'Take damage', width: 248, height: 96, fontSize: 31 });
 
     score.anchorIn(this.ui, 'top-left', 20, 20);
-    health.anchorIn(this.ui, 'top-left', 20, 56);
+    health.anchorIn(this.ui, 'top-left', 20, 66);
     damage.anchorIn(this.ui, 'bottom-right', -20, -20);
     damage.onClick.add(() => {
       health.value = Math.max(0, health.value - 0.1);

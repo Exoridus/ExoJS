@@ -106,7 +106,7 @@ Define `factor` as the fraction of camera travel visible on screen. With a share
 
 ## Complete scrolling scene and picking
 
-This program draws its own clouds, hills, player, and ground, mounts the canvas, moves with A/D, and shows manual canvas-to-world picking. The detached background roots contain Graphics and are tracked for destruction. If you replace them with path sprites, preload their textures explicitly: `track` and a render call do not acquire assets. Application resize and pointer subscriptions are removed when the scene ends.
+Hold either side of the scene or press A or D to fly. Watch the mountains, rocks and ground move at three different speeds. Point at the same spot on the canvas after moving. The canvas position stays the same, but the world position changes. The example loads the Tappy Plane textures before building the two detached background containers. Download the project to keep the images with the code.
 
 <ExamplePreview chapter="guide-fixtures" slug="parallax-scene" />
 

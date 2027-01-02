@@ -44,7 +44,7 @@ class BootScene extends Scene {
     app.clearColor.set(12, 16, 24);
 
     this.bar = this.track(new Graphics());
-    this.label = this.track(new Text('', { fillColor: Color.white, fontSize: 20, align: 'center' }));
+    this.label = this.track(new Text('', { fillColor: Color.white, fontSize: 40, align: 'center' }));
     this.label.setAnchor(0.5, 0);
 
     // Every listener is kept in a field so `unload()` can take it off again.
@@ -169,17 +169,16 @@ class PlayScene extends Scene {
     const app = this.app;
     const { width, height } = app;
 
-    app.clearColor.set(16, 26, 22);
+    app.clearColor.set(17, 33, 54);
 
     // Already resident: BootScene claimed the catalog on the application
     // loader, so reading the same handles here costs nothing.
     this.ship = this.track(new Sprite(GameAssets.ship))
       .setAnchor(0.5)
-      .setPosition(width / 2, height / 2);
+      .setScale(3)
+      .setPosition(width / 2, height * 0.42);
 
-    this.label = this.track(
-      new Text('Loaded. Tap or press Space to visit the warm cache.', { fillColor: Color.white, fontSize: 34, align: 'center' }),
-    );
+    this.label = this.track(new Text('Loaded. Tap or press Space to reload.', { fillColor: Color.white, fontSize: 48, align: 'center' }));
     this.label.setAnchor(0.5, 0).setPosition(width / 2, height * 0.68);
 
     const revisit = () => {

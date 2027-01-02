@@ -131,8 +131,9 @@ export const GUIDE_PROJECTS: readonly GuideProject[] = [
         id: 'round',
         title: 'Survive and restart',
         change:
-          'Keep the timer and contact test. On a larger field, choose a random edge and aim each orb toward the center. Red stars now end the round. Remove green hits. Pass the final score and elapsed time to GameOverScene on red. This version draws the score after the world in draw(). Follow the full round in the linked walkthrough.',
-        check: 'Catch green, touch red and compare the final score. Tap or press R or Space. A fresh round starts at zero.',
+          'Keep the circular hit test and draw sprites instead of disks. Start with four objects on screen, then send more from random edges. Green bolts score. Red stars end the round. Pass the score and elapsed time to GameOverScene.',
+        check:
+          'Let the first bolt reach the ship. Fly into a red star and check the score. Tap or press R or Space. A fresh round starts at zero.',
         example: 'showcase/collect-survive',
         chapters: ['recipes/build-orb-dodge', 'runtime/scenes-and-lifecycle'],
       },
