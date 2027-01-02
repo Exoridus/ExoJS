@@ -35,8 +35,10 @@ const initialCapacity = 16;
 const hashPrime = 0x01000193;
 const hashOffset = 0x811c9dc5;
 
-const hashFloatScratch = new Float32Array(1);
-const hashUintScratch = new Uint32Array(hashFloatScratch.buffer, hashFloatScratch.byteOffset, hashFloatScratch.length);
+const asWords = (data: Float32Array | Uint8Array): Uint32Array =>
+  new Uint32Array(data.buffer, data.byteOffset, data.byteLength / Uint32Array.BYTES_PER_ELEMENT);
+const rowScratch = new Float32Array(floatsPerSlot);
+const rowWords = asWords(rowScratch);
 
 /**
  * Write one transform row into `target` at `offset` in the canonical layout
@@ -103,6 +105,9 @@ export interface TransformBufferFrameSnapshot {
 export class TransformBuffer {
   private _data: Float32Array = new Float32Array(initialCapacity * floatsPerSlot);
   private _tintData: Uint8Array = new Uint8Array(initialCapacity * tintBytesPerSlot);
+  private _words = asWords(this._data);
+  private _tintWords = asWords(this._tintData);
+  private _bytesChanged = false;
   private _count = 0;
   private _version = 0;
   private _frameHash = hashOffset >>> 0;
@@ -259,7 +264,8 @@ export class TransformBuffer {
 
     const offset = slot * floatsPerSlot;
 
-    packTransformRow(this._data, offset, transform, snapMode);
+    packTransformRow(rowScratch, 0, transform, snapMode);
+    const previousTint = this._tintWords[slot];
     packTintRow(this._tintData, slot * tintBytesPerSlot, tint);
 
     if (slot >= this._count) {
@@ -283,12 +289,19 @@ export class TransformBuffer {
 
     this._frameHash = this._mix(this._frameHash, slot);
 
-    const data = this._data;
+    // Nested passes rewind and reuse the same slot. A bloom upsample (2x) and
+    // its source (1x) can then have identical hashes. Compare the packed words
+    // before replacing them so a hash match can never hide a changed row.
+    let changed = this._bytesChanged || previousTint !== this._tintWords[slot];
 
     for (let i = 0; i < floatsPerSlot; i++) {
-      // In-bounds: offset..offset+floatsPerSlot-1 is the just-written slot.
-      this._frameHash = this._mix(this._frameHash, this._hashFloat(data[offset + i]!));
+      const word = rowWords[i]!;
+      changed ||= this._words[offset + i] !== word;
+      this._words[offset + i] = word;
+      this._frameHash = this._mix(this._frameHash, word);
     }
+
+    this._bytesChanged = changed;
 
     // Tint lives in a separate byte array (see the class doc) - fold it into the
     // same content hash, otherwise a frame that only changes tint (identical
@@ -333,7 +346,8 @@ export class TransformBuffer {
   public commitSnapshot(minCount = 0): TransformBufferFrameSnapshot {
     const count = Math.max(this._count, minCount);
     const hash = this._mix(this._frameHash, count);
-    const changed = hash !== this._lastCommittedHash || count !== this._lastCommittedCount;
+    const changed = this._bytesChanged || hash !== this._lastCommittedHash || count !== this._lastCommittedCount;
+    this._bytesChanged = false;
 
     if (changed) {
       this._version++;
@@ -369,13 +383,8 @@ export class TransformBuffer {
     nextTintData.set(this._tintData);
     this._data = nextData;
     this._tintData = nextTintData;
-  }
-
-  private _hashFloat(value: number): number {
-    hashFloatScratch[0] = value;
-
-    // hashUintScratch is a 1-element view aliasing hashFloatScratch.
-    return hashUintScratch[0]! >>> 0;
+    this._words = asWords(nextData);
+    this._tintWords = asWords(nextTintData);
   }
 
   private _mix(hash: number, value: number): number {

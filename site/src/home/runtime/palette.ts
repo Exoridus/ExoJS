@@ -6,5 +6,23 @@ export const PALETTE = {
   dusk: '#2b1c42',
   night: '#161026',
   pale: '#f8f6fa',
-  block: '#e2502b',
 } as const;
+
+export const BLOCK_COLOURS = [
+  '#e2502b',
+  '#ff8659',
+  '#ffc28a',
+  PALETTE.sun,
+  '#e6dc79',
+  '#9cdb95',
+  '#4cc5aa',
+  '#8fd6e0',
+  '#529bdd',
+  '#6675ce',
+  '#a28ae0',
+  '#dbacec',
+  '#ef88ac',
+  '#d34868',
+  PALETTE.ink,
+  '#ffffff',
+] as const;

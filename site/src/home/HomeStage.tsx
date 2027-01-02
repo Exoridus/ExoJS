@@ -162,12 +162,13 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
   const [hour, setHour] = useHour();
   const dark = hour >= DUSK;
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const physicsRef = useRef<HTMLDivElement>(null);
+  const codeRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   /** The button that started playing. The focus goes back to it. Safari does not focus it by itself. */
   const openerRef = useRef<HTMLElement | null>(null);
   const playedRef = useRef(false);
   const progressRef = useRef(0);
-  const droppedRef = useRef(false);
   const [chapter, setChapter] = useState(0);
   const [past, setPast] = useState(false);
   /** The still picture. No other one is loaded while the scene runs. */
@@ -224,11 +225,6 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
         plaza.stage.prepareWorld().catch(() => {
           // The world is asked for again when somebody steps through.
         });
-      }
-
-      if (value > 0.75 && !droppedRef.current && !reducedMotion()) {
-        droppedRef.current = true;
-        plaza.dropBlocks(9);
       }
     },
     [clockFor, scene],
@@ -435,13 +431,18 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
         </section>
 
         <section className={css(styles, 'chapter')} data-side="left">
-          <div className={css(styles, 'copy')}>
+          <div ref={physicsRef} className={css(styles, 'copy')}>
             <h2>The logo is a level.</h2>
             <p>
               The curves that draw the wordmark also build the walls you bump into. Physics, collision and character movement come with the
               engine.
             </p>
-            <button type="button" className={css(styles, 'link')} disabled={!live} onClick={() => scene()?.dropBlocks(10)}>
+            <button
+              type="button"
+              className={css(styles, 'link')}
+              disabled={!live}
+              onClick={() => scene()?.dropBlocks(10, physicsRef.current?.getBoundingClientRect())}
+            >
               <Glyph name="down" />
               <span>Drop ten blocks</span>
             </button>
@@ -486,9 +487,9 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
         </section>
 
         <section className={css(styles, 'chapter')} data-dense>
-          <div className={css(styles, 'copy')}>
+          <div ref={codeRef} className={css(styles, 'copy')}>
             <h2>Change it from the code.</h2>
-            <p>These four lines steer the scene behind them. Edit a value and the letters answer in the next frame.</p>
+            <p>Drag or type the hour. Colour and lens changes are live too. Pick a count, then drop the blocks.</p>
             <LiveCode
               key={attempt}
               live={live}
@@ -498,6 +499,7 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
                 setHour(value);
               }}
               onRun={run}
+              onDrop={count => scene()?.dropBlocks(count, codeRef.current?.getBoundingClientRect())}
             />
             <a className={css(styles, 'link')} href={`${baseUrl}playground/`}>
               Open the Playground

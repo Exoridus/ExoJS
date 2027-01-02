@@ -448,6 +448,19 @@
   }
 }
 
+// Keep the falling blocks in view above the code on a short phone.
+@media (width <= 760px) and (height <= 740px) {
+  .chapter[data-dense] .copy {
+    gap: 10px;
+    padding-block: 14px;
+  }
+
+  .chapter[data-dense] .copy > p {
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+}
+
 // A phone on its side: one line of words, the word itself, the hour. Texts sit beside the scene.
 @media (height <= 520px) and (aspect-ratio >= 13/10) {
   .hero-copy {

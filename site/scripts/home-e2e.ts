@@ -573,6 +573,82 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
     assert.equal(await page.evaluate(() => window.__home.canvases.length), 1);
   });
 
+  await check('wheel scrolling survives canvas focus and re-entry', {}, async page => {
+    await reach(page, 'live');
+    const canvas = page.locator('[data-status] canvas');
+
+    const wheel = async (delta: number): Promise<void> => {
+      const before = await page.evaluate(() => scrollY);
+      await page.mouse.wheel(0, delta);
+      await page.waitForFunction(y => scrollY > y, before);
+    };
+
+    await page.mouse.move(640, 450);
+    await wheel(120);
+    const other = await page.context().newPage();
+    await other.bringToFront();
+    await page.bringToFront();
+    await other.close();
+    await page.mouse.click(640, 450);
+    assert.ok(await canvas.evaluate(element => element === document.activeElement));
+    assert.ok(await page.evaluate(() => !document.pointerLockElement));
+    await wheel(120);
+    await wheel(5.5);
+    await page.keyboard.press('Tab');
+    assert.ok(await canvas.evaluate(element => element !== document.activeElement));
+    await page.mouse.move(640, 450);
+    await wheel(120);
+  });
+
+  await check('live code edits and the explicit block action', { locale: 'de-DE', reducedMotion: 'reduce' }, async page => {
+    await page.getByRole('button', { name: 'Run the scene' }).click();
+    await reach(page, 'live');
+    const hour = page.getByRole('spinbutton', { name: 'Hour of the day' });
+    await hour.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await hour.click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type('16,5');
+    assert.equal(await hour.inputValue(), '16.5');
+    await page.keyboard.press('ArrowUp');
+    assert.equal(await hour.getAttribute('aria-valuenow'), '16.75');
+    const box = await hour.boundingBox();
+    assert.ok(box);
+    await page.mouse.move(box.x + 12, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 44, box.y + box.height / 2, { steps: 4 });
+    await page.mouse.up();
+    assert.equal(await hour.inputValue(), '17.75');
+    await page.keyboard.press('Tab');
+    const colour = page.getByLabel('Colour of the letters');
+    assert.ok(await colour.evaluate(element => element === document.activeElement));
+    await colour.fill('#439db5');
+    assert.equal(await colour.inputValue(), '#439db5');
+    await page.keyboard.press('Tab');
+    const lens = page.getByRole('spinbutton', { name: 'Lens factor' });
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await lens.inputValue(), '0.9');
+    const count = page.getByRole('spinbutton', { name: 'Number of blocks' });
+    // Sample only the exposed scene. With a fixed camera, editing the count
+    // must leave it alone, and running the call must visibly change it.
+    const scene = async (): Promise<string> =>
+      (await page.screenshot({ clip: { x: 0, y: 80, width: 720, height: 360 } })).toString('base64');
+
+    await rest(page);
+    const before = await scene();
+    await count.fill('1');
+    await page.getByRole('button', { name: 'Drop 1 block', exact: true }).waitFor();
+    await count.fill('11');
+    await count.press('ArrowUp');
+    await page.keyboard.press('Tab');
+    const drop = page.getByRole('button', { name: 'Drop 12 blocks' });
+    assert.ok(await drop.evaluate(element => element === document.activeElement));
+    assert.ok((await difference(page, before, await scene())) < 0.001, 'editing the count leaves the scene alone');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(150);
+    assert.ok((await difference(page, before, await scene())) > 0.005, 'the drop is visible beside the panel');
+    await drop.click();
+  });
+
   await check('an hour typed into the live code turns the page with the scene', { colorScheme: 'light' }, async page => {
     await reach(page, 'live');
     const typed = page.getByRole('spinbutton', { name: 'Hour of the day' });

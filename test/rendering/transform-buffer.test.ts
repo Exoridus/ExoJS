@@ -86,6 +86,30 @@ describe('TransformBuffer', () => {
     expect(first.count).toBe(second.count);
   });
 
+  test('bloom upsampling and compositing need distinct uploads even when their row hashes match', () => {
+    const buffer = new TransformBuffer();
+    const prefix = new Matrix(1, 0, 765, 0, 1, 0);
+    const upsample = new Matrix(2, 0, 0, 0, 2, 0);
+    const source = new Matrix();
+    buffer.push(prefix, Color.white);
+    const hash = buffer.frameHash;
+    buffer.push(upsample, Color.white);
+    const first = buffer.commitSnapshot();
+    buffer.consumeDirtyRange(first.count);
+
+    buffer.rewindTo(1, hash);
+    buffer.push(source, Color.white);
+    const second = buffer.commitSnapshot();
+    expect(second.hash).toBe(first.hash);
+    expect(second.changed).toBe(true);
+    expect(buffer.consumeDirtyRange(second.count)).toEqual({ firstRow: 1, rowCount: 1 });
+
+    buffer.begin();
+    buffer.push(prefix, Color.white);
+    buffer.push(upsample, Color.white);
+    expect(buffer.commitSnapshot().changed).toBe(true);
+  });
+
   test('grows capacity when writing beyond the current slot range', () => {
     const buffer = new TransformBuffer();
     const identity = new Matrix();
