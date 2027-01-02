@@ -596,3 +596,66 @@ export const brickOrm = { type: "texture", source: /* @__PURE__ */ assetUrl("ima
  * Load with `loader.get()` or await `loader.load()`.
  */
 export const brickNormal = { type: "texture", source: /* @__PURE__ */ assetUrl("images/brick-normal.ktx2") } as const;
+
+/**
+ * Flight Range.
+ * `images/flight-range.png`. Kenney (kenney.nl), CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const flightRange = { type: "texture", source: /* @__PURE__ */ assetUrl("images/flight-range.png") } as const;
+
+/**
+ * Flight Ground.
+ * `images/flight-ground.png`. Kenney (kenney.nl), CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const flightGround = { type: "texture", source: /* @__PURE__ */ assetUrl("images/flight-ground.png") } as const;
+
+/**
+ * Flight Biplane.
+ * `images/flight-biplane.png`. Kenney (kenney.nl), CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const flightBiplane = { type: "texture", source: /* @__PURE__ */ assetUrl("images/flight-biplane.png") } as const;
+
+/**
+ * Flight Crag.
+ * `images/flight-crag.png`. Kenney (kenney.nl), CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const flightCrag = { type: "texture", source: /* @__PURE__ */ assetUrl("images/flight-crag.png") } as const;
+
+/**
+ * Jumper Rabbit.
+ * `images/jumper-rabbit.png`. Kenney (kenney.nl), CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const jumperRabbit = { type: "texture", source: /* @__PURE__ */ assetUrl("images/jumper-rabbit.png") } as const;
+
+/**
+ * Jumper Ledge.
+ * `images/jumper-ledge.png`. Kenney (kenney.nl), CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const jumperLedge = { type: "texture", source: /* @__PURE__ */ assetUrl("images/jumper-ledge.png") } as const;
+
+/**
+ * Space Charge.
+ * `images/space-charge.png`. Kenney (kenney.nl), CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const spaceCharge = { type: "texture", source: /* @__PURE__ */ assetUrl("images/space-charge.png") } as const;
+
+/**
+ * Space Hazard.
+ * `images/space-hazard.png`. Kenney (kenney.nl), CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const spaceHazard = { type: "texture", source: /* @__PURE__ */ assetUrl("images/space-hazard.png") } as const;
+
+/**
+ * Space Stars.
+ * `images/space-stars.png`. Kenney (kenney.nl), CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const spaceStars = { type: "texture", source: /* @__PURE__ */ assetUrl("images/space-stars.png") } as const;

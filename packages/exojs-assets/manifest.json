@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "package": "@codexo/exojs-assets",
   "version": "0.1.1",
-  "bytes": 157888596,
+  "bytes": 157917677,
   "entries": [
     {
       "key": "foundryRing",
@@ -3457,6 +3457,105 @@
         "images/particle-spark.png",
         "images/particle-light.png"
       ]
+    },
+    {
+      "key": "flightRange",
+      "type": "texture",
+      "category": "textures",
+      "title": "Flight Range",
+      "format": "png",
+      "path": "images/flight-range.png",
+      "bytes": 6683,
+      "sha256": "30581f3f39562bac0f8240e32e4e4c48fbc330011980be57537a7ee1fc8cddc8",
+      "provenance": "kenney-tappy-plane"
+    },
+    {
+      "key": "flightGround",
+      "type": "texture",
+      "category": "textures",
+      "title": "Flight Ground",
+      "format": "png",
+      "path": "images/flight-ground.png",
+      "bytes": 3111,
+      "sha256": "d93f46ced9f628c766e09f7f00561933cfca961f11e45d4c1f689fbfa4b48b52",
+      "provenance": "kenney-tappy-plane"
+    },
+    {
+      "key": "flightBiplane",
+      "type": "texture",
+      "category": "textures",
+      "title": "Flight Biplane",
+      "format": "png",
+      "path": "images/flight-biplane.png",
+      "bytes": 2794,
+      "sha256": "112a2625ce9f7fe53ff2de1a5dc5009840fad5e986d30479af1fdcb28bbfd5a3",
+      "provenance": "kenney-tappy-plane"
+    },
+    {
+      "key": "flightCrag",
+      "type": "texture",
+      "category": "textures",
+      "title": "Flight Crag",
+      "format": "png",
+      "path": "images/flight-crag.png",
+      "bytes": 3106,
+      "sha256": "faaa71f6ae38663fde629df881d18d928615a9efe6c34de8109935d6489be1a2",
+      "provenance": "kenney-tappy-plane"
+    },
+    {
+      "key": "jumperRabbit",
+      "type": "texture",
+      "category": "textures",
+      "title": "Jumper Rabbit",
+      "format": "png",
+      "path": "images/jumper-rabbit.png",
+      "bytes": 4928,
+      "sha256": "7dc12cc6af012d4ec6f9a725ee67108242bf04c70bd1a104c8df72cb24fd8d86",
+      "provenance": "kenney-jumper-pack"
+    },
+    {
+      "key": "jumperLedge",
+      "type": "texture",
+      "category": "textures",
+      "title": "Jumper Ledge",
+      "format": "png",
+      "path": "images/jumper-ledge.png",
+      "bytes": 3470,
+      "sha256": "5ec3ae8b5caf616123efaf919a3478577b481061b4b4e9a2356851951ea4e492",
+      "provenance": "kenney-jumper-pack"
+    },
+    {
+      "key": "spaceCharge",
+      "type": "texture",
+      "category": "textures",
+      "title": "Space Charge",
+      "format": "png",
+      "path": "images/space-charge.png",
+      "bytes": 600,
+      "sha256": "e3712e9da8b86d5a7958554f1d68363306dc3a9b4f638e0b1c06792ac545eb59",
+      "provenance": "kenney-space-shooter-remastered"
+    },
+    {
+      "key": "spaceHazard",
+      "type": "texture",
+      "category": "textures",
+      "title": "Space Hazard",
+      "format": "png",
+      "path": "images/space-hazard.png",
+      "bytes": 610,
+      "sha256": "271e6972cd890f136b3fb8ac759cd2a58dac9fbb14b32eeff897960fac7baf73",
+      "provenance": "kenney-space-shooter-remastered"
+    },
+    {
+      "key": "spaceStars",
+      "type": "texture",
+      "category": "textures",
+      "title": "Space Stars",
+      "format": "png",
+      "path": "images/space-stars.png",
+      "bytes": 2760,
+      "sha256": "7319c35e25ab5a3fdfd85e9fb4b72bb56f3975bf316fa5389284d3f3d49cc8ad",
+      "provenance": "kenney-space-shooter-remastered"
     }
   ],
   "files": [
@@ -4154,6 +4253,34 @@
       "provenance": "exojs"
     },
     {
+      "path": "images/flight-biplane.png",
+      "bytes": 2794,
+      "sha256": "112a2625ce9f7fe53ff2de1a5dc5009840fad5e986d30479af1fdcb28bbfd5a3",
+      "role": "entry",
+      "provenance": "kenney-tappy-plane"
+    },
+    {
+      "path": "images/flight-crag.png",
+      "bytes": 3106,
+      "sha256": "faaa71f6ae38663fde629df881d18d928615a9efe6c34de8109935d6489be1a2",
+      "role": "entry",
+      "provenance": "kenney-tappy-plane"
+    },
+    {
+      "path": "images/flight-ground.png",
+      "bytes": 3111,
+      "sha256": "d93f46ced9f628c766e09f7f00561933cfca961f11e45d4c1f689fbfa4b48b52",
+      "role": "entry",
+      "provenance": "kenney-tappy-plane"
+    },
+    {
+      "path": "images/flight-range.png",
+      "bytes": 6683,
+      "sha256": "30581f3f39562bac0f8240e32e4e4c48fbc330011980be57537a7ee1fc8cddc8",
+      "role": "entry",
+      "provenance": "kenney-tappy-plane"
+    },
+    {
       "path": "images/font-kenney-blocks-png.png",
       "bytes": 2598,
       "sha256": "0078edbb3f6966d40099170e9674b6a0f1a0d447b4b567c61dbc8ab2a5c111be",
@@ -4278,6 +4405,20 @@
       "sha256": "9e496413c5af24bfbf23456bd7e2102f0f4260efdc869b2e5f2127c212bd0f11",
       "role": "transitive",
       "provenance": "kenney-isometric-tiles-landscape"
+    },
+    {
+      "path": "images/jumper-ledge.png",
+      "bytes": 3470,
+      "sha256": "5ec3ae8b5caf616123efaf919a3478577b481061b4b4e9a2356851951ea4e492",
+      "role": "entry",
+      "provenance": "kenney-jumper-pack"
+    },
+    {
+      "path": "images/jumper-rabbit.png",
+      "bytes": 4928,
+      "sha256": "7dc12cc6af012d4ec6f9a725ee67108242bf04c70bd1a104c8df72cb24fd8d86",
+      "role": "entry",
+      "provenance": "kenney-jumper-pack"
     },
     {
       "path": "images/kenney-background-rock-a.png",
@@ -4665,9 +4806,23 @@
       "provenance": "kenney-space-shooter-remastered"
     },
     {
+      "path": "images/space-charge.png",
+      "bytes": 600,
+      "sha256": "e3712e9da8b86d5a7958554f1d68363306dc3a9b4f638e0b1c06792ac545eb59",
+      "role": "entry",
+      "provenance": "kenney-space-shooter-remastered"
+    },
+    {
       "path": "images/space-enemy-red.png",
       "bytes": 3096,
       "sha256": "83bbe7b408f080c128de595ddeb5996aaa5432dc28d800eb5d0e07990b525e74",
+      "role": "entry",
+      "provenance": "kenney-space-shooter-remastered"
+    },
+    {
+      "path": "images/space-hazard.png",
+      "bytes": 610,
+      "sha256": "271e6972cd890f136b3fb8ac759cd2a58dac9fbb14b32eeff897960fac7baf73",
       "role": "entry",
       "provenance": "kenney-space-shooter-remastered"
     },
@@ -4696,6 +4851,13 @@
       "path": "images/space-ship-blue.png",
       "bytes": 2698,
       "sha256": "648ec1635979fb867d08bfd0c56f011d6559dd953a13c73109c6186a3069f7ee",
+      "role": "entry",
+      "provenance": "kenney-space-shooter-remastered"
+    },
+    {
+      "path": "images/space-stars.png",
+      "bytes": 2760,
+      "sha256": "7319c35e25ab5a3fdfd85e9fb4b72bb56f3975bf316fa5389284d3f3d49cc8ad",
       "role": "entry",
       "provenance": "kenney-space-shooter-remastered"
     },
@@ -4805,6 +4967,13 @@
       "provenance": "kenney-isometric-tiles-landscape"
     },
     {
+      "path": "licenses/kenney-jumper-pack.txt",
+      "bytes": 487,
+      "sha256": "62a22f2bde4ce54365c4bc165db84fa578eccd94696aff680f42cb20c839684a",
+      "role": "license",
+      "provenance": "kenney-jumper-pack"
+    },
+    {
       "path": "licenses/kenney-light-masks.txt",
       "bytes": 676,
       "sha256": "bd63320439b690e8e44968cdac62ddc30d02a9af81f753a11919582c908fa779",
@@ -4866,6 +5035,13 @@
       "sha256": "51c307c52dfb9875563ef8c8ad37ced5f831a9a821973a0c85191ae07379118b",
       "role": "license",
       "provenance": "kenney-space-shooter-remastered"
+    },
+    {
+      "path": "licenses/kenney-tappy-plane.txt",
+      "bytes": 532,
+      "sha256": "faee794f291eb86ff0478dd1c189473ea60e3125683c2d1fe74bcf19819a75de",
+      "role": "license",
+      "provenance": "kenney-tappy-plane"
     },
     {
       "path": "licenses/kenney-tiny-dungeon.txt",
@@ -5931,6 +6107,22 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "source": "https://ambientcg.com/view?id=MetalPlates016A",
       "note": "Adapted from MetalPlates016A_1K-JPG. 512 px sRGB color, linear OpenGL tangent-space normal and linear occlusion (R), roughness (G), metalness (B). No scene files or displacement."
+    },
+    "kenney-tappy-plane": {
+      "title": "Kenney Tappy Plane",
+      "author": "Kenney (kenney.nl)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/tappy-plane",
+      "licenseFile": "licenses/kenney-tappy-plane.txt"
+    },
+    "kenney-jumper-pack": {
+      "title": "Kenney Jumper Pack",
+      "author": "Kenney (kenney.nl)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/jumper-pack",
+      "licenseFile": "licenses/kenney-jumper-pack.txt"
     }
   },
   "blocked": [
