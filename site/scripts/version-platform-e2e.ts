@@ -237,6 +237,12 @@ try {
     const toggle = page.locator('[data-docs-toggle]');
     await toggle.click();
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    const drawer = page.locator('[data-docs-sidebar]');
+    assert(await drawer.evaluate(panel => panel.clientHeight <= innerHeight && panel.scrollHeight > panel.clientHeight));
+    await drawer.evaluate(panel => {
+      panel.scrollTop = panel.scrollHeight;
+    });
+    assert(await drawer.locator('[data-docs-close]').evaluate(button => button.getBoundingClientRect().top >= 0));
     await page.keyboard.press('Escape');
     assert(await toggle.evaluate(node => node === document.activeElement));
   });
