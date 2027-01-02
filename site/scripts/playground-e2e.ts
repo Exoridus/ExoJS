@@ -40,6 +40,7 @@ import { strFromU8, unzipSync } from 'fflate';
 import { type Browser, chromium, firefox, type Frame, type Page } from 'playwright';
 import ts from 'typescript';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
 import { resolveSiteChannel } from '../../scripts/pages/site-channel.ts';
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
 import { checkBlog } from './blog-e2e';
@@ -4102,14 +4103,16 @@ const main = async (): Promise<void> => {
     'Browser arguments must be a JSON string array',
   );
   const browser = await (options.browser === 'firefox'
-    ? firefox.launch({ headless: !options.headed, firefoxUserPrefs: { 'dom.webgpu.enabled': true } })
-    : chromium.launch({
-        ...(options['executable-path'] ? { executablePath: options['executable-path'] } : { channel: 'chromium' }),
-        headless: !options.headed,
-        // Audio stays locked until a real gesture, as it does for a visitor.
-        ignoreDefaultArgs: ['--autoplay-policy=no-user-gesture-required'],
-        args: ['--autoplay-policy=user-gesture-required', '--enable-webgl', '--ignore-gpu-blocklist', ...extraBrowserArgs],
-      }));
+    ? firefox.launch(automatedBrowserOptions('firefox', { headless: !options.headed, firefoxUserPrefs: { 'dom.webgpu.enabled': true } }))
+    : chromium.launch(
+        automatedBrowserOptions('chromium', {
+          ...(options['executable-path'] ? { executablePath: options['executable-path'] } : { channel: 'chromium' }),
+          headless: !options.headed,
+          // Audio stays locked until a real gesture, as it does for a visitor.
+          ignoreDefaultArgs: ['--autoplay-policy=no-user-gesture-required'],
+          args: ['--autoplay-policy=user-gesture-required', '--enable-webgl', '--ignore-gpu-blocklist', ...extraBrowserArgs],
+        }),
+      ));
 
   try {
     const groups: Record<PlaygroundGroup, () => Promise<void>> = {

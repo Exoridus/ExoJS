@@ -1,6 +1,7 @@
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
+import { automatedBrowserOptions } from './scripts/ci/browser-profiles.ts';
 import { emitGraphicsRecord, getGraphicsBenchmarkOptions, readGraphicsHeapUsage } from './test/perf/graphics/benchmarkCommands.ts';
 import { graphicsBrowserArguments, parseGraphicsBrowserProfile } from './test/perf/graphics/browserProfile.ts';
 import { startHeapSampling, stopHeapSampling } from './test/perf/webgpu/heapSamplingCommands.ts';
@@ -35,11 +36,11 @@ export default defineConfig({
           trace: 'off',
           commands,
           provider: playwright({
-            launchOptions: {
+            launchOptions: automatedBrowserOptions('chromium', {
               channel: 'chromium',
               ...(executablePath === undefined ? {} : { executablePath }),
               args: [...graphicsBrowserArguments(backend, browserProfile)],
-            },
+            }),
           }),
           instances: [{ browser: 'chromium' }],
         },

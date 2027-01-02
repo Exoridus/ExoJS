@@ -7,7 +7,7 @@ import { webdriverio } from '@vitest/browser-webdriverio';
 import { configDefaults, defineConfig, type Plugin } from 'vitest/config';
 
 import { assetLibrary } from './packages/exojs-assets/src/vite.ts';
-import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS, FIREFOX_WEBGL2_PREFS } from './scripts/ci/browser-profiles.ts';
+import { automatedBrowserOptions, browserProfile, FIREFOX_AUTOMATION_PREFS } from './scripts/ci/browser-profiles.ts';
 import { fileProgressReporterPlugin } from './scripts/ci/file-progress-reporter.ts';
 import { runtimeSources } from './scripts/lib/runtime-entries.ts';
 import { emitAllocationRecord, startHeapSampling, stopHeapSampling } from './test/perf/webgpu/heapSamplingCommands.ts';
@@ -628,7 +628,7 @@ export default defineConfig({
             commands: { prepareGuideMedia, startGuideMotion, stopGuideMotion, writeLightingVisualEvidence, writeLightingGpuProbeEvidence },
             headless: webgl2Headless,
             provider: playwright({
-              launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGL2_ARGS] },
+              launchOptions: browserProfile('chromium-webgl2', process.env).launchOptions,
             }),
             instances: [{ browser: 'chromium' as const }],
           },
@@ -650,7 +650,7 @@ export default defineConfig({
             commands: { writeLightingVisualEvidence },
             headless: webgl2Headless,
             provider: playwright({
-              launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGL2_ARGS] },
+              launchOptions: browserProfile('chromium-webgl2', process.env).launchOptions,
             }),
             instances: [{ browser: 'chromium' }],
           },
@@ -708,9 +708,7 @@ export default defineConfig({
             headless: !firefoxCiHeaded,
             commands: { prepareGuideMedia, writeLightingVisualEvidence, writeLightingGpuProbeEvidence },
             provider: playwright({
-              launchOptions: {
-                firefoxUserPrefs: { ...FIREFOX_WEBGL2_PREFS },
-              },
+              launchOptions: browserProfile('firefox-webgl2', process.env).launchOptions,
             }),
             instances: [{ browser: 'firefox' as const }],
           },
@@ -746,7 +744,7 @@ export default defineConfig({
             commands: parityCommands,
             headless: !webgpuCiHeaded,
             provider: playwright({
-              launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGPU_ARGS] },
+              launchOptions: browserProfile('chromium-webgpu', process.env).launchOptions,
             }),
             instances: [{ browser: 'chromium' as const }],
           },
@@ -768,7 +766,7 @@ export default defineConfig({
             commands: parityCommands,
             headless: !webgpuCiHeaded,
             provider: playwright({
-              launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGPU_ARGS] },
+              launchOptions: browserProfile('chromium-webgpu', process.env).launchOptions,
             }),
             instances: [{ browser: 'chromium' }],
           },
@@ -789,7 +787,7 @@ export default defineConfig({
             commands: parityCommands,
             headless: !webgpuCiHeaded,
             provider: playwright({
-              launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGPU_ARGS] },
+              launchOptions: browserProfile('chromium-webgpu', process.env).launchOptions,
             }),
             instances: [{ browser: 'chromium' }],
           },
@@ -813,7 +811,7 @@ export default defineConfig({
             enabled: true,
             headless: !webgpuCiHeaded,
             provider: playwright({
-              launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGPU_ARGS] },
+              launchOptions: browserProfile('chromium-webgpu', process.env).launchOptions,
             }),
             instances: [{ browser: 'chromium' }],
           },
@@ -854,7 +852,7 @@ export default defineConfig({
             commands: allocationCommands,
             headless: !webgpuCiHeaded,
             provider: playwright({
-              launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGPU_ARGS] },
+              launchOptions: browserProfile('chromium-webgpu', process.env).launchOptions,
             }),
             instances: [{ browser: 'chromium' }],
           },
@@ -889,7 +887,7 @@ export default defineConfig({
             enabled: true,
             commands: parityCommands,
             headless: false,
-            provider: playwright(),
+            provider: playwright({ launchOptions: browserProfile('firefox-webgpu', process.env).launchOptions }),
             instances: [{ browser: 'firefox' }],
           },
         },
@@ -921,7 +919,10 @@ export default defineConfig({
             headless: false,
             provider: webdriverio({
               capabilities: {
-                'moz:firefoxOptions': { ...(process.env['EXOJS_FIREFOX_BINARY'] ? { binary: process.env['EXOJS_FIREFOX_BINARY'] } : {}) },
+                'moz:firefoxOptions': {
+                  ...(process.env['EXOJS_FIREFOX_BINARY'] ? { binary: process.env['EXOJS_FIREFOX_BINARY'] } : {}),
+                  prefs: { ...FIREFOX_AUTOMATION_PREFS, ...automatedBrowserOptions('firefox').firefoxUserPrefs },
+                },
                 'wdio:geckodriverOptions': {
                   ...(process.env['EXOJS_GECKODRIVER_BINARY'] ? { binary: process.env['EXOJS_GECKODRIVER_BINARY'] } : {}),
                 },
@@ -944,7 +945,7 @@ export default defineConfig({
             ...browserDefaults,
             enabled: true,
             headless: false,
-            provider: playwright(),
+            provider: playwright({ launchOptions: browserProfile('firefox-webgpu', process.env).launchOptions }),
             instances: [{ browser: 'firefox' }],
           },
         },
@@ -962,7 +963,7 @@ export default defineConfig({
             ...browserDefaults,
             enabled: true,
             headless: false,
-            provider: playwright(),
+            provider: playwright({ launchOptions: browserProfile('firefox-webgpu', process.env).launchOptions }),
             instances: [{ browser: 'firefox' }],
           },
         },
@@ -1007,7 +1008,10 @@ export default defineConfig({
             ...browserDefaults,
             enabled: true,
             headless: false,
-            provider: playwright({ contextOptions: { colorScheme: 'dark' } }),
+            provider: playwright({
+              launchOptions: automatedBrowserOptions('firefox'),
+              contextOptions: { colorScheme: 'dark' },
+            }),
             instances: [{ browser: 'firefox' }],
           },
         },
@@ -1029,7 +1033,7 @@ export default defineConfig({
             ...browserDefaults,
             enabled: true,
             headless: true,
-            provider: playwright({ launchOptions: { channel: 'chromium' } }),
+            provider: playwright({ launchOptions: automatedBrowserOptions('chromium', { channel: 'chromium' }) }),
             instances: [{ browser: 'chromium' }],
           },
         },
@@ -1050,7 +1054,7 @@ export default defineConfig({
             ...browserDefaults,
             enabled: true,
             headless: true,
-            provider: playwright({ launchOptions: { channel: 'chromium' } }),
+            provider: playwright({ launchOptions: automatedBrowserOptions('chromium', { channel: 'chromium' }) }),
             instances: [{ browser: 'chromium' }],
           },
         },
@@ -1075,7 +1079,7 @@ export default defineConfig({
             ...browserDefaults,
             enabled: true,
             headless: true,
-            provider: playwright({ launchOptions: { channel: 'chromium' } }),
+            provider: playwright({ launchOptions: automatedBrowserOptions('chromium', { channel: 'chromium' }) }),
             instances: [{ browser: 'chromium' }],
           },
         },
@@ -1135,7 +1139,7 @@ export default defineConfig({
             ...browserDefaults,
             enabled: true,
             headless: true,
-            provider: playwright({ launchOptions: { channel: 'chromium' } }),
+            provider: playwright({ launchOptions: automatedBrowserOptions('chromium', { channel: 'chromium' }) }),
             instances: [{ browser: 'chromium' }],
           },
         },
@@ -1158,7 +1162,7 @@ export default defineConfig({
             ...browserDefaults,
             enabled: true,
             headless: true,
-            provider: playwright({ launchOptions: { channel: 'chromium' } }),
+            provider: playwright({ launchOptions: automatedBrowserOptions('chromium', { channel: 'chromium' }) }),
             instances: [{ browser: 'chromium' }],
           },
         },

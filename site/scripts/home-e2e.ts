@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 
 import { type Browser, type BrowserContextOptions, chromium, firefox, type Page, webkit } from 'playwright';
 
-import { CHROMIUM_WEBGL2_ARGS } from '../../scripts/ci/browser-profiles.ts';
+import { automatedBrowserOptions, CHROMIUM_WEBGL2_ARGS } from '../../scripts/ci/browser-profiles.ts';
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
 import { serveBuiltSite } from './serve-built-site';
 
@@ -789,7 +789,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const angle = process.platform === 'darwin' ? ['--use-angle=metal'] : [];
   const hardware = ['--enable-gpu', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist', ...angle];
   const browser = await type.launch(
-    values.browser === 'chromium' ? { channel: 'chromium', args: values.software ? [...CHROMIUM_WEBGL2_ARGS] : hardware } : {},
+    automatedBrowserOptions(
+      type.name(),
+      values.browser === 'chromium' ? { channel: 'chromium', args: values.software ? [...CHROMIUM_WEBGL2_ARGS] : hardware } : {},
+      values.origin ? 'permission' : 'fake',
+    ),
   );
 
   try {

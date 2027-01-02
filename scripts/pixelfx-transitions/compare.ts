@@ -16,6 +16,8 @@ import { parseArgs } from 'node:util';
 import { buildSync } from 'esbuild';
 import { chromium } from 'playwright';
 
+import { automatedBrowserOptions } from '../ci/browser-profiles.ts';
+
 const root = resolve(import.meta.dirname, '../..');
 const { values } = parseArgs({ options: { backend: { type: 'string', default: 'webgpu' }, repeats: { type: 'string', default: '3' } } });
 const backend = values.backend as 'webgpu' | 'webgl2';
@@ -56,14 +58,16 @@ const server = createServer((request, response) => {
 });
 await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
 const port = (server.address() as { port: number }).port;
-const browser = await chromium.launch({
-  channel: 'chromium',
-  headless: true,
-  args:
-    backend === 'webgpu'
-      ? ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--enable-webgpu-developer-features']
-      : ['--enable-webgl', '--ignore-gpu-blocklist'],
-});
+const browser = await chromium.launch(
+  automatedBrowserOptions('chromium', {
+    channel: 'chromium',
+    headless: true,
+    args:
+      backend === 'webgpu'
+        ? ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--enable-webgpu-developer-features']
+        : ['--enable-webgl', '--ignore-gpu-blocklist'],
+  }),
+);
 
 interface Run {
   backend: string;

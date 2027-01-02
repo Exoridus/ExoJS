@@ -13,6 +13,7 @@ import { buildSync } from 'esbuild';
 import { chromium } from 'playwright';
 
 import { acquireBenchmarkLease } from '../../../packages/exojs-bench/src/shared/benchmarkLock.ts';
+import { automatedBrowserOptions } from '../../ci/browser-profiles.ts';
 import { qualificationAliases } from '../runtime-aliases.ts';
 import { getVfxLaunchArgs, summarizeVfxSamples, verifyVfxAdapter } from '../vfx-performance-report.ts';
 import {
@@ -325,11 +326,13 @@ try {
 
     for (const backend of backends) {
       const args = [...new Set([...getVfxLaunchArgs(backend, values.software, values['software-vulkan']), '--enable-precise-memory-info'])];
-      const browser = await chromium.launch({
-        headless: values.software || values.headless,
-        args,
-        ...(values['executable-path'] === undefined ? { channel: 'chromium' } : { executablePath: values['executable-path'] }),
-      });
+      const browser = await chromium.launch(
+        automatedBrowserOptions('chromium', {
+          headless: values.software || values.headless,
+          args,
+          ...(values['executable-path'] === undefined ? { channel: 'chromium' } : { executablePath: values['executable-path'] }),
+        }),
+      );
       report[`browser-${backend}`] = { version: browser.version(), args };
 
       try {

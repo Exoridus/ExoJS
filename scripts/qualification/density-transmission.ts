@@ -8,6 +8,7 @@ import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
+import { automatedBrowserOptions } from '../ci/browser-profiles.ts';
 import { coreSourceRoots, hashSourceTree } from '../source-hash.ts';
 import { type AdapterIdentity, getVfxLaunchArgs, verifyVfxAdapter } from './vfx-performance-report.ts';
 
@@ -110,10 +111,10 @@ for (const backend of backends as Array<'webgl2' | 'webgpu'>) {
     const offset = repeat % settings.samples.length;
     const selected = { ...settings, backend, repeat, samples: [...settings.samples.slice(offset), ...settings.samples.slice(0, offset)] };
     const project = backend === 'webgl2' ? 'browser-webgl-chromium' : 'browser-webgpu';
-    const launch = {
+    const launch = automatedBrowserOptions('chromium', {
       executablePath: values['executable-path'],
       args: getVfxLaunchArgs(backend, values.software, values['software-vulkan']),
-    };
+    });
     const observationFile = join(output, `${backend}-${repeat}.raw.json`);
     const config = `import { writeFileSync } from 'node:fs';\nimport config from ${JSON.stringify(join(repository, 'vitest.config.ts'))};\nimport { playwright } from '@vitest/browser-playwright';\nconfig.define = {...config.define, __EXOJS_DENSITY_BENCHMARK__: ${JSON.stringify(JSON.stringify(selected))}};\nconfig.test.projects = config.test.projects.filter(p => typeof p === 'object' && p?.test?.name === ${JSON.stringify(project)});\nfor (const project of config.test.projects) { project.test.include = ['test/perf/vfx/density-transmission.perf.ts']; project.test.fileParallelism = false; project.test.maxWorkers = 1; project.test.browser.headless = ${values.software || values.headless}; project.test.browser.provider = playwright({ launchOptions: ${JSON.stringify(launch)} }); project.test.browser.commands = { ...project.test.browser.commands, recordDensityBenchmark: async (_context, value) => { writeFileSync(${JSON.stringify(observationFile)}, JSON.stringify(value, null, 2)); } }; }\nexport default config;\n`;
     const configFile = join(output, `${backend}-${repeat}.config.ts`);

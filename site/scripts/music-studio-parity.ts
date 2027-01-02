@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { Time } from '@codexo/exojs';
 import { chromium } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
 import { defaultMixerFx, project, track } from '../src/music/project.ts';
 import { connectStudio } from './music-studio-agent.ts';
 
-const browser = await chromium.launch({ args: ['--enable-blink-features=WebMCP'] });
+const browser = await chromium.launch(automatedBrowserOptions('chromium', { args: ['--enable-blink-features=WebMCP'] }));
 
 try {
   const page = await browser.newPage();

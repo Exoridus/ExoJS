@@ -14,6 +14,8 @@ import { parseArgs } from 'node:util';
 
 import { chromium } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
+
 const CHAPTERS = 6;
 const { values } = parseArgs({
   options: {
@@ -22,10 +24,16 @@ const { values } = parseArgs({
   },
 });
 const angle = process.platform === 'darwin' ? ['--use-angle=metal'] : [];
-const browser = await chromium.launch({
-  channel: 'chromium',
-  args: ['--enable-gpu', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist', ...angle],
-});
+const browser = await chromium.launch(
+  automatedBrowserOptions(
+    'chromium',
+    {
+      channel: 'chromium',
+      args: ['--enable-gpu', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist', ...angle],
+    },
+    'permission',
+  ),
+);
 const work = mkdtempSync(join(tmpdir(), 'exojs-stills-'));
 
 try {

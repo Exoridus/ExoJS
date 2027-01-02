@@ -11,7 +11,7 @@ import { parseArgs } from 'node:util';
 
 import { chromium } from 'playwright';
 
-import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../ci/browser-profiles.ts';
+import { automatedBrowserOptions, CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../ci/browser-profiles.ts';
 import { createConsumerProject, packPackage, run } from '../release/external-consumers.ts';
 import { coreSourceRoots, hashSourceTree, readSourceStamp } from '../source-hash.ts';
 
@@ -272,12 +272,14 @@ try {
 
   try {
     for (const backend of ['webgl2', 'webgpu'] as const) {
-      const browser = await chromium.launch({
-        channel: 'chromium',
-        ...(values.chromium === undefined ? {} : { executablePath: resolve(values.chromium) }),
-        headless: !values.headed,
-        args: [...(backend === 'webgpu' ? CHROMIUM_WEBGPU_ARGS : CHROMIUM_WEBGL2_ARGS)],
-      });
+      const browser = await chromium.launch(
+        automatedBrowserOptions('chromium', {
+          channel: 'chromium',
+          ...(values.chromium === undefined ? {} : { executablePath: resolve(values.chromium) }),
+          headless: !values.headed,
+          args: [...(backend === 'webgpu' ? CHROMIUM_WEBGPU_ARGS : CHROMIUM_WEBGL2_ARGS)],
+        }),
+      );
 
       try {
         const page = await browser.newPage({ viewport: { width: 900, height: 900 } });

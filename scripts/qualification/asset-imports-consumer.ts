@@ -37,6 +37,8 @@ import { gunzipSync } from 'node:zlib';
 
 import { chromium } from 'playwright';
 
+import { automatedBrowserOptions } from '../ci/browser-profiles.ts';
+
 /** What the consumer page reports back. */
 interface ConsumerWindow {
   __result?: unknown;
@@ -533,7 +535,7 @@ try {
       });
     });
 
-    const browser = await chromium.launch();
+    const browser = await chromium.launch(automatedBrowserOptions('chromium'));
     const page = await browser.newPage();
     const responses: Array<{ url: string; status: number }> = [];
 

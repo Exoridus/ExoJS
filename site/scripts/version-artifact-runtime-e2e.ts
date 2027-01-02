@@ -5,6 +5,7 @@ import { extname, join, relative, resolve } from 'node:path';
 
 import { chromium } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
 import { verifyChannelTree } from '../../scripts/pages/channel-artifact.ts';
 
 const [tree, sha, evidence, executablePath] = process.argv.slice(2);
@@ -32,11 +33,13 @@ const mime: Record<string, string> = {
   '.wasm': 'application/wasm',
   '.woff2': 'font/woff2',
 };
-const browser = await chromium.launch({
-  executablePath,
-  headless: true,
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-webgpu'],
-});
+const browser = await chromium.launch(
+  automatedBrowserOptions('chromium', {
+    executablePath,
+    headless: true,
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-webgpu'],
+  }),
+);
 const loaded = new Set<string>();
 const denied: string[] = [];
 

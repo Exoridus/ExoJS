@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util';
 
 import { chromium } from 'playwright';
 
-import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../../scripts/ci/browser-profiles.ts';
+import { automatedBrowserOptions, CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../../scripts/ci/browser-profiles.ts';
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
 import { PRESERVED_EXAMPLES } from '../src/lib/preserved-examples.ts';
 import { type CaptureWindow, encodePreview, installCapture, previewCodecs, stepPreview } from './preview-capture.ts';
@@ -96,10 +96,12 @@ const { port, server } = await serveBuiltSite(root, base);
 const staging = await mkdtemp(join(out, '.frames-'));
 
 try {
-  const browser = await chromium.launch({
-    channel: 'chromium',
-    args: [...(renderer === 'webgpu' ? CHROMIUM_WEBGPU_ARGS : CHROMIUM_WEBGL2_ARGS)],
-  });
+  const browser = await chromium.launch(
+    automatedBrowserOptions('chromium', {
+      channel: 'chromium',
+      args: [...(renderer === 'webgpu' ? CHROMIUM_WEBGPU_ARGS : CHROMIUM_WEBGL2_ARGS)],
+    }),
+  );
 
   try {
     const page = await browser.newPage({ viewport: { width: width!, height: height! }, deviceScaleFactor: 1 });

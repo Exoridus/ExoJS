@@ -9,6 +9,7 @@ import type { Application } from '@codexo/exojs';
 import type { BitmapText, BmFont, Text } from '@codexo/exojs/rendering';
 import { chromium, firefox, type Frame, type Page } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
 import { EXAMPLE_ALIASES, resolveExampleAlias } from '../src/lib/example-aliases.ts';
 import { PRESERVED_EXAMPLES } from '../src/lib/preserved-examples.ts';
 
@@ -206,8 +207,13 @@ if (values['self-check']) {
 
   const browser =
     values.browser === 'firefox'
-      ? await firefox.launch({ firefoxUserPrefs: { 'dom.webgpu.enabled': true } })
-      : await chromium.launch({ channel: 'chromium', args: ['--enable-webgl', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'] });
+      ? await firefox.launch(automatedBrowserOptions('firefox', { firefoxUserPrefs: { 'dom.webgpu.enabled': true } }))
+      : await chromium.launch(
+          automatedBrowserOptions('chromium', {
+            channel: 'chromium',
+            args: ['--enable-webgl', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
+          }),
+        );
   const context = await browser.newContext({ colorScheme: 'dark' });
   const responses = new Map<string, string>();
   await mkdir(output, { recursive: true });

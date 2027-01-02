@@ -15,6 +15,7 @@ import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 import { type BrowserContext, chromium, type Page } from 'playwright';
 
+import { automatedBrowserOptions } from '../ci/browser-profiles.ts';
 import { qualificationAliases } from '../qualification/runtime-aliases.ts';
 import { getVfxLaunchArgs, verifyVfxAdapter } from '../qualification/vfx-performance-report.ts';
 import type { measureApplication } from './measureApplication.ts';
@@ -331,7 +332,7 @@ try {
       headless: values.headless,
       args: getVfxLaunchArgs(backend, values.software, values['software-vulkan']),
     };
-    const browser = await chromium.launch(launch);
+    const browser = await chromium.launch(automatedBrowserOptions('chromium', launch));
 
     try {
       for (const example of examples) {

@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { unzipSync } from 'fflate';
 import { chromium } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
 import type { Command } from '../src/music/commands';
 import type { Project } from '../src/music/project';
 
@@ -12,7 +13,7 @@ interface Context {
   executeTool(tool: { name: string }, input: string): Promise<string>;
 }
 
-const browser = await chromium.launch({ args: ['--enable-blink-features=WebMCP'] });
+const browser = await chromium.launch(automatedBrowserOptions('chromium', { args: ['--enable-blink-features=WebMCP'] }));
 
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 940 }, colorScheme: 'dark' });

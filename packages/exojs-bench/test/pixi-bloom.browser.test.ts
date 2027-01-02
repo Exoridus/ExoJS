@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { type Browser, chromium } from 'playwright';
 import { expect, test } from 'vitest';
 
+import { automatedBrowserOptions } from '../../../scripts/ci/browser-profiles.ts';
 import type { EngineAdapter } from '../src/rendering/EngineAdapter';
 import { readEngineVersion, startViteServer } from '../src/shared/viteServer';
 
@@ -16,7 +17,7 @@ test('composite bloom preserves scene pixels and emits spread on both renderers'
   let browser: Browser | undefined;
 
   try {
-    browser = await chromium.launch({ channel: 'chromium', headless: true });
+    browser = await chromium.launch(automatedBrowserOptions('chromium', { channel: 'chromium', headless: true }));
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
     await page.goto(server.resolvedUrls!.local[0]!);
     const paths = Object.fromEntries(

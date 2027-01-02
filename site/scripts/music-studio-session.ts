@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 
 import { chromium, firefox, webkit } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
 import { connectStudio } from './music-studio-agent.ts';
 import { writeExercise } from './music-studio-exercise.ts';
 
 const url = 'http://127.0.0.1:4321/ExoJS/tools/music-studio/';
-const browser = await chromium.launch({ args: ['--enable-blink-features=WebMCP'] });
+const browser = await chromium.launch(automatedBrowserOptions('chromium', { args: ['--enable-blink-features=WebMCP'] }));
 
 try {
   const page = await browser.newPage({ viewport: { width: 720, height: 700 } });
@@ -302,7 +303,7 @@ try {
 }
 
 for (const type of [chromium, firefox, webkit]) {
-  const b = await type.launch();
+  const b = await type.launch(automatedBrowserOptions(type.name()));
 
   try {
     const page = await b.newPage({ viewport: { width: 1024, height: 740 } });

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { type Browser, chromium, type Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 
+import { automatedBrowserOptions } from '../../../scripts/ci/browser-profiles.ts';
 import { readEngineVersion, startViteServer, type ViteDevServer } from '../src/shared/viteServer';
 
 type BrowserFixture = typeof import('./phaser-lifecycle.fixture');
@@ -20,11 +21,13 @@ describe('Phaser adapter lifecycle', () => {
       version: readEngineVersion(),
       libraryArms: ['phaser'],
     });
-    browser = await chromium.launch({
-      channel: 'chromium',
-      headless: true,
-      ...(process.env['EXOJS_CHROMIUM_BINARY'] ? { executablePath: process.env['EXOJS_CHROMIUM_BINARY'] } : {}),
-    });
+    browser = await chromium.launch(
+      automatedBrowserOptions('chromium', {
+        channel: 'chromium',
+        headless: true,
+        ...(process.env['EXOJS_CHROMIUM_BINARY'] ? { executablePath: process.env['EXOJS_CHROMIUM_BINARY'] } : {}),
+      }),
+    );
   }, 60_000);
 
   beforeEach(async () => {

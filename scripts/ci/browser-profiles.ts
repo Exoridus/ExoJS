@@ -6,8 +6,11 @@
  * preflight answers for the browser the suite is about to start rather than for
  * a browser that merely shares its name.
  *
- * Erasable TypeScript without imports, like the rest of `scripts/ci`.
  */
+
+import { createRequire } from 'node:module';
+
+import type { BrowserContextOptions, LaunchOptions } from 'playwright';
 
 export type BrowserProfileId = 'chromium-webgl2' | 'chromium-webgpu' | 'firefox-webgl2' | 'firefox-webgpu';
 
@@ -15,11 +18,7 @@ export interface BrowserProfile {
   readonly id: BrowserProfileId;
   readonly browser: 'chromium' | 'firefox';
   readonly headless: boolean;
-  readonly launchOptions: {
-    readonly channel?: 'chromium';
-    readonly args?: readonly string[];
-    readonly firefoxUserPrefs?: Readonly<Record<string, boolean>>;
-  };
+  readonly launchOptions: LaunchOptions;
 }
 
 /**
@@ -55,6 +54,100 @@ export const FIREFOX_WEBGL2_PREFS = {
   'webgl.disable-angle': true,
 } as const;
 
+const MUTE_CHROMIUM = '--mute-audio';
+const FAKE_DEVICE = '--use-fake-device-for-media-stream';
+const AUTO_ACCEPT = '--auto-accept-camera-and-microphone-capture';
+const HIDE_CRASH_RESTORE = '--hide-crash-restore-bubble';
+
+export const FIREFOX_AUTOMATION_PREFS = {
+  'browser.shell.checkDefaultBrowser': false,
+  'browser.startup.page': 0,
+  'browser.sessionstore.resume_from_crash': false,
+  'browser.translations.automaticallyPopup': false,
+  'startup.homepage_welcome_url': 'about:blank',
+  'startup.homepage_welcome_url.additional': '',
+  'app.update.disabledForTesting': true,
+  'app.update.checkInstallTime': false,
+} as const;
+
+const mergeChromiumFeatures = (args: string[]): string[] => {
+  const switches = ['--enable-features=', '--disable-features='];
+
+  if (!args.some(arg => switches.some(prefix => arg.startsWith(prefix)))) {
+    return args;
+  }
+
+  // Chromium uses the last occurrence of a feature switch. Read the installed
+  // Playwright's defaults for custom feature lists instead of pinning a copy.
+  const resolvePlaywright = createRequire(import.meta.url);
+  const requireCore = createRequire(resolvePlaywright.resolve('playwright/package.json'));
+  const { server } = requireCore('playwright-core/lib/coreBundle') as {
+    server: { createPlaywright(options: { sdkLanguage: string }): { chromium: { _innerDefaultArgs(options: LaunchOptions): string[] } } };
+  };
+  const defaults = server.createPlaywright({ sdkLanguage: 'javascript' }).chromium._innerDefaultArgs({});
+
+  return switches.reduce((merged, prefix) => {
+    const custom = merged.filter(arg => arg.startsWith(prefix));
+
+    if (custom.length === 0) {
+      return merged;
+    }
+
+    const features = [...defaults.filter(arg => arg.startsWith(prefix)), ...custom].flatMap(arg => arg.slice(prefix.length).split(','));
+
+    return [...merged.filter(arg => !arg.startsWith(prefix)), prefix + [...new Set(features.filter(Boolean))].join(',')];
+  }, args);
+};
+
+/**
+ * Launch options for dedicated automated browsers. Use fake capture only with
+ * controlled test pages. The permission mode keeps fake hardware and lets the
+ * test set permission outcomes. Real devices use the browser's normal prompts.
+ */
+export const automatedBrowserOptions = (
+  browser: string,
+  options: LaunchOptions & BrowserContextOptions = {},
+  capture: 'fake' | 'permission' | 'real' = 'fake',
+): LaunchOptions & BrowserContextOptions => {
+  if (browser === 'chromium') {
+    const args = [...(options.args ?? [])];
+
+    if (!args.includes(MUTE_CHROMIUM)) {
+      args.push(MUTE_CHROMIUM);
+    }
+
+    if (!args.includes(HIDE_CRASH_RESTORE)) {
+      args.push(HIDE_CRASH_RESTORE);
+    }
+
+    if (capture !== 'real' && !args.some(arg => arg === FAKE_DEVICE || arg.startsWith(`${FAKE_DEVICE}=`))) {
+      args.push(FAKE_DEVICE);
+    }
+
+    if (capture === 'fake' && !args.includes(AUTO_ACCEPT)) {
+      args.push(AUTO_ACCEPT);
+    }
+
+    return { ...options, args: mergeChromiumFeatures(args) };
+  }
+
+  if (browser === 'firefox') {
+    return {
+      ...options,
+      firefoxUserPrefs: {
+        'media.volume_scale': '0.0',
+        'media.navigator.streams.fake': capture !== 'real',
+        'media.navigator.permission.disabled': false,
+        'media.navigator.permission.fake': capture === 'permission',
+        ...(capture === 'fake' ? { 'permissions.default.microphone': 1, 'permissions.default.camera': 1 } : {}),
+        ...options.firefoxUserPrefs,
+      },
+    };
+  }
+
+  return options;
+};
+
 export type BrowserEnvironment = Readonly<Record<string, string | undefined>>;
 
 /**
@@ -69,24 +162,24 @@ export const browserProfile = (id: BrowserProfileId, env: BrowserEnvironment): B
         id,
         browser: 'chromium',
         headless: env['EXOJS_BROWSER_HEADED'] !== '1',
-        launchOptions: { channel: 'chromium', args: CHROMIUM_WEBGL2_ARGS },
+        launchOptions: automatedBrowserOptions('chromium', { channel: 'chromium', args: [...CHROMIUM_WEBGL2_ARGS] }),
       };
     case 'chromium-webgpu':
       return {
         id,
         browser: 'chromium',
         headless: env['EXOJS_WEBGPU_CI_HEADED'] !== '1',
-        launchOptions: { channel: 'chromium', args: CHROMIUM_WEBGPU_ARGS },
+        launchOptions: automatedBrowserOptions('chromium', { channel: 'chromium', args: [...CHROMIUM_WEBGPU_ARGS] }),
       };
     case 'firefox-webgl2':
       return {
         id,
         browser: 'firefox',
         headless: env['EXOJS_FIREFOX_CI_HEADED'] !== '1',
-        launchOptions: { firefoxUserPrefs: FIREFOX_WEBGL2_PREFS },
+        launchOptions: automatedBrowserOptions('firefox', { firefoxUserPrefs: { ...FIREFOX_WEBGL2_PREFS } }),
       };
     case 'firefox-webgpu':
-      return { id, browser: 'firefox', headless: false, launchOptions: {} };
+      return { id, browser: 'firefox', headless: false, launchOptions: automatedBrowserOptions('firefox') };
   }
 };
 

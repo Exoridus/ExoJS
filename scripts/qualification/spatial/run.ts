@@ -12,6 +12,7 @@ import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync, type Metafile } from 'esbuild';
 import { chromium } from 'playwright';
 
+import { automatedBrowserOptions } from '../../ci/browser-profiles.ts';
 import { qualificationAliases } from '../runtime-aliases.ts';
 import { getVfxLaunchArgs, verifyVfxAdapter } from '../vfx-performance-report.ts';
 import { planArms, type QualificationArm, unchangedSpatialWorld } from './campaign.ts';
@@ -462,11 +463,13 @@ try {
         '--enable-precise-memory-info',
       ]),
     ];
-    const browser = await chromium.launch({
-      headless: values.software || values.headless,
-      args,
-      ...(values['executable-path'] === undefined ? { channel: 'chromium' } : { executablePath: values['executable-path'] }),
-    });
+    const browser = await chromium.launch(
+      automatedBrowserOptions('chromium', {
+        headless: values.software || values.headless,
+        args,
+        ...(values['executable-path'] === undefined ? { channel: 'chromium' } : { executablePath: values['executable-path'] }),
+      }),
+    );
     report[`browser-${backend}`] = { version: browser.version(), args };
 
     try {

@@ -10,6 +10,8 @@ import type { Container, Graphics, Sprite, View } from '@codexo/exojs/rendering'
 import type { ChunkStreamer, MapObjectDescriptor, TileLayer, TileMap } from '@codexo/exojs/tilemap';
 import { chromium, firefox, type Frame, type Page } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
+
 const { values } = parseArgs({
   options: {
     host: { type: 'string', default: 'http://127.0.0.1:4325/ExoJS' },
@@ -24,8 +26,13 @@ assert(['chromium', 'firefox'].includes(values.browser!));
 const output = resolve(values.shots!);
 const browser =
   values.browser === 'firefox'
-    ? await firefox.launch({ firefoxUserPrefs: { 'dom.webgpu.enabled': true } })
-    : await chromium.launch({ channel: 'chromium', args: ['--enable-webgl', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'] });
+    ? await firefox.launch(automatedBrowserOptions('firefox', { firefoxUserPrefs: { 'dom.webgpu.enabled': true } }))
+    : await chromium.launch(
+        automatedBrowserOptions('chromium', {
+          channel: 'chromium',
+          args: ['--enable-webgl', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
+        }),
+      );
 const records: Array<{ example: string; size: string; status: string; checks?: string[]; error?: string }> = [];
 
 interface ProbeScene {

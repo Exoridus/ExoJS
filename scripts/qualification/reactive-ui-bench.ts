@@ -18,7 +18,7 @@ import { chromium } from 'playwright';
 
 import { withBenchmarkLock } from '../../packages/exojs-bench/src/shared/benchmarkLock.ts';
 import { parseNvidiaReading, startLoadMonitor, waitForIdle } from '../../packages/exojs-bench/src/shared/loadGuard.ts';
-import { browserProfile } from '../ci/browser-profiles.ts';
+import { automatedBrowserOptions, browserProfile } from '../ci/browser-profiles.ts';
 
 interface CellOptions {
   readonly countsOnly: boolean;
@@ -1239,7 +1239,7 @@ const run = async (): Promise<void> => {
         headless: profile.headless,
         executablePath: values.executable,
       };
-      browser = await chromium.launch(launchOptions);
+      browser = await chromium.launch(automatedBrowserOptions('chromium', launchOptions));
       report.browser = browser.version();
       (report.browserProfiles as unknown[]).push({ backend, profile: profile.id, browser: browser.version(), launchOptions });
     }

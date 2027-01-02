@@ -18,6 +18,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import ts from 'typescript';
 
+import { automatedBrowserOptions } from '../ci/browser-profiles.ts';
 import type { ParticlePopulationCellOptions, runParticlePopulationCell } from './particlePopulationCell.ts';
 
 const { values } = parseArgs({
@@ -147,7 +148,13 @@ if (!Array.isArray(extraArgs) || extraArgs.some(value => typeof value !== 'strin
 
 const args = ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', ...(extraArgs as string[])];
 const browser = await chromium
-  .launch({ headless: true, ...(values.browser ? { executablePath: resolve(values.browser) } : { channel: 'chromium' }), args })
+  .launch(
+    automatedBrowserOptions('chromium', {
+      headless: true,
+      ...(values.browser ? { executablePath: resolve(values.browser) } : { channel: 'chromium' }),
+      args,
+    }),
+  )
   .catch(async (error: unknown) => {
     await new Promise<void>(resolveClosed => server.close(() => resolveClosed()));
 

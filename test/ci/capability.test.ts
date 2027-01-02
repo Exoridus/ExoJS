@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { parseProbeReport } from '../../scripts/ci/browser-probe.ts';
-import { browserProfile } from '../../scripts/ci/browser-profiles.ts';
+import { automatedBrowserOptions, browserProfile } from '../../scripts/ci/browser-profiles.ts';
 import {
   describeRow,
   judgePreflight,
@@ -229,6 +229,22 @@ describe('parseQualifyArguments', () => {
 });
 
 describe('browser profiles', () => {
+  it('mutes automation and keeps default Chromium features disabled with custom flags', () => {
+    const chromium = automatedBrowserOptions('chromium', { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }, 'permission');
+    const disabled = chromium.args?.find(arg => arg.startsWith('--disable-features='));
+
+    expect(chromium.args).toContain('--mute-audio');
+    expect(chromium.args).toContain('--use-fake-device-for-media-stream');
+    expect(chromium.args).not.toContain('--auto-accept-camera-and-microphone-capture');
+    expect(disabled?.split('=')[1]?.split(',')).toEqual(expect.arrayContaining(['Translate', 'WebRtcHideLocalIpsWithMdns']));
+    expect(browserProfile('firefox-webgpu', {}).launchOptions.firefoxUserPrefs).toMatchObject({
+      'media.volume_scale': '0.0',
+      'media.navigator.streams.fake': true,
+      'permissions.default.microphone': 1,
+      'permissions.default.camera': 1,
+    });
+  });
+
   it('runs Firefox WebGPU headed, because a headless Firefox has no adapter', () => {
     expect(browserProfile('firefox-webgpu', {}).headless).toBe(false);
   });

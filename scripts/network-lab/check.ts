@@ -5,11 +5,13 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 import { chromium, type Page } from 'playwright';
 
+import { automatedBrowserOptions } from '../ci/browser-profiles.ts';
+
 const port = '18787';
 const address = `http://127.0.0.1:${port}/`;
 const dir = '.workspace/visual-review/current/network';
 mkdirSync(dir, { recursive: true });
-const browser = await chromium.launch({ channel: 'chromium' });
+const browser = await chromium.launch(automatedBrowserOptions('chromium', { channel: 'chromium' }));
 const server = spawn(process.execPath, ['--conditions=@codexo/exojs-source', '--import', 'tsx', 'scripts/network-lab/server.ts'], {
   env: { ...process.env, PORT: port, LAB_ORIGIN: new URL(address).origin },
   stdio: ['ignore', 'pipe', 'inherit'],

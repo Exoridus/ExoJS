@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 
 import { chromium } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
 import { project, track } from '../src/music/project.ts';
 import { connectStudio } from './music-studio-agent.ts';
 import { exercise } from './music-studio-exercise.ts';
 
-const browser = await chromium.launch({ args: ['--enable-blink-features=WebMCP'] });
+const browser = await chromium.launch(automatedBrowserOptions('chromium', { args: ['--enable-blink-features=WebMCP'] }));
 
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 940 } });

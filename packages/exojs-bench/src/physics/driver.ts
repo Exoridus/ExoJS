@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { Browser } from 'playwright';
 import { chromium, webkit } from 'playwright';
 
+import { automatedBrowserOptions } from '../../../../scripts/ci/browser-profiles.ts';
 import { usesReleaseBuild } from '../shared/execution';
 import type { PlatformDeclaration, RenderingBrowser } from '../shared/provenance';
 import {
@@ -134,7 +135,8 @@ export class PhysicsDeterminismError extends Error {
 }
 
 /** Launch the selected browser engine. Neither engine takes launch flags here - physics touches no GPU. */
-const launchBrowser = async (browser: RenderingBrowser): Promise<Browser> => (browser === 'webkit' ? webkit.launch() : chromium.launch());
+const launchBrowser = async (browser: RenderingBrowser): Promise<Browser> =>
+  browser === 'webkit' ? webkit.launch() : chromium.launch(automatedBrowserOptions('chromium'));
 
 /** Starts the programmatic Vite dev server rooted at the physics harness page. */
 export const startViteServer = async (version: string): Promise<ViteDevServer> =>

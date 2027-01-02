@@ -14,7 +14,7 @@ import { parseArgs } from 'node:util';
 
 import { chromium, type Page } from 'playwright';
 
-import { CHROMIUM_WEBGL2_ARGS } from '../ci/browser-profiles.ts';
+import { automatedBrowserOptions, CHROMIUM_WEBGL2_ARGS } from '../ci/browser-profiles.ts';
 import { coreSourceRoots, hashSourceTree, readSourceStamp } from '../source-hash.ts';
 
 const { values } = parseArgs({
@@ -175,11 +175,13 @@ if (values.serve) {
   let video: ReturnType<Page['video']> = null;
 
   try {
-    browser = await chromium.launch({
-      headless: true,
-      args: [...CHROMIUM_WEBGL2_ARGS],
-      ...(values['browser-executable'] === undefined ? {} : { executablePath: values['browser-executable'] }),
-    });
+    browser = await chromium.launch(
+      automatedBrowserOptions('chromium', {
+        headless: true,
+        args: [...CHROMIUM_WEBGL2_ARGS],
+        ...(values['browser-executable'] === undefined ? {} : { executablePath: values['browser-executable'] }),
+      }),
+    );
     page = await browser.newPage({
       viewport: { width: 1280, height: 820 },
       deviceScaleFactor: 1,

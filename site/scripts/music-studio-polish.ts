@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 
 import { chromium, firefox } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
+
 const url = process.argv[2] ?? 'http://localhost:4392/ExoJS/tools/music-studio/';
 
 for (const type of [chromium, firefox]) {
-  const browser = await type.launch();
+  const browser = await type.launch(automatedBrowserOptions(type.name()));
 
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });

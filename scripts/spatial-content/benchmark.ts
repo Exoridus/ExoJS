@@ -11,6 +11,7 @@ import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 import { type Browser, type BrowserContext, chromium, type Page } from 'playwright';
 
+import { automatedBrowserOptions } from '../ci/browser-profiles.ts';
 import { qualificationAliases } from '../qualification/runtime-aliases.ts';
 import { getVfxLaunchArgs, verifyVfxAdapter } from '../qualification/vfx-performance-report.ts';
 import { CONTENT_SCENARIOS, type ContentResult, type ContentScenario, type ContentSettings, type ContentWindow } from './benchmarkTypes.ts';
@@ -524,7 +525,7 @@ try {
     save();
 
     try {
-      browser = await chromium.launch(launch);
+      browser = await chromium.launch(automatedBrowserOptions('chromium', launch));
       attempt['browser'] = browser.version();
 
       for (const scenario of scenarios) {

@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 
 import { type BrowserContext, chromium, type Page } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
 import { resolveSiteChannel } from '../../scripts/pages/site-channel.ts';
 
 type Theme = 'dark' | 'light';
@@ -415,7 +416,9 @@ Options:
     }
   }
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch(
+    automatedBrowserOptions('chromium', { headless: true }, parsed.values['base-url'] ? 'permission' : 'fake'),
+  );
   const contextCache = new Map<string, Promise<BrowserContext>>();
 
   const getContext = async (theme: Theme, viewport: ViewportSpec): Promise<BrowserContext> => {

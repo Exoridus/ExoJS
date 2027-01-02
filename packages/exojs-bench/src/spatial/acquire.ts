@@ -6,6 +6,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 
 import { type Browser, chromium } from 'playwright';
 
+import { automatedBrowserOptions } from '../../../../scripts/ci/browser-profiles.ts';
 import { acquireSegment, writeJson } from '../shared/acquisition';
 import { withBenchmarkLock } from '../shared/benchmarkLock';
 import { REPO_ROOT, sha256 } from '../shared/execution';
@@ -160,13 +161,15 @@ export const runSpatial = async (args: readonly string[]): Promise<void> => {
       signal.signal.addEventListener('abort', closeBrowser, { once: true });
 
       try {
-        browser = await chromium.launch({
-          executablePath: executable,
-          headless: !physical,
-          args: flags,
-          ...(physical && { ignoreDefaultArgs: ['--enable-unsafe-swiftshader'] }),
-          timeout: 30_000,
-        });
+        browser = await chromium.launch(
+          automatedBrowserOptions('chromium', {
+            executablePath: executable,
+            headless: !physical,
+            args: flags,
+            ...(physical && { ignoreDefaultArgs: ['--enable-unsafe-swiftshader'] }),
+            timeout: 30_000,
+          }),
+        );
         signal.signal.throwIfAborted();
         const session = await browser.newBrowserCDPSession();
         const commandLine = await session.send('Browser.getBrowserCommandLine');

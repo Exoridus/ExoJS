@@ -8,6 +8,7 @@ import type { Rectangle } from '@codexo/exojs/math';
 import type { Graphics, RenderTexture, Sprite, Video } from '@codexo/exojs/rendering';
 import { chromium, firefox, type Frame, type Page } from 'playwright';
 
+import { automatedBrowserOptions } from '../../scripts/ci/browser-profiles.ts';
 import { w3cBlend } from '../../test/rendering/browser/_blendReference';
 
 const { values } = parseArgs({
@@ -25,8 +26,13 @@ const output = resolve(values.shots!);
 await mkdir(output, { recursive: true });
 const browser =
   values.browser === 'firefox'
-    ? await firefox.launch({ firefoxUserPrefs: { 'dom.webgpu.enabled': true } })
-    : await chromium.launch({ channel: 'chromium', args: ['--enable-webgl', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'] });
+    ? await firefox.launch(automatedBrowserOptions('firefox', { firefoxUserPrefs: { 'dom.webgpu.enabled': true } }))
+    : await chromium.launch(
+        automatedBrowserOptions('chromium', {
+          channel: 'chromium',
+          args: ['--enable-webgl', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
+        }),
+      );
 interface Probe {
   panel: { values: Record<string, string | number | boolean>; set: (key: string, value: string | number | boolean) => void };
   playing: boolean;

@@ -10,7 +10,7 @@ import { parseArgs } from 'node:util';
 import { type Browser, chromium, type Frame, type Page, type Response } from 'playwright';
 
 import { getGalleryRuntimeFingerprint } from '../../../site/scripts/gallery-runtime-fingerprint.ts';
-import { browserProfile } from '../../ci/browser-profiles.ts';
+import { automatedBrowserOptions, browserProfile } from '../../ci/browser-profiles.ts';
 import { computeContentHash, hashTreeFiles, type SiteBuildFileEntry } from '../../pages/site-manifest.ts';
 import { coreSourceRoots, hashSourceTree, readSourceStamp } from '../../source-hash.ts';
 import { transpileExampleSource } from '../../transpile-examples.ts';
@@ -421,7 +421,7 @@ try {
     let browser: Browser | undefined;
 
     try {
-      browser = await chromium.launch(launch);
+      browser = await chromium.launch(automatedBrowserOptions('chromium', launch));
 
       for (const example of examples) {
         const caseDirectory = join(directory, `${example.replaceAll('/', '-')}-${backend}`);

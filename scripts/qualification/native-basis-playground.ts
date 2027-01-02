@@ -16,7 +16,7 @@ import { selectBasisTarget } from '../../src/assets/factories/basisTargets.ts';
 import { parseKtx2Descriptor } from '../../src/assets/factories/ktx2Descriptor.ts';
 import { transcodeBasisReference } from '../../test/assets/basis-reference.ts';
 import type { DeliveryBridge, DeliveryReference } from '../../test/qualification/native-basis/playground-entry.ts';
-import { CHROMIUM_WEBGL2_ARGS } from '../ci/browser-profiles.ts';
+import { automatedBrowserOptions, CHROMIUM_WEBGL2_ARGS } from '../ci/browser-profiles.ts';
 import { verifyNativeBasisArtifacts } from '../lib/native-basis-artifacts.ts';
 import { hashTreeFiles, readSiteBuildManifest, type SiteBuildFileEntry } from '../pages/site-manifest.ts';
 import { coreSourceRoots, hashSourceTree } from '../source-hash.ts';
@@ -534,7 +534,7 @@ try {
     return cases;
   };
 
-  browser = await chromium.launch({ headless: !values.headed, args: [...CHROMIUM_WEBGL2_ARGS] });
+  browser = await chromium.launch(automatedBrowserOptions('chromium', { headless: !values.headed, args: [...CHROMIUM_WEBGL2_ARGS] }));
   report.browserVersion = browser.version();
   context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
   context.setDefaultTimeout(30_000);

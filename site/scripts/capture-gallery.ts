@@ -26,7 +26,7 @@ import { parseArgs, promisify } from 'node:util';
 
 import { type Browser, chromium, type Frame, type Locator, type Page } from 'playwright';
 
-import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../../scripts/ci/browser-profiles.ts';
+import { automatedBrowserOptions, CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../../scripts/ci/browser-profiles.ts';
 import { assertPromotableTree } from '../../scripts/ci/build-artifact.ts';
 import {
   createSiteBuildManifest,
@@ -256,11 +256,17 @@ const browsers = new Map<string, Browser>();
 const openBrowser = async (renderer: string): Promise<Browser> => {
   const browser =
     browsers.get(renderer) ??
-    (await chromium.launch({
-      headless: true,
-      executablePath: values['executable-path'],
-      args: [...(renderer === 'webgl2' ? CHROMIUM_WEBGL2_ARGS : [...CHROMIUM_WEBGPU_ARGS, '--use-angle=swiftshader']), ...extraArgs],
-    }));
+    (await chromium.launch(
+      automatedBrowserOptions(
+        'chromium',
+        {
+          headless: true,
+          executablePath: values['executable-path'],
+          args: [...(renderer === 'webgl2' ? CHROMIUM_WEBGL2_ARGS : [...CHROMIUM_WEBGPU_ARGS, '--use-angle=swiftshader']), ...extraArgs],
+        },
+        builtSite || values.serve ? 'fake' : 'permission',
+      ),
+    ));
   browsers.set(renderer, browser);
 
   return browser;

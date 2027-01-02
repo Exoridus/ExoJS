@@ -8,6 +8,7 @@ import { gzipSync } from 'node:zlib';
 import { build, version } from 'esbuild';
 import { type Browser, type CDPSession, chromium } from 'playwright';
 
+import { automatedBrowserOptions } from '../../../../scripts/ci/browser-profiles.ts';
 import { runtimeAliases } from '../../../../scripts/lib/runtime-entries.ts';
 import { writeJson } from '../shared/acquisition';
 import { withBenchmarkLock } from '../shared/benchmarkLock';
@@ -314,7 +315,7 @@ export const runPhysics3D = async (args: readonly string[]) => {
     const out = resolve(values.out ?? join(REPO_ROOT, 'packages/exojs-bench/.runs', `physics3d-${Date.now()}`));
     mkdirSync(dirname(out), { recursive: true });
     mkdirSync(out);
-    const browser = await chromium.launch(values.chromium ? { executablePath: values.chromium } : {});
+    const browser = await chromium.launch(automatedBrowserOptions('chromium', values.chromium ? { executablePath: values.chromium } : {}));
 
     try {
       const pins = (
