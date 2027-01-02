@@ -49,6 +49,8 @@ const { tokens, links } = Astro.props;
 
 <style is:global>
   .api-sig {
+    display: block;
+    position: relative;
     font-family: var(--f-mono);
     font-size: 13.5px;
     color: var(--fg);
@@ -81,7 +83,6 @@ const { tokens, links } = Astro.props;
   }
 
   .api-sig .tok-link {
-    position: relative;
     color: var(--api-token-link);
     text-decoration: none;
     border-bottom: 1px dotted var(--api-token-link-line);
@@ -105,7 +106,7 @@ const { tokens, links } = Astro.props;
     top: calc(100% + 6px);
     z-index: 20;
     width: max-content;
-    max-width: 320px;
+    max-width: min(320px, 100%);
     padding: 8px 10px;
     border: 1px solid var(--line);
     background: var(--bg-elevated);

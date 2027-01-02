@@ -202,6 +202,22 @@ try {
     assert(await page.locator('#methods').isVisible());
     assert((await page.locator('[data-api-navigation-list] a[aria-current="page"]').count()) === 1);
     assert(page.url().endsWith('#methods'));
+
+    for (const width of [768, 900, 1024]) {
+      await page.setViewportSize({ width, height: 900 });
+      const sidebar = page.locator('[data-docs-sidebar]');
+      assert(await sidebar.isVisible(), 'The API sidebar must occupy its column on tablets.');
+      assert.notEqual(await sidebar.getAttribute('aria-hidden'), 'true');
+      await page.locator('.api-sig .tok-link').first().focus();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, 'A type hint widens the document.');
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const toggle = page.locator('[data-docs-toggle]');
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    await page.keyboard.press('Escape');
+    assert(await toggle.evaluate(node => node === document.activeElement));
   });
   await scenario('next-api-mobile', async page => {
     await page.setViewportSize({ width: 390, height: 844 });

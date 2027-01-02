@@ -32,15 +32,10 @@ const isWideVariant = variant === 'wide';
         {sidebarToggleLabel}
       </button>
     )}
-    <aside
-      id="docs-sidebar-panel"
-      class="docs-shell__sidebar"
-      data-docs-sidebar
-      aria-hidden={hasSidebar && !isGuideVariant ? 'true' : 'false'}
-    >
+    <aside id="docs-sidebar-panel" class="docs-shell__sidebar" data-docs-sidebar aria-hidden={hasSidebar ? undefined : 'true'}>
       {hasSidebar && (
         <div class="docs-shell__sidebar-header">
-          <p>Guide navigation</p>
+          <p>{isApiVariant ? 'API navigation' : 'Guide navigation'}</p>
           <button type="button" data-docs-close aria-label="Close navigation">
             Close
           </button>
@@ -172,7 +167,7 @@ const isWideVariant = variant === 'wide';
         return;
       }
 
-      const mediaQuery = window.matchMedia('(max-width: 960px)');
+      const mediaQuery = window.matchMedia('(max-width: 760px)');
       let restoreFocusTo: Element | null = null;
 
       const focusableSelector = [
@@ -725,7 +720,7 @@ const isWideVariant = variant === 'wide';
     display: none;
   }
 
-  @media (width > 960px) {
+  @media (width > 760px) {
     .docs-shell:is(.docs-shell--guide, .docs-shell--api) .docs-shell__sidebar {
       margin-inline-start: -42px;
       padding-inline-start: 42px;
@@ -918,11 +913,13 @@ const isWideVariant = variant === 'wide';
   }
 
   @media (width <= 960px) {
-    .docs-shell {
+    .docs-shell:not(.docs-shell--guide, .docs-shell--api) {
       grid-template-columns: 1fr;
       width: min(1280px, 100% - 1rem);
     }
+  }
 
+  @media (width <= 760px) {
     .docs-shell__sidebar-toggle {
       display: inline-flex;
       align-items: center;
@@ -1057,10 +1054,7 @@ const isWideVariant = variant === 'wide';
       grid-template-columns: 1fr;
     }
 
-    .docs-shell--api .docs-shell__sidebar,
-    .docs-shell--api .docs-shell__rail,
-    .docs-shell--api .docs-shell__sidebar-toggle,
-    .docs-shell--api .docs-shell__backdrop {
+    .docs-shell--api .docs-shell__rail {
       display: none;
     }
   }
@@ -1087,6 +1081,8 @@ const isWideVariant = variant === 'wide';
 
   @media (width >= 761px) and (width <= 960px) {
     .docs-shell--guide,
+    .docs-shell--api,
+    .docs-shell--api.docs-shell--with-rail,
     .docs-shell--guide.docs-shell--with-rail {
       grid-template-columns: 212px minmax(0, 1fr);
     }
