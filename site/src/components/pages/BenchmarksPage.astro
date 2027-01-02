@@ -202,7 +202,7 @@ const backends = ['webgl2', 'webgpu'] as const;
 
   section {
     margin-top: 32px;
-    scroll-margin-top: calc(var(--header-height) + 12px);
+    scroll-margin-top: calc(var(--header-offset) + 12px);
   }
 
   header {
@@ -239,7 +239,7 @@ const backends = ['webgl2', 'webgpu'] as const;
   }
 
   [data-results] {
-    scroll-margin-top: calc(var(--header-height) + 96px);
+    scroll-margin-top: calc(var(--header-offset) + 96px);
   }
 
   .bench:has([aria-current]) [data-results] > h3 {

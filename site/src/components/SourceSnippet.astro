@@ -45,7 +45,7 @@ const { label, local, assets } = describeListing(code, context);
   <figcaption class="code-tools">
     <span>{title ?? source.split('/').pop()}</span>
     <b data-complete={label === 'Complete'}>{label}</b>
-    <a href={href}>Full source · {range} ↗</a>
+    <a href={href}>Full source · {range}</a>
     <button type="button" data-copy>
       Copy
     </button>

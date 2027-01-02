@@ -81,7 +81,8 @@ const sidebarGroups = [
     title: 'Subsystems',
     items: groupedSubsystems.map(group => ({
       href: `${import.meta.env.BASE_URL}api/all/?subsystem=${group.subsystem}`,
-      label: `${group.label} (${group.count})`,
+      label: group.label,
+      count: group.count,
     })),
   },
 ];
@@ -110,24 +111,19 @@ const sidebarGroups = [
   <div class="prose api-all-prose">
     <div class="api-all-controls">
       <header class="api-head">
-        <div>
-          <h1>All symbols A-Z</h1>
-          <p>Search by name, member or import path. Functions and constants can share a page.</p>
-        </div>
-        <form class="api-search" data-api-filter-form>
-          <span class="api-search__icon" aria-hidden="true">
-            /
-          </span>
-          <input
-            type="search"
-            name="q"
-            aria-label="Find a symbol, member or import path"
-            placeholder="Search symbols or members..."
-            autocomplete="off"
-            data-api-filter
-          />
-        </form>
+        <h1>All symbols A-Z</h1>
+        <p>Search by name, member or import path. Functions and constants can share a page.</p>
       </header>
+      <form class="api-search" data-api-filter-form>
+        <input
+          type="search"
+          name="q"
+          aria-label="Find a symbol, member or import path"
+          placeholder="Search symbols or members..."
+          autocomplete="off"
+          data-api-filter
+        />
+      </form>
 
       <div class="api-filters" role="toolbar" aria-label="Symbol filters">
         <button type="button" data-api-kind-filter="all" data-active="true">
@@ -160,16 +156,14 @@ const sidebarGroups = [
     <ul class="api-rows" data-exact-match hidden></ul>
     {letters.map(letter => (
       <section id={`letter-${letter}`} class="api-letter-section" data-api-letter-section>
-        <div class="api-section-head">
-          <span>{letter}</span>
-          <span class="line"></span>
-        </div>
+        <h2>{letter}</h2>
         <ul class="api-rows" data-api-rows>
           {letterBuckets.get(letter)?.map(item => (
             <li
               class="api-row-item"
               data-api-item
               data-api-title={item.entry.data.title}
+              title={item.entry.data.title}
               data-api-exports={
                 item.entry.data.sections[0]?.id === 'overview'
                   ? JSON.stringify(
@@ -351,233 +345,189 @@ const sidebarGroups = [
 </DocsLayout>
 
 <style>
-  .api-all-prose {
-    max-width: none;
-  }
-
   .api-all-controls {
     margin-bottom: var(--s-5);
   }
 
+  .api-head {
+    margin-bottom: var(--s-4);
+  }
+
   .api-search {
-    width: 360px;
+    width: min(100%, 480px);
   }
 
   .api-filters {
     display: flex;
-    gap: 6px;
     flex-wrap: wrap;
+    gap: 0 var(--s-4);
+    margin-top: var(--s-2);
   }
 
   .api-filters button {
-    padding: 5px 10px;
-    background: var(--bg-elevated);
-    border: 1px solid var(--line-soft);
-    font-size: 12px;
-    color: var(--fg-muted);
-    font-family: var(--f-mono);
     display: inline-flex;
-    align-items: center;
+    align-items: baseline;
     gap: 6px;
+    min-height: 36px;
+    padding: 6px 0;
+    border: 0;
+    background: transparent;
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .api-filters button:hover {
+    color: var(--fg);
   }
 
   .api-filters button .n {
     color: var(--fg-faint);
+    font-size: var(--text-xs);
   }
 
   .api-filters button[data-active='true'] {
-    background: var(--color-here-wash);
-    border-color: var(--accent-line);
-    color: var(--accent);
+    box-shadow: inset 0 -2px 0 var(--color-here);
+    color: var(--fg);
+    font-weight: 650;
   }
 
-  .api-filters button[data-active='true'] .n {
-    color: var(--accent);
+  .api-filters button:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
   }
 
-  .api-letter-section + .api-letter-section {
+  .api-letter-section {
     margin-top: var(--s-6);
+    scroll-margin-top: calc(var(--header-offset) + var(--s-3));
   }
 
-  .api-section-head {
-    margin-bottom: var(--s-2);
+  .api-letter-section h2 {
+    margin: 0 0 var(--s-1);
+    padding: 0;
+    border: 0;
+    font-size: 1.25rem;
   }
 
   .api-rows {
     margin: 0;
     padding: 0;
+    border-top: 1px solid var(--line-soft);
     list-style: none;
-    border: 1px solid var(--surface-border);
-    overflow: hidden;
-    background: var(--bg-elevated);
   }
 
-  .api-row-item + .api-row-item {
-    border-top: 1px dashed var(--line-soft);
+  .api-row-item {
+    max-width: none;
+    margin: 0;
+    border-bottom: 1px solid var(--line-soft);
   }
 
   .api-row-item a {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 280px;
-    gap: var(--s-4);
-    padding: 0.66rem 0.78rem;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: var(--s-5);
+    padding-block: 10px;
     color: inherit;
     text-decoration: none;
   }
 
   .api-row-item a:hover {
-    background: color-mix(in oklab, var(--bg-canvas), transparent 52%);
+    background: var(--color-here-wash);
   }
 
   .api-row-item a:focus-visible {
-    background: color-mix(in oklab, var(--bg-canvas), transparent 52%);
     outline: 2px solid var(--focus-ring);
     outline-offset: -2px;
+  }
+
+  .api-row-item .main,
+  .api-row-item .meta {
+    min-width: 0;
   }
 
   .api-row-item .name {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--s-2);
     min-width: 0;
   }
 
-  .api-row-item .main {
+  .api-row-item code {
     min-width: 0;
-  }
-
-  .api-row-item .name code {
-    font-family: var(--f-mono);
-    font-size: 12.8px;
-    color: var(--fg);
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .api-row-item p {
-    margin: 0.25rem 0 0;
-    font-size: 12.4px;
-    color: var(--fg-muted);
     display: -webkit-box;
+    margin: 2px 0 0;
+    overflow: hidden;
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
+    line-height: 1.5;
     -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;
-    overflow: hidden;
   }
 
   .api-row-item .meta {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
     gap: 2px;
-    min-width: 0;
-  }
-
-  .api-row-item .meta span {
-    color: var(--fg-faint);
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    font-family: var(--f-mono);
+    color: var(--fg-muted);
+    font-size: 13px;
+    line-height: 1.6;
   }
 
   .api-row-item .meta code {
-    color: var(--sky);
-    font-size: 11px;
-    font-family: var(--f-mono);
-    overflow-wrap: anywhere;
-    text-align: right;
+    font-size: 12px;
   }
 
   @media (width <= 1120px) {
     .api-row-item a {
-      grid-template-columns: 1fr;
-      gap: 6px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
     }
 
     .api-row-item .meta {
-      align-items: flex-start;
+      flex-direction: row;
+      gap: var(--s-3);
     }
 
-    .api-row-item .meta code {
-      text-align: left;
+    .api-row-item .meta span {
+      flex: none;
     }
   }
 
   @media (width <= 760px) {
-    .api-all-controls {
-      position: sticky;
-      top: calc(3.2rem + env(safe-area-inset-top));
-      z-index: 8;
-      padding: 0.45rem 0;
-      margin: -0.2rem 0 var(--s-4);
-      background: color-mix(in oklab, var(--bg-canvas), transparent 8%);
-      backdrop-filter: blur(6px);
-    }
-
-    .api-head {
-      gap: var(--s-3);
-      margin-bottom: var(--s-3);
-    }
-
-    .api-head h1 {
-      font-size: 1.7rem;
-      line-height: 1.14;
-    }
-
-    .api-head p {
-      line-height: 1.58;
-    }
-
-    .api-search {
-      width: 100%;
-      min-height: 44px;
-      padding: 0.55rem 0.62rem;
-    }
-
-    .api-search input {
-      min-width: 0;
-      min-height: 32px;
-    }
-
     .api-filters {
       flex-wrap: nowrap;
       overflow: auto hidden;
-      scrollbar-width: thin;
-      padding-bottom: 2px;
-      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
     }
 
     .api-filters button {
-      flex: 0 0 auto;
-      min-height: 38px;
-      white-space: nowrap;
+      flex: none;
+      min-height: 44px;
+      align-items: center;
     }
 
-    .api-letter-section + .api-letter-section {
-      margin-top: var(--s-4);
+    .api-search input {
+      min-height: 32px;
     }
 
-    .api-row-item a {
-      padding: 0.62rem;
-      gap: 0.38rem;
-    }
-
-    .api-row-item .name {
-      align-items: flex-start;
-    }
-
-    .api-row-item .name code {
-      font-size: 0.79rem;
-      line-height: 1.45;
+    .api-letter-section {
+      scroll-margin-top: 56px;
     }
 
     .api-row-item p {
-      font-size: 0.77rem;
       -webkit-line-clamp: 2;
-    }
-
-    .api-row-item .meta span,
-    .api-row-item .meta code {
-      font-size: 0.66rem;
     }
   }
 </style>

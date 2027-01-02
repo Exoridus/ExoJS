@@ -5,7 +5,6 @@
   min-width: 0;
   overflow: hidden;
   background: var(--bg-elevated);
-  border-right: 1px solid var(--line-soft);
 }
 
 .root > nav {
@@ -13,7 +12,8 @@
   min-height: 0;
   overflow: hidden auto;
   overscroll-behavior-y: contain;
-  padding: 0.35rem 0.38rem 0.6rem;
+  padding-block: var(--s-1) var(--s-4);
+  scrollbar-width: thin;
 }
 
 .error {

@@ -1082,6 +1082,7 @@ const ExampleCode = ({
     <section
       className={css(styles, 'root')}
       data-editor-root
+      data-editor-theme={theme}
       data-compact={compact || undefined}
       aria-label={`Code editor for ${exampleTitle}`}
     >

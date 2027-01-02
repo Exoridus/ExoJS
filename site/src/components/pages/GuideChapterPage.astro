@@ -118,11 +118,11 @@ const relatedApi = chapterMeta.apiLinks.map(slug => {
       <ul>
         {primaryExample && (
           <li>
-            <a href={`${import.meta.env.BASE_URL}playground/?version=current&example=${primaryExample}`}>↗ Playground</a>
+            <a href={`${import.meta.env.BASE_URL}playground/?version=current&example=${primaryExample}`}>Playground</a>
           </li>
         )}
         <li>
-          <a href={`${import.meta.env.BASE_URL}api/`}>↗ API reference</a>
+          <a href={`${import.meta.env.BASE_URL}api/`}>API reference</a>
         </li>
       </ul>
     </div>
@@ -131,17 +131,16 @@ const relatedApi = chapterMeta.apiLinks.map(slug => {
   {/* Only the en tree feeds the Pagefind index — de routes render the same
         English content behind a fallback notice and would only duplicate it. */}
   <article class="prose chapter-prose" data-pagefind-body>
-    <div class="crumbs">
-      <a href={`${import.meta.env.BASE_URL}guide/`}>Guide</a>
-      <span class="sep" aria-hidden="true">
-        /
-      </span>
-      <a href={`${import.meta.env.BASE_URL}guide/#part-${chapterMeta.partSlug}`}>{partTitle}</a>
-      <span class="sep" aria-hidden="true">
-        /
-      </span>
-      <span>{chapterTitle}</span>
-    </div>
+    <nav class="docs-crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li>
+          <a href={`${import.meta.env.BASE_URL}guide/`}>Guide</a>
+        </li>
+        <li>
+          <a href={`${import.meta.env.BASE_URL}guide/#part-${chapterMeta.partSlug}`}>{partTitle}</a>
+        </li>
+      </ol>
+    </nav>
     <h1 id={titleId}>{chapterTitle}</h1>
     <p class="lead">{entry.data.description}</p>
 
@@ -217,9 +216,11 @@ const relatedApi = chapterMeta.apiLinks.map(slug => {
     max-width: 68ch;
   }
 
-  @media (width > 760px) {
-    .chapter-content :global([id]) {
-      scroll-margin-top: calc(var(--header-height) + var(--s-3));
+  .chapter-content :global([id]) {
+    scroll-margin-top: calc(var(--header-offset) + var(--s-3));
+
+    @media (width <= 760px) {
+      scroll-margin-top: 56px;
     }
   }
 
@@ -273,41 +274,14 @@ const relatedApi = chapterMeta.apiLinks.map(slug => {
     text-decoration: underline;
   }
 
-  .chapter-prose .crumbs {
-    display: flex;
-    align-items: center;
-    gap: var(--s-2);
-    margin-bottom: var(--s-4);
-    font-size: 12.5px;
-    color: var(--fg-faint);
-    font-family: var(--f-mono);
-    flex-wrap: wrap;
-  }
-
-  @media (width <= 760px) {
-    .chapter-prose .crumbs {
-      display: none;
-    }
-  }
-
-  .chapter-prose .crumbs .sep {
-    opacity: 0.5;
-  }
-
-  .chapter-prose .crumbs a:hover {
-    color: var(--fg);
-  }
-
   .chapter-prose h1 {
-    margin: 0 0 var(--s-4);
-    font-size: 36px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
+    margin: 0 0 var(--s-3);
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+    line-height: 1.15;
   }
 
   .chapter-prose .lead {
-    margin: 0 0 var(--s-6);
+    margin: 0 0 var(--s-5);
     font-size: 17px;
     color: var(--fg-muted);
     line-height: 1.55;
@@ -317,30 +291,15 @@ const relatedApi = chapterMeta.apiLinks.map(slug => {
   /* Typographic rules are scoped to .chapter-content (the rendered MDX body),
      not .chapter-prose (the whole article). The article also wraps layout
      chrome — GuideMeta, Related API, the pager — which carry their own styles;
-     scoping to the body keeps the prose h2 (#-prefix, 56px lead), list, and
+     scoping to the body keeps the prose h2 (56px lead), list, and
      link styles from bleeding into those boxes. */
   .chapter-content :global(h2) {
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-size: 1.5rem;
     margin: var(--s-9) 0 var(--s-3);
-    padding-top: var(--s-3);
-    border: 0;
-    position: relative;
-  }
-
-  .chapter-content :global(h2)::before {
-    content: '#';
-    font-family: var(--f-mono);
-    color: var(--fg-faint);
-    font-weight: 400;
-    font-size: 14px;
-    margin-right: 8px;
   }
 
   .chapter-content :global(h3) {
-    font-size: 16px;
-    font-weight: 600;
+    font-size: 1.125rem;
     margin: var(--s-7) 0 var(--s-3);
   }
 
@@ -395,8 +354,6 @@ const relatedApi = chapterMeta.apiLinks.map(slug => {
 
   .toc a.lvl-3 {
     padding-left: var(--s-5);
-    font-size: 12.5px;
-    color: var(--fg-faint);
   }
 
   /* Spine-curated apiLinks, surfaced as a compact chip row below the chapter
@@ -412,12 +369,8 @@ const relatedApi = chapterMeta.apiLinks.map(slug => {
     margin: 0 0 var(--s-3);
     padding: 0;
     border: 0;
-    font-family: var(--f-mono);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--fg-faint);
+    color: var(--fg);
+    font-weight: 650;
   }
 
   .related-api .related-api__list {
@@ -449,19 +402,9 @@ const relatedApi = chapterMeta.apiLinks.map(slug => {
       border-color 0.15s ease;
   }
 
-  .related-api .related-api__list a::before {
-    content: '↗';
-    color: var(--fg-faint);
-    font-size: 11px;
-  }
-
   .related-api .related-api__list a:hover {
     color: var(--accent);
     border-color: var(--accent-line);
-  }
-
-  .related-api .related-api__list a:hover::before {
-    color: var(--accent);
   }
 
   .related-api .related-api__list a:focus-visible {

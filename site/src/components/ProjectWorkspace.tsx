@@ -1,5 +1,4 @@
 import { type Ref, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { createPortal } from 'react-dom';
 
 import { findExampleCompanions } from '../lib/example-companions';
 import { getExampleByPath, hasExamplesFor, loadExamples, loadExampleSource } from '../lib/example-store';
@@ -14,6 +13,7 @@ import type { PlaygroundProject } from '../lib/project-types';
 import { siteBuild } from '../lib/site-build-info';
 import { buildPublicUrl } from '../lib/url-builder';
 import { Editor, type EditorProps } from './Editor';
+import { Glyph } from './Glyph';
 import styles from './ProjectWorkspace.module.scss';
 import { css } from './react-utils';
 
@@ -140,25 +140,6 @@ const WorkspaceAcquisition = ({ identity, ...props }: ProjectWorkspaceProps & { 
   );
 };
 
-// The Astro header hydrates independently of the Playground island.
-const contextSlot = () => document.getElementById('playground-context');
-
-const observeSlot = (notify: () => void): (() => void) => {
-  if (contextSlot()) {
-    return () => undefined;
-  }
-
-  const observer = new MutationObserver(() => {
-    if (contextSlot()) {
-      observer.disconnect();
-      notify();
-    }
-  });
-  observer.observe(document.body, { childList: true, subtree: true });
-
-  return () => observer.disconnect();
-};
-
 const LoadedWorkspace = ({
   initial,
   session,
@@ -166,7 +147,6 @@ const LoadedWorkspace = ({
   sidebarToggleRef,
   ...props
 }: ProjectWorkspaceProps & { initial: PlaygroundProject; session: ProjectSession; onReload(): void }): JSX.Element => {
-  const slot = useSyncExternalStore(observeSlot, contextSlot, () => null);
   const { project, status, error } = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
   const [operationError, setOperationError] = useState<string | null>(null);
   const [dismissedError, setDismissedError] = useState<string | null>(null);
@@ -413,10 +393,8 @@ const LoadedWorkspace = ({
           onClick={props.onToggleSidebar}
           title="Examples (Ctrl+Shift+E)"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.5" />
-            <path d="M9 4v16M5.5 8h1M5.5 12h1" stroke="currentColor" strokeWidth="1.5" />
-          </svg>
+          <Glyph name="list" />
+          <span>Examples</span>
         </button>
       )}
       <a
@@ -435,9 +413,9 @@ const LoadedWorkspace = ({
       >
         Gallery
       </a>
-      <span className={css(styles, 'separator')} aria-hidden="true">
-        /
-      </span>
+      <svg className={css(styles, 'separator')} viewBox="0 0 8 12" width="6" height="10" aria-hidden="true">
+        <path d="m1.5 1.5 4.5 4.5-4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
       <h1 className={css(styles, 'project-title')} title={project.name}>
         {project.name}
       </h1>
@@ -469,7 +447,7 @@ const LoadedWorkspace = ({
 
   return (
     <section className={css(styles, 'root')} aria-label="Project workspace" data-project-id={project.id}>
-      {slot ? createPortal(context, slot) : context}
+      {context}
       {incompatible && (
         <div className={css(styles, 'compatibility')} role="status">
           <p>

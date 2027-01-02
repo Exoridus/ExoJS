@@ -27,7 +27,7 @@
   display: flex;
   align-items: center;
   gap: 34px;
-  height: 68px;
+  height: 60px;
   padding: 0 var(--page-gutter);
 }
 
@@ -35,7 +35,7 @@
   --wordmark-height: 26px;
 
   flex: none;
-  padding: 10px 0;
+  padding: 6px 0;
   color: var(--color-text);
 }
 
@@ -84,8 +84,8 @@
 .mobile-tool {
   min-width: 44px;
   min-height: 44px;
-  border: 1px solid var(--color-border-soft);
-  background: var(--color-surface);
+  border: 0;
+  background: transparent;
   color: var(--color-text);
   display: inline-grid;
   place-items: center;
@@ -93,22 +93,17 @@
   cursor: pointer;
 }
 
-:global(html[data-scene='top']) .mobile-tool {
-  border-color: color-mix(in srgb, var(--color-text) 28%, transparent);
-  background: color-mix(in srgb, var(--color-text) 8%, transparent);
-}
-
 .mobile-menu {
   display: none;
 }
 
 .mobile-tool:hover {
-  background: var(--color-surface-2);
+  background: color-mix(in srgb, var(--color-text) 10%, transparent);
 }
 
 .mobile-tool:focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .search-slot {
@@ -118,7 +113,7 @@
 
 .sheet-grid {
   display: grid;
-  gap: var(--s-4);
+  gap: var(--s-5);
 }
 
 .sheet-block {
@@ -128,51 +123,45 @@
 
 .sheet-block h3 {
   margin: 0;
-  font-size: 0.74rem;
-  letter-spacing: 0.08em;
-  color: var(--color-text-faint);
+  font-size: var(--text-sm);
+  font-stretch: normal;
+  letter-spacing: normal;
+  color: var(--color-text-muted);
 }
 
 .sheet-links {
   display: grid;
-  gap: 0.45rem;
 }
 
 .sheet-links a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0.6rem 0.74rem;
-  border: 1px solid var(--color-border-soft);
-  background: var(--color-surface);
+  padding: 0 var(--s-3);
+  border-left: 3px solid transparent;
   text-decoration: none;
   color: var(--color-text);
 }
 
 .sheet-links a:hover {
-  background: var(--color-surface-2);
+  background: var(--color-here-wash);
 }
 
 .sheet-links a[aria-current='page'] {
-  border-left: 4px solid var(--color-here);
+  border-left-color: var(--color-here);
   background: var(--color-here-wash);
   font-weight: 600;
 }
 
 .sheet-links a:focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .sheet-note {
   margin: 0;
   color: var(--color-text);
   line-height: 1.55;
-}
-
-.sheet-note--muted {
-  color: var(--color-text-muted);
-  font-size: 0.92rem;
 }
 
 @media (width <= 1180px) {
@@ -188,7 +177,6 @@
 @media (width <= 940px) {
   .header {
     gap: 8px;
-    padding-inline: 14px;
   }
 
   .brand {
@@ -210,8 +198,8 @@
   .header {
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr) 44px;
-    height: 58px;
-    padding: 0 var(--s-3);
+    height: 52px;
+    padding: 0 max(0px, var(--page-gutter) - 12px);
     gap: var(--s-2);
   }
 
@@ -239,39 +227,5 @@
   .mobile-tools {
     display: inline-flex;
     justify-self: end;
-  }
-}
-
-.context:empty {
-  display: none;
-}
-
-.context {
-  flex: 1;
-  min-width: 0;
-}
-
-.header:has(.context:not(:empty)) {
-  gap: var(--s-3);
-  padding-inline: var(--s-3);
-
-  .nav,
-  .spacer {
-    display: none;
-  }
-
-  .mobile-menu {
-    display: inline-grid;
-  }
-}
-
-@media (width <= 840px), (pointer: coarse) and (height <= 500px) {
-  .header:has(.context:not(:empty)) {
-    gap: 4px;
-    padding-inline: 4px;
-
-    .brand {
-      display: none;
-    }
   }
 }

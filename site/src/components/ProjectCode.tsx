@@ -14,6 +14,7 @@ import { configureModelIndentation, editorOptions, observeEditorLayout } from '.
 import type { EditorCodeProps, EditorDiagnostic } from './EditorCode';
 import styles from './EditorCode.module.scss';
 import { useEditorTheme } from './EditorTheme';
+import { Glyph } from './Glyph';
 import { ProjectExplorer } from './ProjectExplorer';
 import { css } from './react-utils';
 
@@ -1224,13 +1225,14 @@ export const ProjectCode = ({
       className={css(styles, 'root')}
       data-editor-root
       data-project-editor
+      data-editor-theme={theme}
       data-compact={compact || undefined}
       aria-label={`Code editor for ${project.name}`}
     >
       <header className={css(styles, 'editor-header')}>
         <button
           type="button"
-          className={css(styles, 'more-button')}
+          className={css(styles, 'files-button')}
           aria-label={explorerOpen ? 'Hide file explorer' : 'Show file explorer'}
           title="File explorer"
           aria-controls={explorerId}
@@ -1239,10 +1241,8 @@ export const ProjectCode = ({
             publish({ ...projectRef.current, preferences: { ...projectRef.current.preferences, explorerOpen: !explorerOpen } })
           }
         >
-          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-            <rect x="2.5" y="3" width="15" height="14" rx="1.5" />
-            <path d="M7.5 3v14M10.5 7h4M10.5 10h4M10.5 13H13" />
-          </svg>
+          <Glyph name="files" size={16} />
+          Files
         </button>
         <div className={css(styles, 'file-tabs')} role="tablist" aria-label="Project files">
           {openFiles
@@ -1288,15 +1288,22 @@ export const ProjectCode = ({
                 >
                   {path.split('/').pop()}
                 </button>
-                <button
-                  type="button"
-                  className={css(styles, 'close-tab')}
-                  aria-label={`Close ${path}`}
-                  disabled={openFiles.length <= 1}
-                  onClick={() => closeFile(path)}
-                >
-                  ×
-                </button>
+                {openFiles.length > 1 && (
+                  <button
+                    type="button"
+                    className={css(styles, 'close-tab')}
+                    aria-label={`Close ${path}`}
+                    title={`Close ${path}`}
+                    onClick={event => {
+                      const tabs = event.currentTarget.closest('[role="tablist"]');
+                      closeFile(path);
+                      // The pressed button leaves with its tab.
+                      requestAnimationFrame(() => tabs?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus());
+                    }}
+                  >
+                    <Glyph name="close" size={12} />
+                  </button>
+                )}
               </div>
             ))}
           {showCompiled && (

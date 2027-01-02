@@ -24,12 +24,6 @@ interface Props {
 
 type ApiEntry = CollectionEntry<'api'>;
 
-interface ApiMobileTab {
-  id: string;
-  title: string;
-  count: number | null;
-}
-
 const { symbol } = Astro.props;
 const apiEntries = await getCollection('api');
 const entry = apiEntries.find((item: ApiEntry) => item.id === symbol);
@@ -77,16 +71,9 @@ for (const section of sections) {
   }
 }
 
+// A long identifier may continue on the next line only where one of its words starts.
+const titleParts: string[] = entry.data.title.split(/(?<=[a-z0-9])(?=[A-Z])/);
 const kindLabel = entry.data.kind.toLowerCase();
-
-const mobileTabs: ApiMobileTab[] = [
-  { id: 'overview', title: 'Overview', count: null },
-  ...sections.map(section => ({
-    id: section.id,
-    title: section.title,
-    count: stats.includes(section) ? section.members.length : null,
-  })),
-];
 
 const sidebarGroups = [
   {
@@ -159,29 +146,31 @@ const sidebarGroups = [
   </aside>
 
   <div class="prose api-prose" data-pagefind-body data-pagefind-meta={`title:${entry.data.title}`}>
-    <nav class="api-breadcrumb" aria-label="Breadcrumb">
-      <a href={`${import.meta.env.BASE_URL}api/`}>API reference</a>
-      <span aria-hidden="true">/</span>
-      <a href={`${import.meta.env.BASE_URL}api/#subsystem-${currentSubsystem}`}>{API_SUBSYSTEM_META[currentSubsystem].label}</a>
+    <nav class="docs-crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li>
+          <a href={`${import.meta.env.BASE_URL}api/`}>API</a>
+        </li>
+        <li>
+          <a href={`${import.meta.env.BASE_URL}api/#subsystem-${currentSubsystem}`}>{API_SUBSYSTEM_META[currentSubsystem].label}</a>
+        </li>
+      </ol>
     </nav>
-    <div class="api-head">
-      <div>
-        <h1>{entry.data.title}</h1>
-        <p>
-          <span>{grouped ? 'Exports' : kindLabel}</span> <code>{entry.data.importPath}</code>
-          {entry.data.tier === 'advanced' && <span>Advanced API</span>}
-        </p>
-      </div>
-    </div>
-
-    <details class="api-mobile-tabs" data-api-mobile-tabs>
-      <summary>On this page</summary>
-      <nav aria-label="API detail sections">
-        {mobileTabs.map(tab => (
-          <a href={`#${tab.id}`}>{tab.title}</a>
+    <header class="api-head">
+      <h1>
+        {titleParts.map(part => (
+          <>
+            {part}
+            <wbr />
+          </>
         ))}
-      </nav>
-    </details>
+      </h1>
+      <p>
+        <span class:list={['api-kind', `kind-${kindLabel}`]}>{grouped ? 'exports' : kindLabel}</span>
+        <code>{entry.data.importPath}</code>
+        {entry.data.tier === 'advanced' && <span>Advanced API</span>}
+      </p>
+    </header>
 
     <article class="api-class">
       <section id="overview" class="api-section api-section--overview">
@@ -206,10 +195,8 @@ const sidebarGroups = [
 
       {sections.map(section => (
         <section id={section.id} class="api-section">
-          <h2 class="api-section-head">
-            <span>{section.title}</span>
-            <span class="line"></span>
-            <span>{stats.includes(section) ? section.members.length : ''}</span>
+          <h2>
+            {section.title} {stats.includes(section) && <small>{section.members.length}</small>}
           </h2>
 
           {section.importLine && (
@@ -269,12 +256,6 @@ const sidebarGroups = [
   <script>
     (() => {
       const links = Array.from(document.querySelectorAll('[data-api-toc-link]'));
-      const menu = document.querySelector<HTMLDetailsElement>('[data-api-mobile-tabs]');
-      menu?.addEventListener('click', event => {
-        if (event.target instanceof HTMLAnchorElement) {
-          menu.open = false;
-        }
-      });
 
       if (links.length === 0) {
         return;
@@ -334,108 +315,46 @@ const sidebarGroups = [
 </DocsLayout>
 
 <style>
-  .api-prose {
-    max-width: none;
-  }
-
-  .api-breadcrumb {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-2);
-    margin-bottom: var(--s-4);
-    font-size: var(--text-sm);
-    color: var(--color-text-faint);
-  }
-
-  .api-breadcrumb a {
-    color: var(--color-text-muted);
-    text-decoration-color: var(--color-border);
-  }
-
-  .api-breadcrumb a:hover {
-    color: var(--color-accent);
-  }
-
-  .api-mobile-tabs {
-    display: none;
-  }
-
-  .api-head {
-    margin-bottom: var(--s-2);
-  }
-
-  .api-head h1 {
-    overflow-wrap: anywhere;
-  }
-
-  .api-head p {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 4px var(--s-3);
-    font-size: 14px;
-    overflow-wrap: anywhere;
-  }
-
-  .api-head p code {
-    color: var(--api-token-type);
-  }
-
-  .api-section--overview {
-    padding: 0;
-  }
-
   .api-summary {
-    color: var(--fg);
-    font-size: 16px;
-    line-height: 1.68;
     max-width: 72ch;
+    line-height: 1.65;
   }
 
   .api-summary :global(p) {
     margin: 0;
-    color: inherit;
   }
 
   .api-summary :global(p + p) {
     margin-top: var(--s-3);
   }
 
-  .api-summary :global(strong),
-  .api-row .desc :global(strong),
-  .api-paragraphs :global(strong) {
-    color: var(--fg);
-    font-weight: 600;
-  }
-
-  .api-summary :global(.api-inline-tok),
-  .api-row .desc :global(.api-inline-tok),
-  .api-paragraphs :global(.api-inline-tok) {
-    border: 1px solid var(--line-soft);
-    padding: 0.04rem 0.3rem;
+  .api-prose :global(.api-inline-tok) {
+    padding: 0.1em 0.3em;
     background: var(--color-inline-code-bg);
     color: var(--fg);
     font-family: var(--f-mono);
     font-size: 0.86em;
+    overflow-wrap: break-word;
   }
 
-  .api-class .stats {
-    list-style: none;
+  .stats {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--s-1) var(--s-4);
+    gap: 0 var(--s-4);
     margin: var(--s-3) 0 0;
     padding: 0;
-    font-size: 14px;
+    list-style: none;
+    font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
   }
 
-  .api-class .stats li {
+  .stats li {
     margin: 0;
   }
 
   .stats a {
+    display: inline-block;
+    padding-block: 4px;
     text-decoration: none;
   }
 
@@ -444,67 +363,76 @@ const sidebarGroups = [
   }
 
   .api-section {
-    padding: var(--s-3) 0;
+    scroll-margin-top: calc(var(--header-offset) + var(--s-4));
   }
 
   .api-section + .api-section {
     margin-top: var(--s-7);
   }
 
-  .api-section-head {
-    padding: var(--s-3) var(--s-6);
+  .api-section h2 {
+    margin: 0 0 var(--s-3);
+    padding: 0;
+    border: 0;
+    font-size: 1.375rem;
   }
 
-  .api-inline-code {
-    padding: 0 var(--s-6) var(--s-3);
-  }
-
-  .api-inline-code :global(pre) {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-
-  .api-class .api-section-head {
-    margin: 0;
-    font-size: 15px;
-    text-transform: none;
+  .api-section h2 small {
+    margin-left: var(--s-1);
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
+    font-stretch: normal;
+    font-weight: 400;
     letter-spacing: normal;
   }
 
-  .api-section:not(.api-section--overview) {
-    border-top: 1px solid var(--surface-border);
+  /* One line of code needs no title bar. Copy stays beside it while the line scrolls. */
+  .api-inline-code :global(.guide-code) {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: stretch;
+    margin: 0;
+  }
+
+  .api-inline-code :global(.code-tools) {
+    flex: none;
+    padding: 0 var(--s-2);
+  }
+
+  .api-inline-code :global(.code-tools span) {
+    display: none;
+  }
+
+  .api-inline-code :global(pre) {
+    flex: 1;
+    min-width: 0;
   }
 
   .api-row {
     display: grid;
-    grid-template-columns: 320px minmax(0, 1fr);
-    gap: var(--s-5);
-    padding: var(--s-4) var(--s-6);
-    border-top: 1px dashed var(--line-soft);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--s-6);
     align-items: start;
+    padding-block: var(--s-4);
+    border-top: 1px solid var(--line-soft);
+    scroll-margin-top: var(--header-offset);
+  }
+
+  h2 + .api-row {
+    padding-top: var(--s-1);
+    border-top: 0;
   }
 
   .api-row .sig {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
     min-width: 0;
   }
 
-  .api-row .sig .name code {
-    font-family: var(--f-mono);
-    font-size: 13.5px;
-    color: var(--fg);
-    line-height: 1.7;
-    overflow-wrap: anywhere;
-    white-space: normal;
-  }
-
   .api-row .desc {
+    max-width: 68ch;
     color: var(--fg-muted);
-    font-size: 14px;
-    line-height: 1.65;
-    max-width: 64ch;
+    font-size: 15px;
+    line-height: 1.6;
+    overflow-wrap: break-word;
   }
 
   .api-row .desc :global(p) {
@@ -516,122 +444,34 @@ const sidebarGroups = [
     margin-top: var(--s-2);
   }
 
-  .api-paragraphs {
-    padding: 0 var(--s-6);
-    margin-top: var(--s-2);
+  .api-row .desc :global(strong),
+  .api-paragraphs :global(strong) {
+    color: var(--fg);
+    font-weight: 600;
   }
 
   .api-paragraphs :global(p) {
+    max-width: 72ch;
     margin: var(--s-3) 0;
-    color: var(--fg-muted);
     line-height: 1.65;
-    max-width: 74ch;
-  }
-
-  .api-source {
-    padding: var(--s-3) var(--s-6) 0;
+    overflow-wrap: break-word;
   }
 
   .api-source a {
-    color: var(--accent);
-    text-decoration: none;
-    border-bottom: 1px solid var(--accent-line);
-    font-family: var(--f-mono);
-    font-size: 12.5px;
+    font-size: 15px;
   }
 
-  @media (width <= 1120px) {
+  @media (width <= 1360px) {
     .api-row {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--s-2);
     }
   }
 
   @media (width <= 760px) {
-    .api-head {
-      margin-bottom: var(--s-3);
-    }
-
-    .api-head h1 {
-      font-size: 1.7rem;
-      line-height: 1.14;
-    }
-
-    .api-mobile-tabs {
-      display: block;
-      margin-bottom: var(--s-2);
-      border-block: 1px solid var(--line-soft);
-      font-size: 14px;
-    }
-
-    .api-mobile-tabs summary {
-      cursor: pointer;
-      padding-block: 12px;
-      color: var(--color-accent);
-    }
-
-    .api-mobile-tabs nav {
-      display: flex;
-      flex-wrap: wrap;
-      column-gap: 18px;
-    }
-
-    .api-mobile-tabs a {
-      display: flex;
-      align-items: center;
-      min-height: 44px;
-    }
-
-    .api-section {
-      padding: var(--s-2) 0;
-      scroll-margin-top: calc(4.2rem + env(safe-area-inset-top));
-    }
-
-    .api-section + .api-section {
-      margin-top: var(--s-4);
-    }
-
-    .api-section-head {
-      padding: var(--s-2) var(--s-3);
-      font-size: 0.64rem;
-    }
-
-    .api-inline-code {
-      padding: 0 var(--s-3) var(--s-2);
-      overflow-x: auto;
-    }
-
+    .api-section,
     .api-row {
-      padding: var(--s-3) var(--s-3);
-      gap: var(--s-1);
-    }
-
-    .api-row .sig .name code {
-      font-size: 0.78rem;
-      line-height: 1.5;
-    }
-
-    .api-row .desc {
-      font-size: 0.82rem;
-      line-height: 1.6;
-      max-width: none;
-      overflow-wrap: anywhere;
-    }
-
-    .api-paragraphs {
-      padding: 0 var(--s-3);
-      margin-top: var(--s-1);
-    }
-
-    .api-paragraphs p {
-      margin: var(--s-2) 0;
-      font-size: 0.83rem;
-      line-height: 1.68;
-      max-width: none;
-    }
-
-    .api-source {
-      padding: var(--s-2) var(--s-3) 0;
+      scroll-margin-top: 56px;
     }
   }
 </style>

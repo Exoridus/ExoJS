@@ -90,7 +90,6 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
         <a className={css(styles, 'brand')} href={homeHref} aria-label="ExoJS home">
           <Wordmark decorative />
         </a>
-        {currentPath.startsWith(playgroundHref) && <div id="playground-context" className={css(styles, 'context')} />}
         <nav className={css(styles, 'nav')} aria-label="Primary">
           <a href={playgroundHref} data-active={currentPath.startsWith(playgroundHref) ? 'true' : 'false'}>
             Playground
@@ -140,7 +139,7 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
       <BottomSheet open={menuOpen} title="Menu" opener={sheetOpener} onOpenChange={setMenuOpen}>
         <div id="global-menu-sheet" className={css(styles, 'sheet-grid')}>
           <section className={css(styles, 'sheet-block')}>
-            <h3>NAVIGATE</h3>
+            <h3>Site</h3>
             <VersionPicker baseUrl={baseUrl} currentPath={currentPath} label={versionLabel} />
             <div className={css(styles, 'sheet-links')}>
               <a href={homeHref} aria-current={currentPath === homeHref ? 'page' : undefined} onClick={dismissSheets}>
@@ -164,7 +163,7 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
             </div>
           </section>
           <section className={css(styles, 'sheet-block')}>
-            <h3>TOOLS</h3>
+            <h3>Tools</h3>
             <div className={css(styles, 'sheet-links')}>
               {siteTools(navigationBase).map(({ href, title }) => (
                 <a key={href} href={href} onClick={dismissSheets}>
@@ -174,11 +173,11 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
             </div>
           </section>
           <section className={css(styles, 'sheet-block')}>
-            <h3>THEME</h3>
+            <h3>Theme</h3>
             <ThemeToggle />
           </section>
           <section className={css(styles, 'sheet-block')}>
-            <h3>PROJECT</h3>
+            <h3>Project</h3>
             <div className={css(styles, 'sheet-links')}>
               {appInfo.repositoryUrl && (
                 <a href={appInfo.repositoryUrl} rel="noopener noreferrer" target="_blank">
@@ -193,7 +192,7 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
             </div>
           </section>
           <section className={css(styles, 'sheet-block')}>
-            <h3>VERSION</h3>
+            <h3>Package</h3>
             <p className={css(styles, 'sheet-note')}>v{appInfo.version}</p>
           </section>
         </div>

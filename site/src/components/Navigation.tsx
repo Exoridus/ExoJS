@@ -190,14 +190,12 @@ export const Navigation = ({
         {!loadError &&
           loaded &&
           categories.map((category, index) => {
-            const unavailableCount = category.examples.filter(example => !getExampleAvailability(example).available).length;
             const selected = category.examples.find(example => isExampleRouteActive(example.path, activeExample?.path));
 
             return (
               <NavigationSection
                 key={category.slug}
                 headline={category.title}
-                unavailableCount={unavailableCount}
                 activePath={selected?.path}
                 initiallyOpen={!activeExample && index === 0}
               >

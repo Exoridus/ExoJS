@@ -52,10 +52,10 @@ const { tokens, links } = Astro.props;
     display: block;
     position: relative;
     font-family: var(--f-mono);
-    font-size: 13.5px;
+    font-size: 13px;
     color: var(--fg);
-    line-height: 1.7;
-    overflow-wrap: anywhere;
+    line-height: 1.65;
+    overflow-wrap: break-word;
     white-space: normal;
   }
 
@@ -132,12 +132,5 @@ const { tokens, links } = Astro.props;
     opacity: 1;
     visibility: visible;
     transform: translateY(0);
-  }
-
-  @media (width <= 760px) {
-    .api-sig {
-      font-size: 0.78rem;
-      line-height: 1.5;
-    }
   }
 </style>

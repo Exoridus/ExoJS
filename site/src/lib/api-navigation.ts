@@ -45,23 +45,21 @@ export const parseApiNavigation = (value: unknown): ApiNavigationItem[] | null =
 export const appendApiNavigation = (list: HTMLUListElement, items: readonly ApiNavigationItem[], base: string, active: string): void => {
   const fragment = document.createDocumentFragment();
 
-  for (const [index, item] of items.entries()) {
+  for (const item of items) {
     const li = document.createElement('li');
     const link = document.createElement('a');
     link.href = `${base + item.id}/`;
-    link.className = 'side-link indexed';
+    link.className = 'side-link';
+    link.title = item.title;
     link.dataset.active = String(item.id === active);
 
     if (item.id === active) {
       link.setAttribute('aria-current', 'page');
     }
 
-    const number = document.createElement('span');
-    number.className = 'num';
-    number.textContent = String(index + 1).padStart(2, '0');
     const title = document.createElement('span');
     title.textContent = item.title;
-    link.append(number, title);
+    link.append(title);
     li.append(link);
     fragment.append(li);
   }

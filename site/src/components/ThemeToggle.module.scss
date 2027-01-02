@@ -4,75 +4,48 @@
 }
 
 .theme-toggle {
-  display: inline-flex;
   align-items: stretch;
-  height: 40px;
-  border: 1px solid var(--color-control);
-  background: color-mix(in srgb, var(--color-text) 5%, transparent);
+  gap: 2px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--color-border);
 }
 
 .theme-toggle button {
-  position: relative;
-  border: 0;
-  padding: 0;
-  width: 34px;
-  height: 38px;
   display: inline-grid;
   place-items: center;
-  color: var(--color-text-faint);
+  width: 32px;
+  padding: 0;
+  border: 0;
   background: transparent;
+  color: var(--color-text-faint);
   cursor: pointer;
   transition:
     background var(--transition-fast),
-    color var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-.theme-toggle button + button {
-  border-left: 1px solid var(--color-border-soft);
-}
-
-.theme-toggle button[data-theme-choice='dark'] {
-  color: color-mix(in srgb, var(--sky) 65%, var(--color-text-faint));
-}
-
-.theme-toggle button[data-theme-choice='light'] {
-  color: color-mix(in srgb, var(--amber) 70%, var(--color-text-faint));
+    color var(--transition-fast);
 }
 
 .theme-toggle button:hover {
-  background: color-mix(in srgb, var(--color-text) 7%, transparent);
+  color: var(--color-text);
 }
 
-.theme-toggle button[data-theme-choice='dark']:hover,
-.theme-toggle button[data-theme-choice='dark'][data-active='true'] {
-  color: var(--sky);
-}
-
-.theme-toggle button[data-theme-choice='light']:hover,
-.theme-toggle button[data-theme-choice='light'][data-active='true'] {
-  color: var(--amber);
-}
-
-// Restrained active state: raised fill + bottom bar (--color-here) instead of a competing CTA tile.
 .theme-toggle button[data-active='true'] {
-  background: var(--color-here-wash);
-  box-shadow: inset 0 -3px 0 var(--color-here);
+  background: color-mix(in srgb, var(--color-text) 14%, transparent);
+  color: var(--color-text);
 }
 
 .theme-toggle button:focus-visible {
   z-index: 1;
   outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
-@media (width <= 760px) {
+@media (width <= 840px), (pointer: coarse) {
   .theme-toggle {
-    height: 46px;
+    height: 50px;
   }
 
   .theme-toggle button {
     width: 56px;
-    height: 44px;
   }
 }

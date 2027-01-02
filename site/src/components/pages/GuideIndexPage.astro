@@ -121,7 +121,7 @@ const topics = GUIDE_TOPICS;
                   <p class="path__goal">{step.goal}</p>
                   {step.example && (
                     <a class="path__example" href={playgroundHref(step.example)}>
-                      Open example ↗
+                      Open example
                     </a>
                   )}
                 </div>
@@ -202,7 +202,11 @@ const topics = GUIDE_TOPICS;
 
 <style>
   .guide-index-prose [id] {
-    scroll-margin-top: calc(var(--header-height) + var(--s-3));
+    scroll-margin-top: calc(var(--header-offset) + var(--s-3));
+
+    @media (width <= 760px) {
+      scroll-margin-top: 56px;
+    }
   }
 
   .jump {
@@ -217,7 +221,7 @@ const topics = GUIDE_TOPICS;
     align-content: start;
     gap: var(--s-2);
     background: var(--color-surface);
-    border: 1px solid var(--color-control);
+    border: 1px solid var(--color-border-soft);
     padding: var(--s-4);
     text-decoration: none;
     color: var(--color-text-muted);
@@ -226,12 +230,12 @@ const topics = GUIDE_TOPICS;
   }
 
   .jump small {
-    font: 11px var(--f-mono);
-    color: var(--fg-faint);
+    font-size: 13px;
+    color: var(--fg-muted);
   }
 
   .jump strong {
-    color: var(--color-accent);
+    color: var(--color-text);
     font-size: 19px;
   }
 
@@ -240,14 +244,31 @@ const topics = GUIDE_TOPICS;
     background: var(--color-surface-2);
   }
 
+  .part-block {
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .part-block:last-child {
+    border-bottom: 1px solid var(--line-soft);
+  }
+
   .part-block summary {
     cursor: pointer;
-    min-height: 44px;
+  }
+
+  .part-block summary:hover {
+    background: var(--color-here-wash);
+  }
+
+  .part-block summary:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
   }
 
   .part-block summary::after {
     content: '+';
     margin-left: auto;
+    color: var(--fg-muted);
   }
 
   .part-block[open] summary::after {
@@ -255,6 +276,15 @@ const topics = GUIDE_TOPICS;
   }
 
   @media (width <= 600px) {
+    .jump {
+      grid-template-columns: 1fr;
+    }
+
+    .jump a {
+      gap: 2px;
+      padding: var(--s-3);
+    }
+
     .guide-index-prose .topic-grid {
       display: block;
     }
@@ -305,10 +335,8 @@ const topics = GUIDE_TOPICS;
   }
 
   .chapter-card__kind {
-    font-family: var(--f-mono);
-    font-size: 11px;
+    font-size: 13px;
     color: var(--fg-faint);
-    text-transform: uppercase;
   }
 
   .guide-hero {
@@ -317,9 +345,8 @@ const topics = GUIDE_TOPICS;
 
   .guide-hero h1 {
     margin: 0;
-    font-size: 36px;
-    line-height: 1.1;
-    letter-spacing: -0.02em;
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+    line-height: 1.15;
   }
 
   .guide-hero p {
@@ -373,11 +400,7 @@ const topics = GUIDE_TOPICS;
     align-items: baseline;
     gap: 0.6rem;
     margin: 0 0 var(--s-2);
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    border: 0;
-    padding: 0;
+    font-size: 1.5rem;
   }
 
   .guide-section__lead {
@@ -409,10 +432,8 @@ const topics = GUIDE_TOPICS;
     place-items: center;
     width: 28px;
     height: 28px;
-    border: 1px solid var(--accent-line);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-family: var(--f-mono);
+    background: var(--color-here-wash);
+    color: var(--fg);
     font-size: 13px;
     font-weight: 600;
   }
@@ -443,10 +464,8 @@ const topics = GUIDE_TOPICS;
   .path__example {
     display: inline-block;
     margin-top: var(--s-2);
-    font-family: var(--f-mono);
-    font-size: 12px;
-    color: var(--fg-faint);
-    text-decoration: none;
+    font-size: var(--text-sm);
+    color: var(--accent);
   }
 
   .path__example:hover {
@@ -495,33 +514,30 @@ const topics = GUIDE_TOPICS;
     max-width: none;
   }
 
-  .part-block + .part-block {
-    margin-top: var(--s-6);
+  .part-block__title {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    min-height: 44px;
+    padding-inline: var(--s-2);
+    font-size: var(--text-md);
+    font-weight: 600;
+    list-style: none;
   }
 
-  .part-block__title {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.6rem;
-    margin: 0 0 var(--s-3);
-    font-family: var(--f-mono);
-    font-size: 14px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    border: 0;
-    padding: 0;
+  .part-block__title::-webkit-details-marker {
+    display: none;
   }
 
   .part-block__title span:first-child {
-    color: var(--accent);
-  }
-
-  .part-block__title span:last-child {
     color: var(--fg-muted);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
   }
 
   .chapter-grid {
     display: grid;
+    padding-block: var(--s-2) var(--s-4);
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s-3);
   }

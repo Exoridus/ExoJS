@@ -1,6 +1,6 @@
 .root {
   min-width: 0;
-  border: 1px solid var(--line);
+  border-top: 1px solid var(--line);
   background: var(--bg-elevated);
   color: var(--fg);
   font-size: var(--text-xs);
@@ -10,8 +10,7 @@
 .bar {
   display: flex;
   align-items: center;
-  height: 32px;
-  min-height: 32px;
+  height: 33px;
   gap: var(--s-2);
 }
 
@@ -24,8 +23,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
-  height: 32px;
-  min-height: 32px;
+  height: 33px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
@@ -36,7 +34,7 @@
 }
 
 .bar button:hover {
-  background: var(--bg-panel);
+  background: var(--color-here-wash);
   color: var(--fg);
 }
 

@@ -32,18 +32,11 @@ const writeSectionState = (key: string, state: SectionState): void => {
 export interface NavigationSectionProps {
   children: ReactNode;
   headline: string;
-  unavailableCount: number;
   activePath?: string;
   initiallyOpen?: boolean;
 }
 
-export const NavigationSection = ({
-  children,
-  headline,
-  unavailableCount,
-  activePath,
-  initiallyOpen = false,
-}: NavigationSectionProps): JSX.Element => {
+export const NavigationSection = ({ children, headline, activePath, initiallyOpen = false }: NavigationSectionProps): JSX.Element => {
   const sectionRef = useRef<HTMLDetailsElement | null>(null);
   const storageKey = channelStorageKey(`navigation-section:${headline}`);
 
@@ -73,15 +66,10 @@ export const NavigationSection = ({
       onToggle={event => writeSectionState(storageKey, { open: event.currentTarget.open, activePath: activePath ?? null })}
     >
       <summary className={css(styles, 'heading')}>
-        <svg className={css(styles, 'chevron')} viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true">
+        <svg className={css(styles, 'chevron')} viewBox="0 0 12 12" width="10" height="10" fill="none" aria-hidden="true">
           <path d="m4 2 4 4-4 4" stroke="currentColor" strokeWidth="1.4" />
         </svg>
         <h2 className={css(styles, 'title')}>{headline}</h2>
-        {unavailableCount > 0 && (
-          <span className={css(styles, 'count')} title={`${unavailableCount} unavailable example${unavailableCount === 1 ? '' : 's'}`}>
-            {unavailableCount}
-          </span>
-        )}
       </summary>
       <div className={css(styles, 'content')}>{children}</div>
     </details>

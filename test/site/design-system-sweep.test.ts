@@ -123,14 +123,12 @@ describe('Sundial token contrast and consistency guards', () => {
     }
   });
 
-  it('keeps the header theme toggle restrained without a competing solar CTA fill', () => {
+  it('marks the selected theme with a neutral fill instead of an accent color', () => {
     const toggleStyle = readFileSync(resolve('site/src/components/ThemeToggle.module.scss'), 'utf8');
     const toggleSource = readFileSync(resolve('site/src/components/ThemeToggle.tsx'), 'utf8');
 
-    expect(toggleStyle).not.toMatch(/background:\s*var\(--color-sun\)/);
-    expect(toggleStyle).toMatch(/box-shadow:\s*inset 0 -3px 0 var\(--color-here\)/);
-    expect(toggleStyle).toMatch(/--sky/);
-    expect(toggleStyle).toMatch(/--amber/);
+    expect(toggleStyle).not.toMatch(/--color-sun|--amber|--sky|--accent/);
+    expect(toggleStyle).toMatch(/\[data-active='true'\]\s*\{\s*background:\s*color-mix\(in srgb, var\(--color-text\)/);
     expect(toggleSource).toContain('aria-label="Theme selector"');
     expect(toggleSource).toContain('aria-label="Use dark theme"');
     expect(toggleSource).toContain('aria-label="Use light theme"');

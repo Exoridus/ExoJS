@@ -8,39 +8,29 @@
   z-index: 1;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 7px;
-  min-height: 32px;
-  padding: 0 0.48rem;
+  gap: 10px;
+  min-height: 34px;
   margin: 0;
+  padding: 0 var(--s-3);
   background: var(--bg-elevated);
   list-style: none;
   cursor: pointer;
 }
 
-.title {
-  flex: 1 1 auto;
-  margin: 0;
-  min-width: 0;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: normal;
-  color: var(--fg-faint);
-  line-height: 1.35;
-  overflow-wrap: anywhere;
+.heading:hover {
+  background: color-mix(in srgb, var(--color-text) 7%, var(--bg-elevated));
 }
 
-.count {
-  min-width: 16px;
-  height: 16px;
-  padding: 0 5px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid color-mix(in oklab, var(--accent-line), transparent 25%);
-  color: var(--fg-faint);
-  font-size: 0.75rem;
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--fg);
+  font-size: var(--text-sm);
+  font-stretch: normal;
   font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: normal;
 }
 
 .content {
@@ -64,7 +54,8 @@
 
 .chevron {
   flex: none;
-  color: var(--fg-faint);
+  color: var(--fg-muted);
+  transition: transform var(--transition-fast);
 }
 
 .root[open] > .heading .chevron {

@@ -59,9 +59,20 @@ export const NavigationLink = ({
     >
       <span className={css(styles, 'title')}>{title}</span>
       {unavailable && (
-        <span className={css(styles, 'unavailable')} aria-label={unavailableReason || 'Unavailable in this browser'}>
-          !
-        </span>
+        <svg
+          className={css(styles, 'unavailable')}
+          viewBox="0 0 16 16"
+          width="14"
+          height="14"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          role="img"
+          aria-label={unavailableReason || 'Unavailable in this browser'}
+        >
+          <circle cx="8" cy="8" r="6" />
+          <path d="m4 12 8-8" />
+        </svg>
       )}
     </a>
   );

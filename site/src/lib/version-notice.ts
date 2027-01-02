@@ -48,8 +48,8 @@ export const channelVersionNotice = (build: VersionBuildIdentity): VersionNotice
   if (build.channel === 'next') {
     return {
       tone: 'development',
-      title: "You're viewing unreleased documentation.",
-      message: '',
+      title: 'Next:',
+      message: 'unreleased documentation',
       stableHref,
     };
   }

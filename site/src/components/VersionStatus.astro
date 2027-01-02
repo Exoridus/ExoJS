@@ -16,45 +16,53 @@ const stablePath = !pr && notice ? notice.stableHref + route : notice?.stableHre
     role="note"
     aria-label="Version status"
   >
-    <div>
-      <strong>{notice.title}</strong>
-      {notice.message && <span>{notice.message}</span>}
+    <p>
+      <span>
+        <strong>{notice.title}</strong> {notice.message}
+      </span>
       {pr && (
         <Fragment>
           <a href={`https://github.com/Exoridus/ExoJS/pull/${pr}`}>View PR</a>
           <span data-preview-status={siteBuild.basePath} data-preview-commit={siteBuild.sourceSha} aria-live="polite"></span>
         </Fragment>
       )}
-    </div>
-    <a href={stablePath} data-stable>
-      Switch to stable
-    </a>
+      <a href={stablePath} data-stable>
+        Switch to stable
+      </a>
+    </p>
     {!pr && (
       <button type="button" aria-label="Dismiss version notice">
-        ×
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="m3 3 10 10M13 3 3 13"></path>
+        </svg>
       </button>
     )}
   </aside>
 )}
+{notice && !pr && <script is:inline>
+  // Before the first paint, so a dismissed notice never moves the page.
+  try {
+    document.querySelector('.version-notice[data-next]').hidden = localStorage.getItem('exo-next-dismissed') === '1';
+  } catch {
+    // Private browsing may allow dismissal only for this page.
+  }
+</script>}
 
 <script>
   const notice = document.querySelector<HTMLElement>('.version-notice');
   const shell = notice?.closest<HTMLElement>('.app-shell');
 
   if (notice?.hasAttribute('data-next')) {
-    const key = 'exo-next-dismissed';
     const link = notice.querySelector<HTMLAnchorElement>('[data-stable]');
     const close = notice.querySelector('button');
-    try {
-      notice.hidden = localStorage.getItem(key) === '1';
-    } catch {
-      // Private browsing may allow dismissal only for this page.
-    }
     close?.addEventListener('click', () => {
       notice.hidden = true;
-      document.querySelector<HTMLElement>('.version-picker summary')?.focus({ preventScroll: true });
+      // The picker is inside the closed menu on phones.
+      const picker = document.querySelector<HTMLElement>('.version-picker summary');
+      const target = picker?.getClientRects().length ? picker : document.querySelector<HTMLElement>('main');
+      target?.focus({ preventScroll: true });
       try {
-        localStorage.setItem(key, '1');
+        localStorage.setItem('exo-next-dismissed', '1');
       } catch {
         // The notice remains dismissed in memory.
       }
@@ -89,9 +97,7 @@ const stablePath = !pr && notice ? notice.stableHref + route : notice?.stableHre
 
   if (notice && shell) {
     const updateHeight = (): void => {
-      const { marginBlockStart, marginBlockEnd } = getComputedStyle(notice);
-      const height = notice.getBoundingClientRect().height + parseFloat(marginBlockStart) + parseFloat(marginBlockEnd);
-      shell.style.setProperty('--site-context-height', `${height}px`);
+      shell.style.setProperty('--site-context-height', `${notice.getBoundingClientRect().height}px`);
     };
 
     updateHeight();
@@ -133,62 +139,65 @@ const stablePath = !pr && notice ? notice.stableHref + route : notice?.stableHre
 <style>
   .version-notice {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
     align-items: center;
-    gap: 8px 20px;
-    padding: 10px clamp(20px, 4vw, 64px);
+    justify-content: space-between;
+    gap: var(--s-2);
+    padding-inline: var(--page-gutter) calc(var(--page-gutter) - 11px);
+    border-bottom: 1px solid var(--color-border-soft);
     background: var(--color-surface);
     color: var(--color-text);
-    font-size: 0.925rem;
+    font-size: var(--text-sm);
+    line-height: 1.4;
   }
 
-  .version-notice div {
+  .version-notice p {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 12px;
-    align-items: baseline;
-  }
-
-  .version-notice span {
-    color: var(--color-text-muted);
+    gap: 2px 14px;
+    margin: 0;
+    padding-block: 9px;
   }
 
   .version-notice a {
-    flex-shrink: 0;
     font-weight: 600;
-    text-decoration: underline;
   }
 
   .version-notice[hidden] {
     display: none;
   }
 
-  .version-notice[data-next] {
-    width: fit-content;
-    margin: 0 auto;
-    gap: 0 12px;
-    justify-content: center;
-    font-size: 0.875rem;
-    background: transparent;
-    padding: 2px var(--page-gutter);
-  }
-
-  .version-notice[data-next] strong {
-    font-weight: 400;
-  }
-
   .version-notice button {
-    background: transparent;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
     border: 0;
-    color: inherit;
-    min-width: 40px;
-    min-height: 40px;
-    font-size: 22px;
+    background: transparent;
+    color: var(--color-text-muted);
     cursor: pointer;
+  }
+
+  .version-notice button:hover {
+    background: var(--color-here-wash);
+    color: var(--color-text);
   }
 
   .version-notice :is(button, a):focus-visible {
     outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+
+  @media (pointer: coarse) {
+    .version-notice button {
+      width: 44px;
+      height: 44px;
+    }
+
+    .version-notice p a {
+      padding-block: 4px;
+      margin-block: -4px;
+    }
   }
 </style>

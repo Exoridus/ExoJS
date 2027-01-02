@@ -392,13 +392,6 @@
   }
 }
 
-// The header is lower there, see ExoHeader.
-@media (width <= 760px), (pointer: coarse) and (height <= 500px) {
-  .home {
-    --bar: 59px;
-  }
-}
-
 @media (width <= 760px) {
   .hero-copy {
     padding-top: clamp(4px, 1.6vh, 20px);

@@ -326,7 +326,7 @@ export const GuideExamplePreview = ({
           </button>
         )}
         <a className={styles.edit} href={playgroundHref}>
-          Open in Playground ↗
+          Open in Playground
         </a>
         <details ref={menuRef} className={styles.menu} onKeyDown={closeMenu}>
           <summary aria-label="Example options">•••</summary>
