@@ -104,10 +104,14 @@ class LdtkWorldImportScene extends Scene {
         .map(([key, value]) => `${key}=${String(value)}`)
         .join(', ');
 
-      const label = new Text(fieldSummary ? `${entity.name} (${fieldSummary})` : entity.name, { fillColor: Color.white, fontSize: 12 });
+      const label = new Text(fieldSummary ? `${entity.name}\n${fieldSummary}` : entity.name, {
+        fillColor: new Color(14, 38, 42),
+        fontSize: 25,
+        align: 'center',
+      });
 
       label.setAnchor(0.5, 1);
-      label.setPosition(entity.x + entity.width / 2, entity.y - 4);
+      label.setPosition(Math.max(100, Math.min(540, entity.x + entity.width / 2)), Math.max(72, entity.y - 4));
       labels.addChild(label);
     }
 

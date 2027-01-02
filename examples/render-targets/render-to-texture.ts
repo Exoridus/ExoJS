@@ -73,8 +73,8 @@ class RenderToTextureScene extends Scene {
     for (const [index, sprite] of [this.live, this.snapshot].entries()) {
       sprite.width = size;
       sprite.height = size * 0.75;
-      sprite.setPosition(width * (index === 0 ? 0.25 : 0.75) - size / 2, (contentHeight - size * 0.75) / 2 + 12);
-      this.labels[index].setPosition(width * (index === 0 ? 0.25 : 0.75), 16);
+      sprite.setPosition(width * (index === 0 ? 0.25 : 0.75) - size / 2, (contentHeight - size * 0.75) / 2);
+      this.labels[index].setPosition(width * (index === 0 ? 0.25 : 0.75), (contentHeight + size * 0.75) / 2 + 12);
     }
 
     this.panel.status(

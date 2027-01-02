@@ -130,7 +130,7 @@ The `setSize()` method changes the texture dimensions. `powerOfTwo` reports whet
 <a id="mini-map"></a>
 <ExamplePreview chapter="render-targets" slug="mini-map" />
 
-A second view of the world rendered into a small `RenderTexture` and displayed through a circular mask in the corner.
+Hold one side of the scene or use the arrow keys to move. Watch a landmark cross the circular map before it appears in the main view. Both cameras draw the same world. The second camera shows a wider area in a small `RenderTexture` behind a circular mask.
 
 **Cached layers.** Render a complex, static container once into a `RenderTexture`, then display the result as a sprite. Subsequent frames skip the container's render tree entirely — one texture draw instead of N child draws:
 
