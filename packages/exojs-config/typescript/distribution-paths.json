@@ -40,6 +40,8 @@
       "@codexo/exojs/assets/formats": ["../../../dist/esm/assets/formats/index.d.ts"],
       "@codexo/exojs/gltf": ["../../../dist/esm/importers/gltf/index.d.ts"],
       "@codexo/exojs/gltf/formats": ["../../../dist/esm/importers/gltf/formats.d.ts"],
+      "@codexo/exojs/fbx": ["../../../dist/esm/importers/fbx/index.d.ts"],
+      "@codexo/exojs/fbx/formats": ["../../../dist/esm/importers/fbx/formats.d.ts"],
       "@codexo/exojs/spine": ["../../../dist/esm/importers/spine/index.d.ts"],
       "@codexo/exojs/tiled": ["../../../dist/esm/importers/tiled/index.d.ts"],
       "@codexo/exojs/tiled/xml": ["../../../dist/esm/importers/tiled/xml.d.ts"],

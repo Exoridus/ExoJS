@@ -52,6 +52,7 @@ skills-lock.json
 !/docs/architecture/exopack-*.md
 !/docs/architecture/spatial-content-contracts.md
 !/docs/architecture/gltf-assets.md
+!/docs/architecture/fbx-assets.md
 !/docs/architecture/spatial-pbr.md
 !/docs/architecture/spatial-animation.md
 !/docs/qualification/spatial-content.md

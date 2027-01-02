@@ -45,6 +45,8 @@
       "@codexo/exojs/assets/formats": ["../../src/assets/formats/index.ts"],
       "@codexo/exojs/gltf": ["../../src/importers/gltf/index.ts"],
       "@codexo/exojs/gltf/formats": ["../../src/importers/gltf/formats.ts"],
+      "@codexo/exojs/fbx": ["../../src/importers/fbx/index.ts"],
+      "@codexo/exojs/fbx/formats": ["../../src/importers/fbx/formats.ts"],
       "@codexo/exojs/spine": ["../../src/importers/spine/index.ts"],
       "@codexo/exojs/tiled": ["../../src/importers/tiled/index.ts"],
       "@codexo/exojs/tiled/xml": ["../../src/importers/tiled/xml.ts"],

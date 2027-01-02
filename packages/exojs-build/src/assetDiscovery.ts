@@ -653,13 +653,21 @@ const representation = (
 
   const defaultEntry = description?.entries.find(entry => entry.exportName === undefined && entry.source === relativePath);
 
+  let processorDefaultType: string | undefined;
+
+  if (settings.processor === 'gltf') {
+    processorDefaultType = 'spatial-gltf';
+  } else if (settings.processor === 'fbx') {
+    processorDefaultType = 'spatial-fbx';
+  }
+
   return {
     key,
     file,
     root,
     relativePath,
     sourceBytes,
-    type: settings.type ?? defaultEntry?.format.id ?? (settings.processor === 'gltf' ? 'spatial-gltf' : inferredType(key)),
+    type: settings.type ?? defaultEntry?.format.id ?? processorDefaultType ?? inferredType(key),
     format: settings.format ?? (posix.extname(key).slice(1).toLowerCase() || 'bin'),
     processor: settings.processor ?? 'copy',
     options: settings.options ?? {},

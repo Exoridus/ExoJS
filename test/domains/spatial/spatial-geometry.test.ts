@@ -69,6 +69,64 @@ describe('indexed native spatial geometry', () => {
     expect(() => geometry.update()).toThrow();
   });
 
+  test('fused validation rejects non-finite attributes across all slots and preserves prior bounds on failed update', () => {
+    const base = new Float32Array(3 * 18);
+    base.set([1, 2, 3]);
+    base.set([-4, 5, -6], 18);
+    base.set([0, -2, 1], 36);
+    const indices = new Uint16Array([0, 1, 2]);
+    const layout = {
+      stride: 72,
+      attributes: [
+        { location: 5, components: 4 as const, offset: 48 },
+        { location: 6, components: 2 as const, offset: 64 },
+      ],
+    };
+
+    for (const badValue of [NaN, Infinity, -Infinity]) {
+      for (const badOffset of [0, 1, 2, 3, 17, 18, 35, 36, 53]) {
+        const corrupted = base.slice();
+        corrupted[badOffset] = badValue;
+        expect(() => new Geometry3D(corrupted, indices, 'bad-attr', layout)).toThrow(RangeError);
+      }
+    }
+
+    const geometry = new Geometry3D(base, indices, 'atomic-bounds', layout);
+
+    try {
+      const priorMin = geometry.localBounds.min.clone();
+      const priorMax = geometry.localBounds.max.clone();
+      const priorRadius = geometry.boundingRadius;
+      const priorVersion = geometry.version;
+      let changed = 0;
+      geometry.onChanged.add(() => {
+        changed++;
+      });
+
+      const badTail = base.slice();
+      badTail[0] = 999;
+      badTail[53] = NaN;
+      expect(() => geometry.update(badTail, indices)).toThrow(RangeError);
+      expect(geometry.vertices).toBe(base);
+      expect(geometry.localBounds.min).toEqual(priorMin);
+      expect(geometry.localBounds.max).toEqual(priorMax);
+      expect(geometry.boundingRadius).toBe(priorRadius);
+      expect(geometry.version).toBe(priorVersion);
+      expect(changed).toBe(0);
+
+      const shifted = base.slice();
+      shifted[0] = 500;
+      expect(() => geometry.update(shifted, new Uint16Array([0, 1, 9]))).toThrow(RangeError);
+      expect(geometry.vertices).toBe(base);
+      expect(geometry.localBounds.max).toEqual(priorMax);
+      expect(geometry.boundingRadius).toBe(priorRadius);
+      expect(geometry.version).toBe(priorVersion);
+      expect(changed).toBe(0);
+    } finally {
+      geometry.destroy();
+    }
+  });
+
   test('dynamic positions refresh bounds, radius and resource observers', () => {
     const geometry = createQuad3D();
     let changed = 0;

@@ -227,6 +227,16 @@
       "import": "./dist/esm/importers/gltf/formats.js",
       "default": "./dist/esm/importers/gltf/formats.js"
     },
+    "./fbx": {
+      "types": "./dist/esm/importers/fbx/index.d.ts",
+      "import": "./dist/esm/importers/fbx/index.js",
+      "default": "./dist/esm/importers/fbx/index.js"
+    },
+    "./fbx/formats": {
+      "types": "./dist/esm/importers/fbx/formats.d.ts",
+      "import": "./dist/esm/importers/fbx/formats.js",
+      "default": "./dist/esm/importers/fbx/formats.js"
+    },
     "./spine": {
       "types": "./dist/esm/importers/spine/index.d.ts",
       "import": "./dist/esm/importers/spine/index.js",
