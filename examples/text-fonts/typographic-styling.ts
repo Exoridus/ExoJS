@@ -5,13 +5,13 @@ import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, demoTextFont, startExample } from '@examples/runtime';
 
 const paragraph =
-  'AnUnbrokenTokenRevealsHowWordBreakingWorks. ' +
+  'Test word breaking with AnUnbrokenToken. ' +
   'ExoJS lays out real text as you move the wrap edge. Font, width and word boundaries change the rhythm of a page. ' +
   'Compare words with break words, then try a display font. ' +
   'Grüße, Straße, € and an en dash – belong to the sample; a font can fall back for individual glyphs.';
 const controls = {
   font: choice('Font', ['System', 'Space Grotesk', 'Kenney Future', 'Missing file'], 'Space Grotesk'),
-  wrap: choice('Wrap', ['Words', 'Break words', 'No wrap']),
+  wrap: choice('Wrap', ['Words', 'Break words', 'No wrap'], 'Break words'),
   heading: choice('Heading', ['Plain', 'Outline', 'Shadow', 'Gradient']),
 };
 
@@ -27,6 +27,7 @@ class TextLayoutScene extends Scene {
   });
   private width = 620;
   private scale = 0;
+  private contentHeight = 0;
   private dirty = true;
   private fontStatus = 'Space Grotesk loaded';
   private fontRequest = 0;
@@ -141,9 +142,10 @@ class TextLayoutScene extends Scene {
       this.dirty = true;
     }
 
-    const { scale: k, width, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const { scale: k, width, topWidth, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
 
-    if (k !== this.scale) {
+    if (k !== this.scale || contentHeight !== this.contentHeight) {
+      this.contentHeight = contentHeight;
       this.scale = k;
       this.dirty = true;
     }
@@ -154,7 +156,8 @@ class TextLayoutScene extends Scene {
 
     this.dirty = false;
 
-    this.width = Math.min(width - 64, Math.max(160, this.width));
+    const maxWidth = Math.max(160, Math.min(width - 64, topWidth - 44));
+    this.width = Math.min(maxWidth, Math.max(160, this.width));
     const { wrap, heading } = this.panel.values;
 
     this.title.text = heading;
@@ -205,7 +208,7 @@ class TextLayoutScene extends Scene {
     this.handle.style.left = `${canvas.left + (8 + this.width) * zoom}px`;
     this.handle.style.top = `${canvas.top + (top - 34) * zoom}px`;
     this.handle.style.transform = `scale(${zoom})`;
-    this.handle.setAttribute('aria-valuemax', String(Math.round(width - 64)));
+    this.handle.setAttribute('aria-valuemax', String(Math.round(maxWidth)));
     this.handle.setAttribute('aria-valuenow', String(Math.round(this.width)));
   }
 

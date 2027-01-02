@@ -936,6 +936,8 @@ export interface DemoViewport {
   readonly height: number;
   readonly compact: boolean;
   readonly contentHeight: number;
+  /** Width available beside the Guide's top-right control. */
+  readonly topWidth: number;
 }
 
 export type DemoStatusTone = 'neutral' | 'info' | 'warning' | 'success' | 'error';
@@ -969,7 +971,7 @@ export const unitsPerCssPixel = (app: { height: number }, host: HTMLElement): nu
 };
 
 const createOverlayFitter = (element: HTMLElement, corner: OverlayCorner, bar: boolean) => {
-  const viewport = { scale: 0, width: 0, height: 0, compact: false, contentHeight: 0 };
+  const viewport = { scale: 0, width: 0, height: 0, compact: false, contentHeight: 0, topWidth: 0 };
 
   let lastZoom = 0;
 
@@ -1002,6 +1004,7 @@ const createOverlayFitter = (element: HTMLElement, corner: OverlayCorner, bar: b
       }
     }
 
+    viewport.topWidth = width;
     viewport.contentHeight = Math.max(0, height - element.offsetHeight - (bar ? 0 : 24));
 
     return viewport;
@@ -1338,7 +1341,7 @@ export const demoPanel = <const C extends Record<string, DemoControlSpec>>(
   let dirty = true;
   let statusTone: DemoStatusTone = 'neutral';
   let lastRootScale = 0;
-  const viewport = { scale: 0, width: 0, height: 0, compact: false, contentHeight: 0 };
+  const viewport = { scale: 0, width: 0, height: 0, compact: false, contentHeight: 0, topWidth: 0 };
 
   const commit = <K extends keyof C>(key: K, value: DemoControlValue<C[K]>): void => {
     if (syncing || disposed) {
@@ -1503,6 +1506,8 @@ export const demoPanel = <const C extends Record<string, DemoControlSpec>>(
     dirty = false;
     lastRootScale = rootScale;
     Object.assign(viewport, { scale, width, height, compact: width < 720 || height < 420 });
+
+    viewport.topWidth = disclosure ? Math.max(1, width - 108) : width;
 
     if (disclosure) {
       disclosure.setScale(scale / rootScale).setPosition((Math.max(0, width - 102) * scale) / rootScale, (6 * scale) / rootScale);

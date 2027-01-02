@@ -142,16 +142,26 @@ class TextureSamplingScene extends Scene {
       this.grid.drawLine(0, y, view.width, y);
     }
 
+    // Scale both rows together so each column shows the same two source regions.
+    const magnified = 32 * this.panel.values.magnify;
+    const minified = 256 * this.panel.values.minify;
+    const fit = Math.max(
+      0.1,
+      Math.min(1, (view.topWidth / 3 - 18) / Math.max(magnified, minified), (view.contentHeight - 34) / (magnified + minified)),
+    );
+    const top = 24 + Math.max(0, view.contentHeight - 34 - (magnified + minified) * fit) / 2;
+
     for (let i = 0; i < 3; i++) {
-      const x = (view.width * (i + 0.5)) / 3;
-      this.magnified[i].setPosition(x + drift, view.contentHeight * 0.34).setScale(this.panel.values.magnify);
-      this.minified[i].setPosition(x + drift, view.contentHeight * 0.77).setScale(this.panel.values.minify);
+      const x = (view.topWidth * (i + 0.5)) / 3;
+      this.magnified[i].setPosition(x + drift, top + (magnified * fit) / 2).setScale(this.panel.values.magnify * fit);
+      this.minified[i].setPosition(x + drift, top + 6 + (magnified + minified / 2) * fit).setScale(this.panel.values.minify * fit);
       const sample = [PixelSnapMode.None, PixelSnapMode.Position, PixelSnapMode.Geometry][i];
       this.labels[i].text = compare ? ['None', 'Position', 'Geometry'][i] : MODES[i].label;
       this.magnified[i].texture!.scaleMode = compare ? ScaleModes.Nearest : MODES[i].scaleMode;
       this.magnified[i].pixelSnapMode = compare ? sample : snap;
       this.minified[i].pixelSnapMode = compare ? sample : snap;
-      this.labels[i].setPosition(x * view.scale, 14 * view.scale).setScale(view.scale);
+      this.labels[i].style.fontSize = Math.min(14, view.topWidth / 20);
+      this.labels[i].setPosition(x * view.scale, 12 * view.scale).setScale(view.scale);
     }
 
     this.app.rendering.view
@@ -159,7 +169,7 @@ class TextureSamplingScene extends Scene {
       .setZoom(this.zoom);
     const canvas = this.app.canvas as HTMLCanvasElement;
     this.panel.status(
-      `CSS ${view.width.toFixed(0)}x${view.height.toFixed(0)} | logical ${this.app.width}x${this.app.height} | buffer ${canvas.width}x${canvas.height} | DPR ${devicePixelRatio} | ratio ${this.app.pixelRatio} | zoom ${this.zoom.toFixed(2)} | camera ${this.cameraMotion ? 'moving' : 'still'}`,
+      `Fit ${Math.round(fit * 100)}% | CSS ${view.width.toFixed(0)}x${view.height.toFixed(0)} | logical ${this.app.width}x${this.app.height} | buffer ${canvas.width}x${canvas.height} | DPR ${devicePixelRatio} | ratio ${this.app.pixelRatio} | zoom ${this.zoom.toFixed(2)} | camera ${this.cameraMotion ? 'moving' : 'still'}`,
     );
   }
 

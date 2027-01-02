@@ -80,7 +80,7 @@ class GraphicsGradientScene extends Scene {
   }
 
   override update(): void {
-    const { scale: k, width, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const { scale: k, topWidth: width, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
     const size = `${width}/${contentHeight}/${k}`;
 
     if (!this.dirty && this.size === size) {
@@ -91,7 +91,7 @@ class GraphicsGradientScene extends Scene {
     this.dirty = false;
     const g = this.graphics;
     const cellW = (width - 32) / 3;
-    const cellH = Math.max(48, (contentHeight - 12) / 2);
+    const cellH = Math.max(42, (contentHeight - 4) / 2);
     const radius = Math.min(cellW * 0.32, Math.max(12, (cellH - 28) * 0.45)) * k;
 
     g.clear();
@@ -104,7 +104,7 @@ class GraphicsGradientScene extends Scene {
       const y = (cellH * (Math.floor(index / 3) + 0.5) - 6) * k;
       const label = this.labels[index]!;
 
-      label.style.fontSize = 14 * k;
+      label.style.fontSize = (cellW < 80 ? 12 : 14) * k;
       label.setPosition(x, y + radius + 5 * k);
 
       if (index === 0) {

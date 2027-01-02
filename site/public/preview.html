@@ -26,7 +26,8 @@
                 outline-style: none;
             }
             /* Preserve a single scale for pointer coordinates on fixed-size canvases. */
-            body[data-guide] > canvas:not(:fullscreen) {
+            body[data-guide] > canvas:not(:fullscreen),
+            body > canvas:not([style*="width"]):not([style*="height"]):not(:fullscreen) {
                 max-width: 100%;
                 max-height: 100%;
                 width: auto;

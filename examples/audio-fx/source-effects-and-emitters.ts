@@ -299,8 +299,8 @@ class SourceEffectsAndEmittersScene extends Scene {
   }
 
   override draw(context: RenderingContext): void {
-    const { scale, width, height, contentHeight, compact } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
-    const worldWidth = (compact ? width : Math.max(1, width - 324)) * scale;
+    const { scale, width, topWidth, height, contentHeight, compact } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const worldWidth = (compact ? topWidth : Math.max(1, width - 324)) * scale;
     const worldHeight = (compact ? contentHeight : height) * scale;
     const resized = this.worldWidth !== worldWidth || this.worldHeight !== worldHeight;
 
@@ -318,10 +318,11 @@ class SourceEffectsAndEmittersScene extends Scene {
 
     g.fillColor = TRACK;
     g.drawRoundedRectangle(w * 0.12, y - 3 * scale, w * 0.76, 6 * scale, 3 * scale);
+    const radius = (compact ? 12 : 20) * scale;
     g.fillColor = this.left.enabled ? LEFT : MUTED;
-    g.drawCircle(this.leftNode.x, this.leftNode.y, 20 * scale);
+    g.drawCircle(this.leftNode.x, this.leftNode.y, radius);
     g.fillColor = this.right.enabled ? RIGHT : MUTED;
-    g.drawCircle(this.rightNode.x, this.rightNode.y, 20 * scale);
+    g.drawCircle(this.rightNode.x, this.rightNode.y, radius);
     g.fillColor = INK;
     g.drawCircle(w / 2, y, 7 * scale);
     this.leftLabel.text = `LEFT\nDefault highpass 900 Hz\n${this.left.enabled ? 'enabled' : 'disabled'}`;
@@ -335,8 +336,8 @@ class SourceEffectsAndEmittersScene extends Scene {
     if (compact) {
       this.leftLabel.text = 'HP 900 Hz';
       this.rightLabel.text = 'LP 650 Hz';
-      this.leftLabel.setPosition(0, 28 * scale);
-      this.rightLabel.setPosition(0, 28 * scale);
+      this.leftLabel.setPosition(0, 20 * scale);
+      this.rightLabel.setPosition(0, 20 * scale);
     }
 
     this.title.setPosition(w / 2, h * 0.16);
@@ -356,8 +357,19 @@ class SourceEffectsAndEmittersScene extends Scene {
     this.details.setPosition(w / 2, h * 0.89);
     context.render(g);
     context.render(this.root);
-    context.render(this.title);
-    context.render(this.listenerLabel);
+
+    if (!compact) {
+      context.render(this.title);
+    }
+
+    if (!compact || contentHeight > 130) {
+      context.render(this.listenerLabel);
+    }
+
+    if (compact && contentHeight <= 130) {
+      this.details.setPosition(w / 2, 12 * scale);
+    }
+
     context.render(this.details);
     this.panel.status(`${this.app.audio.locked ? 'Audio locked. ' : ''}${this.message}`);
   }
