@@ -18,6 +18,16 @@ export interface SpatialGeometryLayout {
   readonly attributes?: readonly SpatialVertexAttribute[];
 }
 
+interface ComputedGeometryBounds {
+  readonly minX: number;
+  readonly minY: number;
+  readonly minZ: number;
+  readonly maxX: number;
+  readonly maxY: number;
+  readonly maxZ: number;
+  readonly radius: number;
+}
+
 let nextGeometryId = 1;
 
 /** Indexed triangle geometry, shared by meshes and instance populations. Arrays are borrowed until replacement or destruction. */
@@ -41,11 +51,11 @@ export class Geometry3D {
     this.stride = layout.stride ?? VERTEX3D_STRIDE;
 
     this.attributes = geometryAttributes(this.stride, layout.attributes ?? []);
-    Geometry3D._validate(vertices, indices, this.stride);
+    const bounds = Geometry3D._validateAndComputeBounds(vertices, indices, this.stride);
     this._vertices = vertices;
     this._indices = indices;
     this.label = label;
-    this._updateBounds();
+    this._applyBounds(bounds);
   }
 
   /** @internal Mark a shared built-in primitive immutable and indestructible. */
@@ -116,10 +126,10 @@ export class Geometry3D {
       throw new Error('Cannot update destroyed Geometry3D.');
     }
 
-    Geometry3D._validate(vertices, indices, this.stride);
+    const bounds = Geometry3D._validateAndComputeBounds(vertices, indices, this.stride);
     this._vertices = vertices;
     this._indices = indices;
-    this._updateBounds();
+    this._applyBounds(bounds);
     this._version++;
     dispatchResourceSignal(this.onChanged);
 
@@ -142,9 +152,23 @@ export class Geometry3D {
     }
   }
 
-  private _updateBounds(): void {
-    const min = this.localBounds.min;
-    const max = this.localBounds.max;
+  private _applyBounds(bounds: ComputedGeometryBounds): void {
+    this.localBounds.min.set(bounds.minX, bounds.minY, bounds.minZ);
+    this.localBounds.max.set(bounds.maxX, bounds.maxY, bounds.maxZ);
+    this._boundingRadius = bounds.radius;
+  }
+
+  /**
+   * Validate all vertex attributes and triangle indices while computing exact local
+   * AABB and conservative origin radius in one indexed pass before mutating state.
+   */
+  private static _validateAndComputeBounds(
+    vertices: Float32Array,
+    indices: Uint16Array | Uint32Array,
+    stride: number,
+  ): ComputedGeometryBounds {
+    const strideFloats = stride >>> 2;
+    const count = geometryVertexCount(stride, vertices, indices, true);
     let minX = Infinity;
     let minY = Infinity;
     let minZ = Infinity;
@@ -153,40 +177,68 @@ export class Geometry3D {
     let maxZ = -Infinity;
     let radiusSquared = 0;
 
-    for (let offset = 0; offset < this._vertices.length; offset += this.stride / 4) {
-      const x = this._vertices[offset]!;
-      const y = this._vertices[offset + 1]!;
-      const z = this._vertices[offset + 2]!;
+    for (let base = 0, len = vertices.length; base < len; base += strideFloats) {
+      const x = vertices[base]!;
+      const y = vertices[base + 1]!;
+      const z = vertices[base + 2]!;
 
-      minX = Math.min(minX, x);
-      minY = Math.min(minY, y);
-      minZ = Math.min(minZ, z);
-      maxX = Math.max(maxX, x);
-      maxY = Math.max(maxY, y);
-      maxZ = Math.max(maxZ, z);
-      radiusSquared = Math.max(radiusSquared, x * x + y * y + z * z);
-    }
-
-    min.set(minX, minY, minZ);
-    max.set(maxX, maxY, maxZ);
-    // Validated Float32 positions have squared lengths within double range.
-    // Round the one final norm outward so every vertex remains enclosed.
-    this._boundingRadius = Math.sqrt(radiusSquared) * (1 + 4 * Number.EPSILON);
-  }
-
-  private static _validate(vertices: Float32Array, indices: Uint16Array | Uint32Array, stride: number): void {
-    const count = geometryVertexCount(stride, vertices, indices, true);
-
-    for (const value of vertices) {
-      if (!Number.isFinite(value)) {
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
         throw new RangeError('Geometry3D attributes must be finite.');
+      }
+
+      if (x < minX) {
+        minX = x;
+      }
+
+      if (x > maxX) {
+        maxX = x;
+      }
+
+      if (y < minY) {
+        minY = y;
+      }
+
+      if (y > maxY) {
+        maxY = y;
+      }
+
+      if (z < minZ) {
+        minZ = z;
+      }
+
+      if (z > maxZ) {
+        maxZ = z;
+      }
+
+      const d2 = x * x + y * y + z * z;
+
+      if (d2 > radiusSquared) {
+        radiusSquared = d2;
+      }
+
+      for (let offset = 3; offset < strideFloats; offset++) {
+        if (!Number.isFinite(vertices[base + offset]!)) {
+          throw new RangeError('Geometry3D attributes must be finite.');
+        }
       }
     }
 
-    for (const index of indices) {
-      if (index >= count) {
+    for (let index = 0, len = indices.length; index < len; index++) {
+      if (indices[index]! >= count) {
         throw new RangeError('Geometry3D index exceeds the vertex count.');
       }
     }
+
+    // Validated Float32 positions have squared lengths within double range.
+    // Round the one final norm outward so every vertex remains enclosed.
+    return {
+      minX,
+      minY,
+      minZ,
+      maxX,
+      maxY,
+      maxZ,
+      radius: Math.sqrt(radiusSquared) * (1 + 4 * Number.EPSILON),
+    };
   }
 }
