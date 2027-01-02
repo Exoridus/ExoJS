@@ -39,7 +39,7 @@ class BlurAndShadowScene extends Scene {
   }
 
   override update(): void {
-    const { scale, width, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const { scale, topWidth: width, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
     this.root.setScale(scale);
     const { filter, strength, bypass } = this.panel.values;
     this.blur.strength = strength * 12 * scale;
@@ -63,7 +63,9 @@ class BlurAndShadowScene extends Scene {
     this.sprites[1].filters = bypass ? [] : [filter === 'Blur' ? this.blur : filter === 'Drop Shadow' ? this.shadow : this.color];
 
     for (let i = 0; i < 2; i++) {
-      this.sprites[i].setPosition(width * (i === 0 ? 0.25 : 0.75), contentHeight * 0.55).setScale(Math.min(3, contentHeight / 80));
+      this.sprites[i]
+        .setPosition(width * (i === 0 ? 0.25 : 0.75), contentHeight * 0.55)
+        .setScale(Math.min(3, width / 160, (contentHeight - 36) / 64));
       this.labels[i].setPosition(width * (i === 0 ? 0.25 : 0.75), 18);
     }
 
