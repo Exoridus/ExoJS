@@ -26,12 +26,9 @@
                 outline-style: none;
             }
             /* Preserve a single scale for pointer coordinates on fixed-size canvases. */
-            body[data-guide] > canvas:not(:fullscreen),
-            body > canvas:not([style*="width"]):not([style*="height"]):not(:fullscreen) {
-                max-width: 100%;
-                max-height: 100%;
-                width: auto;
-                height: auto;
+            body > canvas:not(:fullscreen) {
+                max-width: min(100%, var(--fit-width, 100%));
+                max-height: min(100%, var(--fit-height, 100%));
                 flex: none;
             }
             canvas:fullscreen {
@@ -280,6 +277,21 @@
                     document.body.appendChild(tool);
                     return;
                 }
+                // Fixed scene dimensions are inline CSS. Bound both axes by the
+                // same scale even in a separate tab or a very short split pane.
+                function fitCanvas() {
+                    var canvas = document.querySelector('body > canvas');
+                    if (!canvas || !canvas.width || !canvas.height) return;
+                    var ratio = canvas.width / canvas.height;
+                    canvas.style.setProperty('--fit-width', 100 * ratio + 'vh');
+                    canvas.style.setProperty('--fit-height', 100 / ratio + 'vw');
+                }
+                new MutationObserver(fitCanvas).observe(document.body, {
+                    childList: true,
+                    subtree: true,
+                    attributeFilter: ['width', 'height'],
+                });
+
                 var sourceKey = params.get('source-key');
                 if (!sourceKey) return;
 
