@@ -37,8 +37,6 @@ const hashOffset = 0x811c9dc5;
 
 const asWords = (data: Float32Array | Uint8Array): Uint32Array =>
   new Uint32Array(data.buffer, data.byteOffset, data.byteLength / Uint32Array.BYTES_PER_ELEMENT);
-const rowScratch = new Float32Array(floatsPerSlot);
-const rowWords = asWords(rowScratch);
 
 /**
  * Write one transform row into `target` at `offset` in the canonical layout
@@ -264,7 +262,18 @@ export class TransformBuffer {
 
     const offset = slot * floatsPerSlot;
 
-    packTransformRow(rowScratch, 0, transform, snapMode);
+    // Nested bloom passes reuse a slot with 2x and 1x transforms that can hash
+    // identically. Keep the old packed words in locals while packing in place.
+    const words = this._words;
+    const a = words[offset];
+    const b = words[offset + 1];
+    const c = words[offset + 2];
+    const d = words[offset + 3];
+    const x = words[offset + 4];
+    const y = words[offset + 5];
+    const snap = words[offset + 6];
+    const padding = words[offset + 7];
+    packTransformRow(this._data, offset, transform, snapMode);
     const previousTint = this._tintWords[slot];
     packTintRow(this._tintData, slot * tintBytesPerSlot, tint);
 
@@ -287,32 +296,30 @@ export class TransformBuffer {
       }
     }
 
-    this._frameHash = this._mix(this._frameHash, slot);
+    this._bytesChanged ||=
+      previousTint !== this._tintWords[slot] ||
+      a !== words[offset] ||
+      b !== words[offset + 1] ||
+      c !== words[offset + 2] ||
+      d !== words[offset + 3] ||
+      x !== words[offset + 4] ||
+      y !== words[offset + 5] ||
+      snap !== words[offset + 6] ||
+      padding !== words[offset + 7];
 
-    // Nested passes rewind and reuse the same slot. A bloom upsample (2x) and
-    // its source (1x) can then have identical hashes. Compare the packed words
-    // before replacing them so a hash match can never hide a changed row.
-    let changed = this._bytesChanged || previousTint !== this._tintWords[slot];
+    let hash = this._mix(this._frameHash, slot);
 
     for (let i = 0; i < floatsPerSlot; i++) {
-      const word = rowWords[i]!;
-      changed ||= this._words[offset + i] !== word;
-      this._words[offset + i] = word;
-      this._frameHash = this._mix(this._frameHash, word);
+      hash = this._mix(hash, words[offset + i]!);
     }
 
-    this._bytesChanged = changed;
-
-    // Tint lives in a separate byte array (see the class doc) - fold it into the
-    // same content hash, otherwise a frame that only changes tint (identical
-    // transform) would hash identically to the previous frame and commitSnapshot
-    // would wrongly report `changed: false`, skipping the tint texture's upload.
+    // Preserve the canonical RGBA byte order regardless of host endianness.
     const tintOffset = slot * tintBytesPerSlot;
     const tintData = this._tintData;
     const packedTint =
       (tintData[tintOffset]! << 24) | (tintData[tintOffset + 1]! << 16) | (tintData[tintOffset + 2]! << 8) | tintData[tintOffset + 3]!;
 
-    this._frameHash = this._mix(this._frameHash, packedTint >>> 0);
+    this._frameHash = this._mix(hash, packedTint >>> 0);
 
     this._writeCount++;
 

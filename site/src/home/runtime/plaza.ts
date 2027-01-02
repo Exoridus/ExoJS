@@ -278,12 +278,14 @@ class PlazaScene extends Scene<PlazaOptions> {
     const material = this.blockMaterials[Math.floor(Math.random() * this.blockMaterials.length)];
     const node = new Mesh3D(this.blockGeometry, material);
     this.world.addChild(node);
-    const body = this.level.addBlock(position, BLOCK, Math.random() * 6);
+    const [x, , z] = this.walker.at;
+    const velocity: Vec3 = [clamp(x - position[0], -1, 1), 0, clamp(z - position[2], -1, 1)];
+    const body = this.level.addBlock(position, BLOCK, Math.random() * 6, velocity);
     this.blocks.push({ node, body });
   }
 
-  dropBlocks(count: number, left: number, right: number, top: number, bottom: number) {
-    count = clamp(Math.round(count), 0, MAX_BLOCKS);
+  dropBlocks(left: number, top: number, bottom: number) {
+    const count = 6 + Math.floor(Math.random() * 7);
 
     // Bodies evicted by this drop must not push their replacements out of view.
     while (this.blocks.length + count > MAX_BLOCKS) {
@@ -295,6 +297,12 @@ class PlazaScene extends Scene<PlazaOptions> {
       }
     }
 
+    // Aim above the walker, keeping the group inside the exposed part of the frame
+    // even while the camera and the walker are still moving to this chapter.
+    const screen = new Vector3();
+    this.camera.worldToScreen(this.walker.figure.root.position, 1, 1, screen);
+    const spread = Math.min(0.23, (0.9 - left) / 2);
+    const centre = clamp(screen.x, left + spread, 0.9 - spread);
     const ray = new Ray3();
     const spacing = 2 * Math.sqrt(3) * BLOCK;
     const position: Vec3 = [0, 0, 0];
@@ -303,24 +311,29 @@ class PlazaScene extends Scene<PlazaOptions> {
       // Try open spots in front of the letters before stacking in a crowded shot.
       let lift = Infinity;
 
-      for (let attempt = 0; attempt < 16 && lift > 0; attempt++) {
-        const u = mix(left, right, Math.random());
-        const v = mix(top, bottom, Math.random());
+      for (let attempt = 0; attempt < 48 && lift > 0; attempt++) {
+        const u = attempt < 12 ? centre + (2 * Math.random() - 1) * spread : mix(left, 0.92, Math.random());
+        const v = mix(top, attempt < 12 ? bottom : bottom + 0.06, Math.random());
         const { origin, direction } = this.camera.screenToRay(u, v, 1, 1, ray);
         const z = RING.depth + 0.8 + ((i + attempt) % 5) * (spacing + 0.05);
         const distance = (z - origin.z) / direction.z;
         const x = clamp(origin.x + distance * direction.x, -18, 18);
-        const y = Math.max(1, origin.y + distance * direction.y);
+        const y = Math.max(this.walker.at[1] + 2.6, origin.y + distance * direction.y);
         let height = y;
+        let blocked = false;
 
         for (const { body } of this.blocks) {
           const at = body.position;
-
           const clearance = spacing * spacing - (x - at.x) ** 2 - (z - at.z) ** 2;
 
-          if (clearance > 0 && at.y > y - spacing) {
+          if (clearance > 0) {
+            blocked ||= (at.y - y) ** 2 < clearance;
             height = Math.max(height, at.y + Math.sqrt(clearance));
           }
+        }
+
+        if (!blocked) {
+          height = y;
         }
 
         if (height - y < lift) {
@@ -1216,23 +1229,16 @@ export class Plaza {
     this.scene.targetDepth = clamp(value, 0, 1);
   }
 
-  /** Drops blocks in front of the camera. */
-  dropBlocks(count: number, panel?: DOMRectReadOnly) {
+  /** Drop beside the physics card on wide screens or in the open space above it on phones. */
+  dropBlocks(panel: DOMRectReadOnly) {
     const canvas = this.options.canvas.getBoundingClientRect();
-    const left = panel ? (panel.left - canvas.left) / canvas.width : 1;
-    const right = panel ? (panel.right - canvas.left) / canvas.width : 0;
+    const right = (panel.right - canvas.left) / canvas.width;
 
-    // Aim beside the panel on a wide screen and above it on a phone.
-    if (left > 0.4) {
-      this.scene.dropBlocks(count, 0.1, left - 0.09, 0.23, 0.38);
-    } else if (right < 0.6) {
-      this.scene.dropBlocks(count, right + 0.09, 0.9, 0.23, 0.38);
-    } else if (panel) {
-      const above = clamp((panel.top - canvas.top) / canvas.height, 0, 1);
-      const below = clamp((canvas.bottom - panel.bottom) / canvas.height, 0, 1);
-      const room = Math.max(above, below);
-      const start = above >= below ? 0 : 1 - below;
-      this.scene.dropBlocks(count, 0.18, 0.82, start + room * 0.38, start + room * 0.68);
+    if (right < 0.6) {
+      this.scene.dropBlocks(right + 0.08, 0.21, 0.37);
+    } else {
+      const room = clamp((panel.top - canvas.top) / canvas.height, 0, 1);
+      this.scene.dropBlocks(0.1, room * 0.36, room * 0.69);
     }
   }
 

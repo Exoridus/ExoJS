@@ -160,11 +160,12 @@ export class Level {
     );
   }
 
-  addBlock(position: Vec3, half: number, spin: number): PhysicsBody3D {
+  addBlock(position: Vec3, half: number, spin: number, velocity: Vec3): PhysicsBody3D {
     return this.physics.add(
       new PhysicsBody3D({
         shape: new BoxShape3D({ x: half, y: half, z: half }),
         mass: 14,
+        linearVelocity: { x: velocity[0], y: velocity[1], z: velocity[2] },
         position: { x: position[0], y: position[1], z: position[2] },
         rotation: {
           x: Math.sin(spin / 2) * 0.6,

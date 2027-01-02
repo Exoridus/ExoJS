@@ -40,7 +40,7 @@ const Literal = ({ label, value, min, max, step, disabled, scrub, onChange }: Li
   return (
     <input
       type="text"
-      inputMode={step === 1 ? 'numeric' : 'decimal'}
+      inputMode="decimal"
       data-scrub={scrub}
       role="spinbutton"
       aria-label={label}
@@ -74,7 +74,7 @@ const Literal = ({ label, value, min, max, step, disabled, scrub, onChange }: Li
       onChange={event => {
         const literal = event.target.value.replace(',', '.');
 
-        if (!(step === 1 ? /^\d*$/ : /^\d*\.?\d{0,2}$/).test(literal)) {
+        if (!/^\d*\.?\d{0,2}$/.test(literal)) {
           return;
         }
 
@@ -108,15 +108,13 @@ interface LiveCodeProps {
   live: boolean;
   hour: number;
   onHour: (hour: number) => void;
-  onDrop: (count: number) => void;
   onRun: (line: (plaza: Plaza) => void) => void;
 }
 
-/** Three live properties and a call that only runs on request. */
-export const LiveCode = ({ live, hour, onHour, onRun, onDrop }: LiveCodeProps): JSX.Element => {
+/** Three properties that update the scene as they are edited. */
+export const LiveCode = ({ live, hour, onHour, onRun }: LiveCodeProps): JSX.Element => {
   const [pigment, setPigment] = useState<string>(PALETTE.sun);
   const [lens, setLens] = useState(1);
-  const [blocks, setBlocks] = useState(12);
 
   return (
     <div className={css(styles, 'live-code')} aria-label="Live code" role="group">
@@ -164,16 +162,6 @@ export const LiveCode = ({ live, hour, onHour, onRun, onDrop }: LiveCodeProps): 
           />
         </b>
         ;
-      </div>
-      <div>
-        <i>plaza</i>.dropBlocks(
-        <b>
-          <Literal label="Number of blocks" min={1} max={36} step={1} disabled={!live} value={blocks} onChange={setBlocks} />
-        </b>
-        );
-        <button type="button" disabled={!live} onClick={() => onDrop(blocks)}>
-          Drop {blocks} {blocks === 1 ? 'block' : 'blocks'}
-        </button>
       </div>
     </div>
   );

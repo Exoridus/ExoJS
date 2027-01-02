@@ -163,7 +163,6 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
   const dark = hour >= DUSK;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const physicsRef = useRef<HTMLDivElement>(null);
-  const codeRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   /** The button that started playing. The focus goes back to it. Safari does not focus it by itself. */
   const openerRef = useRef<HTMLElement | null>(null);
@@ -439,12 +438,15 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
             </p>
             <button
               type="button"
-              className={css(styles, 'link')}
+              className={css(styles, 'block')}
               disabled={!live}
-              onClick={() => scene()?.dropBlocks(10, physicsRef.current?.getBoundingClientRect())}
+              onClick={() => {
+                if (physicsRef.current) {
+                  scene()?.dropBlocks(physicsRef.current.getBoundingClientRect());
+                }
+              }}
             >
-              <Glyph name="down" />
-              <span>Drop ten blocks</span>
+              Drop some blocks
             </button>
             <Modules names={['physics/3d']} />
           </div>
@@ -487,9 +489,9 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
         </section>
 
         <section className={css(styles, 'chapter')} data-dense>
-          <div ref={codeRef} className={css(styles, 'copy')}>
+          <div className={css(styles, 'copy')}>
             <h2>Change it from the code.</h2>
-            <p>Drag or type the hour. Colour and lens changes are live too. Pick a count, then drop the blocks.</p>
+            <p>Drag or type the hour. Colour and lens changes are live too.</p>
             <LiveCode
               key={attempt}
               live={live}
@@ -499,7 +501,6 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
                 setHour(value);
               }}
               onRun={run}
-              onDrop={count => scene()?.dropBlocks(count, codeRef.current?.getBoundingClientRect())}
             />
             <a className={css(styles, 'link')} href={`${baseUrl}playground/`}>
               Open the Playground

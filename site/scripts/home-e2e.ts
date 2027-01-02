@@ -600,7 +600,7 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
     await wheel(120);
   });
 
-  await check('live code edits and the explicit block action', { locale: 'de-DE', reducedMotion: 'reduce' }, async page => {
+  await check('live code edits without a second block action', { locale: 'de-DE', reducedMotion: 'reduce' }, async page => {
     await page.getByRole('button', { name: 'Run the scene' }).click();
     await reach(page, 'live');
     const hour = page.getByRole('spinbutton', { name: 'Hour of the day' });
@@ -627,22 +627,26 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
     const lens = page.getByRole('spinbutton', { name: 'Lens factor' });
     await page.keyboard.press('ArrowDown');
     assert.equal(await lens.inputValue(), '0.9');
-    const count = page.getByRole('spinbutton', { name: 'Number of blocks' });
-    // Sample only the exposed scene. With a fixed camera, editing the count
-    // must leave it alone, and running the call must visibly change it.
+    const code = page.getByRole('group', { name: 'Live code' });
+    assert.equal(await code.getByRole('spinbutton').count(), 2);
+    assert.equal(await code.getByRole('button').count(), 0);
+  });
+
+  await check('the physics button drops blocks only on activation', { reducedMotion: 'reduce' }, async page => {
+    await page.getByRole('button', { name: 'Run the scene' }).click();
+    await reach(page, 'live');
+    const drop = page.getByRole('button', { name: 'Drop some blocks', exact: true });
+    await drop.evaluate(element => element.closest('section')?.scrollIntoView({ behavior: 'instant' }));
+
+    // Sample the exposed scene beside the card with a stationary camera.
     const scene = async (): Promise<string> =>
-      (await page.screenshot({ clip: { x: 0, y: 80, width: 720, height: 360 } })).toString('base64');
+      (await page.screenshot({ clip: { x: 600, y: 80, width: 650, height: 360 } })).toString('base64');
 
     await rest(page);
     const before = await scene();
-    await count.fill('1');
-    await page.getByRole('button', { name: 'Drop 1 block', exact: true }).waitFor();
-    await count.fill('11');
-    await count.press('ArrowUp');
-    await page.keyboard.press('Tab');
-    const drop = page.getByRole('button', { name: 'Drop 12 blocks' });
-    assert.ok(await drop.evaluate(element => element === document.activeElement));
-    assert.ok((await difference(page, before, await scene())) < 0.001, 'editing the count leaves the scene alone');
+    await drop.focus();
+    await page.waitForTimeout(150);
+    assert.ok((await difference(page, before, await scene())) < 0.001, 'focus leaves the scene alone');
     await page.keyboard.press('Enter');
     await page.waitForTimeout(150);
     assert.ok((await difference(page, before, await scene())) > 0.005, 'the drop is visible beside the panel');
